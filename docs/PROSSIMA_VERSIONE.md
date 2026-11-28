@@ -17,6 +17,7 @@
 | 4 | **Linux solo AppImage**: niente più pacchetto .deb nelle release | ✅ fatto |
 | 5 | **Celle per λ suggerite per banda** (quote entro ±0.1 mm: 150 a 10 GHz, 80 a 24, 40 a 47, 30 da 76 GHz), preimpostate e modificabili fino a 150 | ✅ fatto |
 | 6 | **Parabola Gibertini OP 150 S** nel catalogo (datasheet): offset 155 × 166 cm, area attiva 150 × 161 cm, F/D 0.66, offset 21.3°, illuminazione 70°, η 70 %, 43.0 / 43.7 / 44.5 dBi a 10.7 / 11.7 / 12.75 GHz; la **OP 150 L** usa la stessa area attiva, offset e illuminazione (η ≈ 72 % sull'area attiva) | ✅ fatto |
+| 7 | **Interfaccia inglese**: «at» al posto di «a» e altri residui italiani tradotti | ✅ fatto |
 
 ---
 

@@ -8,6 +8,7 @@
 - **Feed per f/D 0.4 con i disegni:** corrugato, VE4MA, Chaparral e Large W2IMU 30° a 10 e 24 GHz (parabole 3 e 3.7 m), ciascuno con file di progetto, disegno quotato PDF e modello STEP in `projects/fD0.40/`.
 - **Nuove versioni di openEMS:** la scheda ① Installazione openEMS controlla una volta al giorno se è uscita una versione più recente di quella installata e mostra il link per scaricarla.
 - **Celle per λ suggerite per banda:** nella parte openEMS e negli script di Disegno & STEP il valore parte da quello consigliato per la banda, con quote arrotondate al massimo di ±0.1 mm: 150 a 10 GHz, 80 a 24 GHz, 40 a 47 GHz, 30 da 76 GHz in su. Si può alzare o abbassare, fino a 150.
+- **Interfaccia in inglese:** «at» al posto di «a» nelle frequenze e altri testi rimasti in italiano tradotti.
 
 ### 🇬🇧 What's new
 - **Gibertini OP 150 S** in the dish catalogue (datasheet: active area 150 × 161 cm, 21.3° offset, 70° illumination, η 70 %); the **OP 150 L** uses the same family data.
@@ -15,6 +16,7 @@
 - **f/D 0.4 feeds with drawings:** corrugated, VE4MA, Chaparral and Large W2IMU 30° at 10 and 24 GHz (3 and 3.7 m dishes), each with project file, dimensioned PDF drawing and STEP model in `projects/fD0.40/`.
 - **New openEMS versions:** the ① openEMS installation tab checks once a day whether a version newer than the installed one is out and shows the download link.
 - **Cells per λ suggested per band:** in the openEMS section and the Drawing & STEP scripts the value starts from the one suggested for the band, with dimensions rounded by at most ±0.1 mm: 150 at 10 GHz, 80 at 24 GHz, 40 at 47 GHz, 30 from 76 GHz up. You can raise or lower it, up to 150.
+- **English interface:** «at» instead of «a» with frequencies, and other leftover Italian texts translated.
 
 Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
 
