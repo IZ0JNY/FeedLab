@@ -51,3 +51,21 @@ def test_dish_catalogue_texts():
             if de_rx.search(v) or it_rx.search(_strip(en)):
                 bad.append((v, en))
     assert not bad, bad
+
+
+def test_no_italian_a_between_numbers_in_english():
+    """'a 24.048 GHz' must read 'at 24.048 GHz': no Italian 'a' next to numbers, units or {fields}."""
+    rx = re.compile(r"(\d|\}|GHz|MHz|mm|dB)\s+a\s+(\d|\{|±|−|-)")
+    bad = [en for _, en in ENTRIES if rx.search(en)]
+    assert not bad, "\n".join(bad)
+
+
+def test_openems_feed_line_in_english():
+    from feedlab import i18n
+    i18n.set_lang("en")
+    try:
+        s = i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
+                    "scheda *Progetto feed* / *Laboratorio*.").format(name="W2IMU", f=24.048, d=30, l=50)
+    finally:
+        i18n.set_lang("it")
+    assert "W2IMU at 24.048 GHz" in s and " a " not in s
