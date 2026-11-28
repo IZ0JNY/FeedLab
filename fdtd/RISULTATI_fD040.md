@@ -127,3 +127,19 @@ Per rifarli: `python fdtd/export_feedlab.py --family axial_corrugated --fD 0.4 -
 - VE4MA: rifinire l'S11 a λ/24. Chaparral: allargare il limite della larghezza degli anelli.
 
 Dati: `fdtd/results/*_fD0.40*`; per rifare tutto: `fdtd/README.md`.
+
+## Axial Corrugated f/D 0.4: verifica a mesh fine (mesh cilindrica)
+
+Nuovo `fdtd/bor_cyl_sim.py`: openEMS in coordinate cilindriche (fine in r e z, 32 linee in α, campo lontano calcolato dalla
+superficie NF2FF con le armoniche in α). Validato sullo stesso feed: cilindrico λ/24 82.0 % contro 3D λ/24 82.2 %, diagrammi
+E/H entro 0.5 dB. Il 3D cartesiano qui arriva al massimo a ~λ/70 (12 GB); a λ/150 il cilindrico usa 21 M celle e ~1 GB.
+
+| Banda, mesh | η media ±2 % (3 m, blocking incluso) | S11 max | centro di fase | celle | tempo |
+|---|---|---|---|---|---|
+| 10.368 GHz, 3D λ/24 (riferimento) | 82.2 % | −21.0 dB | | 12 M | 6 min |
+| 10.368 GHz, cilindrica λ/24 | 82.0 % | −20.5 dB | 24.5 mm dentro la bocca | 0.7 M | 1 min |
+| **10.368 GHz, cilindrica λ/150** | **81.8 %** | **−20.8 dB** | 25.6 mm dentro la bocca | 20.5 M | 90 min |
+| **24.048 GHz, cilindrica λ/80** (pareti 1 mm) | **82.6 %** | **−20.9 dB** | 11.2 mm dentro la bocca | 6.3 M | 16 min |
+
+Il progetto è confermato: da λ/24 a λ/150 l'efficienza cambia di 0.4 punti. Progetti FeedLab con questi risultati:
+`feeds/axial_corrugated_fD0.40/` (`python fdtd/corrugated_fine.py`, poi `export_feedlab.py --openems-sub ...`).

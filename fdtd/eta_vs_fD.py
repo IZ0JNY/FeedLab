@@ -64,8 +64,17 @@ FDS = np.round(np.arange(0.30, 0.9001, 0.025), 3)
 DISHES_M = [1.0, 1.5, 2.0, 2.5, 3.0, 3.7]           # prime-focus Ø at --f (blocking scales with Ø/λ)
 
 
+CYL = False                       # --cyl: BOR feeds on the cylindrical mesh (bor_cyl_sim.py), WR horns stay 3D
+
+
 def far_field(geo, cpl: int):
-    d = fe.run_openems(geo, fe.EvalConfig(fD=0.6, cells_per_lambda=cpl), label=f"{geo.kind} eta_vs_fD")
+    # finer mesh -> smaller time step: more steps to reach the same end criterion
+    if CYL and hasattr(geo, "polygons"):
+        cfg = fe.EvalConfig(fD=0.6, cells_per_lambda=cpl, cyl=True, n_alpha=32,
+                            nr_ts=int(12000 * (cpl / 16) * 1.6), timeout_s=12 * 3600)
+    else:
+        cfg = fe.EvalConfig(fD=0.6, cells_per_lambda=cpl, nr_ts=int(40000 * max(1.0, cpl / 24)), timeout_s=12 * 3600)
+    d = fe.run_openems(geo, cfg, label=f"{geo.kind} eta_vs_fD")
     return geo, deep_analysis.load(d / "results.json")
 
 
@@ -93,6 +102,7 @@ def main(argv=None):
     ap.add_argument("--x", choices=["fd", "psi"], default="fd",
                     help="x axis: f/D, or illumination half-angle with f/D on top (files *_angle*.png)")
     ap.add_argument("--lang", choices=["it", "en"], default="it", help="chart language (en: files *_EN.png)")
+    ap.add_argument("--cyl", action="store_true", help="BOR feeds on the cylindrical mesh (fine meshes: λ/50-λ/150)")
     ap.add_argument("--replot", action="store_true", help="only redraw from the saved json (no openEMS, no phase centres)")
     ap.add_argument("--set", choices=["all", "opt", "pub"], default="all",
                     help="optimised feeds, published designs or both")
@@ -100,8 +110,11 @@ def main(argv=None):
     global LANG, XMODE
     LANG, XMODE = a.lang, a.x
     sfx = ("_angle" if a.x == "psi" else "") + ("_EN" if a.lang == "en" else "")
+    cpl_sfx = "" if a.cpl == 24 else f"_{a.cpl}cpl"          # finer mesh: separate files (e.g. *_50cpl*)
+    global CPL, CYL
+    CPL, CYL = a.cpl, a.cyl
     if a.replot:
-        out = ("eta_vs_fD_offset" if a.offset_only else f"eta_vs_fD_{a.f:g}GHz") + {"pub": "_pubblicati", "opt": "_ottimizzati"}.get(a.set, "")
+        out = ("eta_vs_fD_offset" if a.offset_only else f"eta_vs_fD_{a.f:g}GHz") + {"pub": "_pubblicati", "opt": "_ottimizzati"}.get(a.set, "") + cpl_sfx
         d = json.loads((op.RESULTS / f"{out}.json").read_text())
         plot(d["feeds"], d["meta"], op.RESULTS / f"{out}{sfx}.png")
         return d["feeds"]
@@ -148,11 +161,11 @@ def main(argv=None):
         rows[label] = row
         print(f"{label}: " + ", ".join(f"{c} {max(v):.3f}@{FDS[int(np.argmax(v))]:.2f}" for c, v in row["eta"].items()),
               flush=True)
-    meta = {"note": "openEMS 24 celle/λ a f0, centro di fase ottimo per ogni f/D, × (1−|S11|²) a f0; primo fuoco: "
+    meta = {"cpl": a.cpl, "note": f"openEMS {a.cpl} celle/λ a f0, centro di fase ottimo per ogni f/D, × (1−|S11|²) a f0; primo fuoco: "
                     "blocking del Ø esterno del feed, sostegni esclusi", "dish_band_ghz": a.f, "f0_ghz": a.f0,
             "dish_lambda": {c: dl for c, dl in cases}}
     meta["set"] = a.set
-    out = ("eta_vs_fD_offset" if a.offset_only else f"eta_vs_fD_{a.f:g}GHz") + ({"pub": "_pubblicati", "opt": "_ottimizzati"}.get(a.set, ""))
+    out = ("eta_vs_fD_offset" if a.offset_only else f"eta_vs_fD_{a.f:g}GHz") + ({"pub": "_pubblicati", "opt": "_ottimizzati"}.get(a.set, "")) + cpl_sfx
     (op.RESULTS / f"{out}.json").write_text(json.dumps({"meta": meta, "feeds": rows}, indent=1))
     plot(rows, meta, op.RESULTS / f"{out}{sfx}.png")
     return rows
@@ -262,6 +275,7 @@ SUB_EN = ("name on the line = feed (design f/D) · solid line ● = optimised wi
 FOOT_EN = ("Each curve comes from one openEMS far field (24 cells/λ, dimensions in λ: valid on every band); feed at its best "
            "phase centre for each f/D; blockage = feed outer Ø. Ruze, ohmic losses and struts not included.")
 LANG = "it"
+CPL = 24                          # mesh of the far fields (cells per λ), shown in the footnote
 XMODE = "fd"                      # "fd": x = f/D; "psi": x = illumination half-angle, f/D on the top axis
 
 
@@ -297,7 +311,7 @@ def plot(rows, meta, path):
         fig.suptitle(T("Efficienza dei feed (openEMS) al variare dell'angolo di illuminazione" if XMODE == "psi"
                        else "Efficienza dei feed (openEMS) al variare della f/D") + "\n" + (SUB_EN if LANG == "en" else SUB),
                      fontsize=11)
-        fig.text(0.5, 0.005, FOOT_EN if LANG == "en" else FOOT, ha="center", fontsize=8)
+        fig.text(0.5, 0.005, (FOOT_EN if LANG == "en" else FOOT).replace("24 ", f"{CPL} ", 1), ha="center", fontsize=8)
         fig.tight_layout(rect=(0, 0.02, 1, 0.94))
         tag = "offset" if c == "offset" else f"{float(c) * 100:.0f}cm"
         stem, en = (path.stem[:-3], "_EN") if path.stem.endswith("_EN") else (path.stem, "")
@@ -314,7 +328,7 @@ def plot(rows, meta, path):
         ax.set_axis_off()
     fig.suptitle(T("Efficienza dei feed (openEMS) al variare di f/D e diametro della parabola") + "\n"
                  + (SUB_EN if LANG == "en" else SUB), fontsize=13)
-    fig.text(0.5, 0.004, FOOT_EN if LANG == "en" else FOOT, ha="center", fontsize=9)
+    fig.text(0.5, 0.004, (FOOT_EN if LANG == "en" else FOOT).replace("24 ", f"{CPL} ", 1), ha="center", fontsize=9)
     fig.tight_layout(rect=(0, 0.015, 1, 0.965))
     fig.savefig(path, dpi=90)
     plt.close(fig)

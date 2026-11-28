@@ -70,7 +70,9 @@ def openems_results(family: str, fD: float, f_ghz: float, S: dict, geo, sub: str
     res = explore.performance(geo.kind, f_ghz, sc, geo, pat.shifted(pc), None)
     g = np.interp(r.f0, np.asarray(r.freq_ghz), np.abs(np.asarray(r.s11)))
     lam = wavelength_mm(f_ghz)
-    return {"source": f"openEMS {path.parent.relative_to(op.RESULTS.parent.parent)} (24 celle/λ, {r.f0:g} GHz)",
+    cpl = round(float(r.config.get("cells_per_lambda", 26)) / (1 + max(float(r.config.get("f_hi", 1.1 * r.f0)) / r.f0 - 1, 0)))
+    mesh = "mesh cilindrica" if r.mesh.get("coords") == "cylindrical" else "mesh 3D"
+    return {"source": f"openEMS {path.parent.relative_to(op.RESULTS.parent.parent)} ({cpl} celle/λ, {mesh}, {r.f0:g} GHz)",
             "gain_dbi": res.gain_dbi, "g_over_t": res.g_over_t, "eta": res.eta, "spill": res.spill, "illum": res.illum,
             "phase": res.phase, "pol": res.pol, "block": res.block, "edge_taper_db": res.edge_taper_db,
             "t_ant_K": res.t_ant, "s11_db": 20 * np.log10(g + 1e-12), "phase_center_mm": pc * lam + res.pc_mm,
@@ -92,6 +94,8 @@ def main(argv=None):
     ap.add_argument("--name", default="", help="file name prefix (default: family_fD)")
     ap.add_argument("--wr", default="", help="WR guide for the λ/4 plate (default: first of the band; none = no plate)")
     ap.add_argument("--pol", default="V", choices=["V", "H"])
+    ap.add_argument("--openems-sub", default="",
+                    help="folders under results/openems_fD<fD>/ with the far field to use, one per band (comma separated)")
     ap.add_argument("--offset", action="store_true", help="offset dishes of equivalent f/D --fD (Ø = projected aperture)")
     a = ap.parse_args(argv)
 
@@ -101,7 +105,8 @@ def main(argv=None):
     x = [best["x"][k] for k in fam.keys]
     OUT.mkdir(parents=True, exist_ok=True)
     written = []
-    for f in map(float, a.bands.split(",")):
+    subs = a.openems_sub.split(",") if a.openems_sub else []
+    for ib, f in enumerate(map(float, a.bands.split(","))):
         kind, kw = overrides(fam, x, f)
         rect = kind == "rect_horn"
         geo = geometry.build_rect(f, a.fD, op.rect_wg(f), **kw) if rect else geometry.build(kind, f, fD=a.fD, **kw)
@@ -131,7 +136,7 @@ def main(argv=None):
                 p["openems_optimum"]["confirm_24cpl"] = {"eta_mean": c["eta_mean"], "eta_f0": c["eta_f0"],
                                                          "s11_max_db": c["s11_max_db"], "per_freq": c["per_freq"]}
             name = f"{a.name or tag}_{f:g}GHz_{D / 1000:g}m.feedlab.json"
-            ow = openems_results(fam.name, a.fD, f, S, geo, sub=f"{fam.name}_{a.tag}" if rect else "")
+            ow = openems_results(fam.name, a.fD, f, S, geo, sub=subs[ib] if subs else (f"{fam.name}_{a.tag}" if rect else ""))
             if ow:                  # FeedLab's fast solver ignores chokes/slots: dish results from the openEMS pattern
                 p["results_fast_solver"] = p.get("results")
                 p["results"] = ow

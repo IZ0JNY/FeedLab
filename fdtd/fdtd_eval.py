@@ -44,6 +44,8 @@ class EvalConfig:
     max_len_lambda: float = 12.0       # penalty above this feed length
     dish_diam_lambda: float = 0.0      # prime focus: dish Ø in λ0 -> central blocking by the feed Ø (0 = no blocking)
     pad_lambda: float = 0.4
+    cyl: bool = False                  # BOR feeds: cylindrical mesh (fdtd/bor_cyl_sim.py), fine r/z, n_alpha lines in α
+    n_alpha: int = 32
     threads: int = 0
     timeout_s: float = 3 * 3600
 
@@ -68,7 +70,8 @@ def _key(geo, cfg: EvalConfig) -> str:
     g = openems_sim.geometry_payload(geo)
     s = json.dumps({"polys": g["polys"], "r_in": g["r_input"], "f0": g["f0_ghz"],
                     "sim": [cfg.band, cfg.cells_per_lambda, cfg.end_db, cfg.pad_lambda]
-                    + ([cfg.exc_band, cfg.min_cell_frac] if (cfg.exc_band, cfg.min_cell_frac) != (0.0, 0.0) else [])}, sort_keys=True)
+                    + ([cfg.exc_band, cfg.min_cell_frac] if (cfg.exc_band, cfg.min_cell_frac) != (0.0, 0.0) else [])
+                    + (["cyl", cfg.n_alpha] if cfg.cyl else [])}, sort_keys=True)
     return hashlib.sha1(s.encode()).hexdigest()[:16]
 
 
@@ -92,6 +95,12 @@ def run_openems(geo, cfg: EvalConfig, label: str = "") -> Path:
         (d / "feed.json").write_text(json.dumps({"format": "feedlab-openems-config", "version": 2,
                                                  "geometry": _rect_payload(geo), "config": asdict(dc.resolved(f0))}, indent=1))
         cmd = [PY, "-u", str(Path(__file__).resolve().parent / "rect_horn_sim.py"), str(d)]
+    elif cfg.cyl:
+        openems_sim.make_deep_script(geo, d, dc, name="sim_cartesian.py")         # writes feed.json
+        fj = json.loads((d / "feed.json").read_text())
+        fj["config"]["n_alpha"] = cfg.n_alpha
+        (d / "feed.json").write_text(json.dumps(fj, indent=1))
+        cmd = [PY, "-u", str(Path(__file__).resolve().parent / "bor_cyl_sim.py"), str(d)]
     else:
         script = openems_sim.make_deep_script(geo, d, dc, name="sim.py")
         cmd = [PY, "-u", str(script)]
