@@ -13,7 +13,7 @@
 #
 # Requirements: uv, dpkg-deb, desktop-file-validate, curl (appimagetool, or set APPIMAGETOOL), a C compiler, pkg-config, libgirepository1.0-dev, libcairo2-dev (to build
 # PyGObject), internet access.
-# Usage:  linux/build.sh [--version 0.4.26] [--python /path/to/python-build-standalone/bin/python3.13] [--no-appimage]
+# Usage:  linux/build.sh [--version 0.4.26] [--python /path/to/python-build-standalone/bin/python3.13] [--no-appimage] [--no-deb]
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,12 +21,14 @@ VERSION=""
 PY=""
 PYMINOR=3.13
 APPIMAGE=1
+DEB_PKG=1          # Ivan (0.4.30): releases ship AppImage + Windows only; --no-deb skips the .deb
 APPIMAGETOOL_VERSION=1.9.0
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) VERSION=$2; shift 2 ;;
     --python) PY=$2; shift 2 ;;
     --no-appimage) APPIMAGE=0; shift ;;
+    --no-deb) DEB_PKG=0; shift ;;
     *) echo "opzione sconosciuta: $1" >&2; exit 2 ;;
   esac
 done
@@ -107,7 +109,9 @@ EOF
 "$BPY" -m compileall -q -j 0 -s "$STAGE" -p / "$DEST/app" "$DEST/python/lib/python$PYVER" > /dev/null
 ( cd / && HOME=$(mktemp -d) "$DEST/bin/feedlab" --selftest )
 
-# 6. Debian package
+# 6. Debian package (optional)
+FILES=()
+if [ "$DEB_PKG" = 1 ]; then
 mkdir -p "$STAGE/DEBIAN"
 SIZE=$(du -sk --exclude=DEBIAN "$STAGE" | cut -f1)
 sed -e "s/@VERSION@/$VERSION/" -e "s/@SIZE@/$SIZE/" "$ROOT/linux/control.in" > "$STAGE/DEBIAN/control"
@@ -116,9 +120,10 @@ chmod -R go-w "$STAGE"
 DEB="$DIST/feedlab_${VERSION}_amd64.deb"
 rm -f "$DEB"
 dpkg-deb --root-owner-group -Zxz -z6 --build "$STAGE" "$DEB"
+FILES+=("$(basename "$DEB")")
+fi
 
 # 7. AppImage: the same folder in one self-mounting file (no installation, no root)
-FILES=("$(basename "$DEB")")
 if [ "$APPIMAGE" = 1 ]; then
   TOOL=${APPIMAGETOOL:-}
   if [ -z "$TOOL" ]; then

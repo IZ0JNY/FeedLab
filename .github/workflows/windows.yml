@@ -116,7 +116,7 @@ jobs:
           retention-days: 30
 
   linux:
-    name: Build Linux (.deb + AppImage)
+    name: Build Linux (AppImage)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -136,24 +136,12 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v=${GITHUB_REF_NAME#v}; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: linux/build.sh --version ${{ steps.ver.outputs.version }}
+        run: linux/build.sh --version ${{ steps.ver.outputs.version }} --no-deb
       - name: Tests with the packaged Python
         run: |
           py=build/linux/root/opt/feedlab/python/bin/python3
           uv pip install --python $py --target build/pytest pytest
           PYTHONNOUSERSITE=1 PYTHONPATH=build/pytest $py -m pytest -q -ra -p no:cacheprovider
-      - name: Install the .deb + server smoke test
-        run: |
-          sudo apt-get install -y -q ./dist/feedlab_*_amd64.deb
-          test -x /usr/bin/feedlab && test -f /usr/share/applications/feedlab.desktop
-          feedlab --selftest
-          feedlab --server-only --port 8765 &
-          for i in $(seq 90); do
-            if [ "$(curl -s http://127.0.0.1:8765/_stcore/health)" = "ok" ]; then ok=1; break; fi
-            sleep 2
-          done
-          [ -n "${ok:-}" ] || { tail -50 ~/.config/FeedLab/server.log; exit 1; }
-          pkill -f "streamlit run" || true
       - name: AppImage smoke test
         run: |
           app=$(ls dist/FeedLab-*-x86_64.AppImage)
@@ -173,7 +161,6 @@ jobs:
         with:
           name: FeedLab-Linux-${{ steps.ver.outputs.version }}
           path: |
-            dist/feedlab_*_amd64.deb
             dist/FeedLab-*-x86_64.AppImage
             dist/SHA256SUMS-linux.txt
           retention-days: 30
@@ -200,7 +187,7 @@ jobs:
           tag="v$v"
           cd dist
           ls -la
-          files=(FeedLab-Setup-*.exe FeedLab-*-portable.zip feedlab_*_amd64.deb FeedLab-*-x86_64.AppImage)
+          files=(FeedLab-Setup-*.exe FeedLab-*-portable.zip FeedLab-*-x86_64.AppImage)
           if gh release view "$tag" > /dev/null 2>&1; then
             # never overwrite published files: only add the ones the release does not have yet
             # (e.g. the Linux packages of a version first published for Windows only)

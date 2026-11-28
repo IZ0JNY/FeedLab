@@ -1674,4 +1674,14 @@ ENTRIES = [
     ('feed a simmetria di rotazione eccitati in TE11: il mezzo modello dimezza RAM e tempo con lo stesso risultato (entro 0.1 punti di efficienza); il quarto li divide per 4 ma la parete PMC sposta il risultato di circa mezzo punto', 'rotationally symmetric feeds excited in TE11: the half model halves RAM and time with the same result (within 0.1 efficiency points); the quarter model divides them by 4 but the PMC wall shifts the result by about half a point'),
     ('Stima openEMS: {m:.1f} M celle, RAM ≈ {r:.1f} GB, durata ≈ {t} su un PC desktop tipico (feed a {c} celle/λ, aria graduata a 20 celle/λ).', 'openEMS estimate: {m:.1f} M cells, RAM ≈ {r:.1f} GB, run time ≈ {t} on a typical desktop PC (feed at {c} cells/λ, air graded to 20 cells/λ).'),
 
+    ('È uscita una nuova versione di openEMS: **{tag}** del {d}. [Scarica]({url}) · [note di rilascio]({page}) — oppure aggiornala da qui con «Reinstalla o aggiorna openEMS».', 'A new openEMS version is out: **{tag}** of {d}. [Download]({url}) · [release notes]({page}) — or update it from here with «Reinstall or update openEMS».'),
+    ('🌐 Progetti dal repository pubblico', '🌐 Projects from the public repository'),
+    ('Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.', 'Ready-made projects (project file, PDF drawing and STEP model) in the [projects]({url}) folder of the FeedLab GitHub repository: new projects appear there without updating FeedLab.'),
+    ('🌐 Carica progetti esistenti dal repository pubblico', '🌐 Load existing projects from the public repository'),
+    ('Repository non raggiungibile ({e}): apri la cartella dal browser: {url}', 'Repository not reachable ({e}): open the folder in your browser: {url}'),
+    ('{n} progetti', '{n} projects'),
+    ('📂 Apri in FeedLab', '📂 Open in FeedLab'),
+    ('📄 Disegno PDF', '📄 PDF drawing'),
+    ('🧊 Modello STEP', '🧊 STEP model'),
+    ('consigliato per questa banda: {n} celle/λ (cella {c:.2f} mm, quote arrotondate al massimo di ±{e:.2f} mm, come la tolleranza di lavorazione); più celle = più precisione, più RAM e tempo', 'suggested for this band: {n} cells/λ ({c:.2f} mm cell, dimensions rounded by at most ±{e:.2f} mm, like the machining tolerance); more cells = more accuracy, more RAM and time'),
 ]
