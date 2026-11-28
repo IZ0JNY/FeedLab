@@ -207,8 +207,9 @@ def _new_section(S, geo, dish):
         st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non la tromba rettangolare).")
         return
     f0 = geo.f_ghz
-    st.markdown(f"**Feed:** {geometry.FEED_TYPES[geo.kind]} a {f0:g} GHz · apertura Ø{2 * geo.r_aperture:.2f} mm · "
-                f"lunghezza {geo.z_aperture:.1f} mm — quote dalla scheda *Progetto feed* / *Laboratorio*.")
+    st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
+                        "scheda *Progetto feed* / *Laboratorio*.").format(name=i18n.tr(geometry.FEED_TYPES[geo.kind]),
+                                                                        f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro"],
                     horizontal=True, key="oems_mode")
     c = st.columns(4)
@@ -440,8 +441,9 @@ def _results_section(S, geo, dish, polar_fig):
     fig.update_layout(title="S11", xaxis_title="GHz", yaxis_title="dB", height=320)
     st.plotly_chart(fig, width="stretch")
     bw = lambda b: "—" if not b else f"{b['f_lo']:.3f}–{b['f_hi']:.3f} GHz ({b['pct']:.1f} %{'+' if b['beyond_sweep'] else ''})"  # noqa: E731
-    st.caption(f"Banda S11 < −15 dB: {bw(s['bw15'])} · < −20 dB: {bw(s['bw20'])} · minimo {s['s11_min_db']:.1f} dB a "
-               f"{s['f_min_ghz']:.3f} GHz" + (f" · Zin {s['zin_f0'].real:.0f}{s['zin_f0'].imag:+.0f}j Ω" if 'zin_f0' in s else ""))
+    st.caption(i18n.tr("Banda S11 < −15 dB: {b15} · < −20 dB: {b20} · minimo {m:.1f} dB a {f:.3f} GHz").format(
+               b15=bw(s['bw15']), b20=bw(s['bw20']), m=s['s11_min_db'], f=s['f_min_ghz'])
+               + (f" · Zin {s['zin_f0'].real:.0f}{s['zin_f0'].imag:+.0f}j Ω" if 'zin_f0' in s else ""))
 
     freqs = [ff.f_ghz for ff in r.ff]
     fsel = st.select_slider("Frequenza del lobo", freqs, value=min(freqs, key=lambda x: abs(x - r.f0)),
