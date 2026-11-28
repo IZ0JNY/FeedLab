@@ -1109,8 +1109,8 @@ def _sim_export_section(geo, fname):
                "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
     c = st.columns(3)
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")
-    cells = c[1].select_slider("Celle per λ", [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120], 100, key="simx_cells",
-                               help="nel feed: 100 consigliato (quote entro ~λ/200); 20–40 solo come bozza")
+    cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
+                               key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
     nff = c[2].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="simx_nff")
     _est = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(f_lo=S.f_ghz * (1 - bw / 100), f_hi=S.f_ghz * (1 + bw / 100),
                                                               cells_per_lambda=int(cells)))
@@ -1903,6 +1903,39 @@ with tabs[10]:
         st.success("Progetto aperto.")
     elif _pm:
         st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+
+    st.divider()
+    st.subheader("🌐 Progetti dal repository pubblico")
+    from feedlab import public_projects as _pub
+    st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
+                  "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
+                  url=_pub.PAGE))
+    if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list"):
+        try:
+            S["pub_list"] = _pub.list_projects()
+            S.pop("pub_err", None)
+        except Exception as e:
+            S["pub_err"] = str(e)
+    if S.get("pub_err"):
+        st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
+    if S.get("pub_list"):
+        _pl = S["pub_list"]
+        _pick = st.selectbox(_T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
+                             format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
+
+        def _pub_open_cb():
+            try:
+                from feedlab import project as _project
+                _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
+                S["proj_msg"] = ("ok", None)
+            except Exception as e:
+                S["proj_msg"] = ("err", str(e))
+        c = st.columns(3)
+        c[0].button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
+        if _pl[_pick].get("pdf"):
+            c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
+        if _pl[_pick].get("step"):
+            c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
 
 with tabs[-1]:
     from feedlab import credits as _credits

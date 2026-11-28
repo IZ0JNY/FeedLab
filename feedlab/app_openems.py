@@ -100,6 +100,11 @@ def _install_section(S):
             st.success(f"Binding Python funzionanti: openEMS {py['openems']}, CSXCAD {py['csxcad']} · Python `{py['python']}`")
         elif inst.found:
             st.warning("I binding Python di openEMS non si importano ancora.")
+        _new = openems_local.newer_release((py or {}).get("openems") or inst.version) if inst.found else None
+        if _new:
+            st.info(i18n.tr("È uscita una nuova versione di openEMS: **{tag}** del {d}. [Scarica]({url}) · [note di rilascio]({page}) "
+                       "— oppure aggiornala da qui con «Reinstalla o aggiorna openEMS».").format(tag=_new["tag"],
+                       d=_new.get("published", "")[:10], url=_new["url"], page=_new["page"]))
     if c[1].button("🔄 Verifica di nuovo", key="oems_recheck"):
         _env_state(S, refresh=True)
         st.rerun()
@@ -219,10 +224,12 @@ def _new_section(S, geo, dish):
     threads = c[3].number_input("Thread CPU (0 = tutti)", 0, 128, 0, key="oems_thr")
     c = st.columns(4)
     if mode == "Convergenza della mesh":
-        cells_list = c[0].multiselect("Celle per λ", [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120], [60, 80, 100], key="oems_cl")
+        _sug = openems_sim.suggested_cells(f0)
+        cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS,
+                                      sorted({max(20, _sug // 2), _sug, min(150, _sug * 3 // 2)}), key=f"oems_cl_{f0:g}")
     else:
-        cells_list = [c[0].select_slider("Celle per λ", [12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120], 100, key="oems_cells",
-                                         help="nel feed: 100 consigliato (quote entro ~λ/200); 20–40 solo come bozza")]
+        cells_list = [c[0].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(f0),
+                                         key=f"oems_cells_{f0:g}", help=_cells_help(f0))]
     sphere = c[1].checkbox("Sfera completa a f0", True, help="direttività vera, potenza irradiata, verifica BOR1", key="oems_sph")
     dump = c[2].checkbox("Salva il campo E (ParaView)", False, key="oems_dump")
     pad = c[3].select_slider("Aria attorno al feed (λ)", [0.25, 0.5, 0.75, 1.0], 0.5, key="oems_pad")
@@ -557,6 +564,12 @@ def render(S, geo, polar_fig):
 
 
 # ================================================================== 5. space mapping
+def _cells_help(f0):
+    n = openems_sim.suggested_cells(f0)
+    c = 299.792458 / f0 / n
+    return i18n.tr("consigliato per questa banda: {n} celle/λ (cella {c:.2f} mm, quote arrotondate al massimo di ±{e:.2f} mm, come la tolleranza di lavorazione); più celle = più precisione, più RAM e tempo").format(n=n, c=c, e=c / 2)
+
+
 def _sm_cfg(f0, cells):
     return openems_sim.DeepConfig(f_lo=f0 * 0.95, f_hi=f0 * 1.05, cells_per_lambda=int(cells), ff_freqs=[float(f0)],
                                   sphere=False, n_freq=101)
@@ -612,7 +625,8 @@ def _spacemap_section(S, geo, dish):
         keys = c[1].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                                 default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="sm_keys",
                                 format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-        cells = c[2].select_slider("Celle per λ", [15, 20, 25, 30, 40, 60, 80, 100], 100, key="sm_cells")
+        cells = c[2].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(geo.f_ghz),
+                                   key=f"sm_cells_{geo.f_ghz:g}", help=_cells_help(geo.f_ghz))
         max_iter = c[3].slider("Simulazioni openEMS massime", 2, 8, 5, key="sm_max")
         c = st.columns(3)
         tol_mm = c[0].number_input("Convergenza: variazione quote < (mm)", 0.001, 0.2, 0.01, 0.005, format="%.3f", key="sm_tol")
@@ -642,8 +656,8 @@ def _sm_studies(S, env):
     if not studies:
         st.info("Nessuno studio di space mapping.")
         return
-    cells = S.get("sm_cells", 100)
     for study in studies[:10]:
+        cells = S.get(f"sm_cells_{study.f_ghz:g}", openems_sim.suggested_cells(study.f_ghz))
         if study.status == "in corso" and study.note == "auto":
             last = study.points[-1]
             if last.job and openems_local.job_state(last.job)["state"] in ("done", "error", "stopped", "interrotto"):

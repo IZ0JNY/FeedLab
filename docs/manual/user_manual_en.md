@@ -222,7 +222,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**. You ca
 | **VE4MA / Super-VE4MA** | prime focus f/D 0.35–0.45 | choke ring; openEMS |
 | **W2IMU dual-mode / W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | W1GHZ rules / OE2IGL parametric calculation from the opening angle |
 
-Feeds optimised with openEMS for one specific f/D are not in the list: they are **project files** in `fdtd/results/feedlab/` (for f/D 0.4 at 10 and 24 GHz, 3 and 3.7 m dishes: corrugated 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Open them with **📂 Open project**: feed, dish and dimensions are already set. A 0.4.28 project saved with "Feed 0.4 f/D" opens as an Axial Corrugated with its dimensions.
+Feeds optimised with openEMS for one specific f/D are not in the list: they are **project files** in the `projects/fD0.40/` folder of the repository (with PDF drawing and STEP model) (for f/D 0.4 at 10 and 24 GHz, 3 and 3.7 m dishes: corrugated 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Open them with **📂 Open project**: feed, dish and dimensions are already set. A 0.4.28 project saved with "Feed 0.4 f/D" opens as an Axial Corrugated with its dimensions.
 
 ---
 
@@ -455,7 +455,9 @@ The **front view** colours the holes by function: **black** = waveguide flange h
 | **④ Results** | S11, patterns, efficiency, gain, G/T, phase centre; upload a `results.json` from another PC; compare runs |
 | **⑤ Space mapping** | corrects the fast-solver design with the openEMS result |
 
-> **Mesh.** In **② New analysis** you set **Cells per λ** in the feed (100 by default: dimensions stay within about λ/200, ±0.15 mm at 10 GHz), **Cells per λ in air** (20: outside the feed the mesh widens gradually), the **grading** (maximum ratio of neighbouring cells, 1.4) and the **symmetry** (full, half or quarter model). The table below shows the estimated cells, RAM and run time of each simulation and updates on every change. Grid lines always sit on every edge of the feed, so radii and lengths are exact; with few cells per λ the shape of slots and sloped walls is lost.
+> **New versions.** In tab ① FeedLab checks once a day whether an openEMS version newer than the installed one is out and shows the download link.
+
+> **Mesh.** In **② New analysis** you set **Cells per λ** in the feed (preset per band so that dimensions round by at most ±0.1 mm: 150 at 10 GHz, 80 at 24 GHz, 40 at 47 GHz, 30 from 76 GHz up; you can raise or lower it), **Cells per λ in air** (20: outside the feed the mesh widens gradually), the **grading** (maximum ratio of neighbouring cells, 1.4) and the **symmetry** (full, half or quarter model). The table below shows the estimated cells, RAM and run time of each simulation and updates on every change. Grid lines always sit on every edge of the feed, so radii and lengths are exact; with few cells per λ the shape of slots and sloped walls is lost.
 
 > **Validation reminder.** Every 5 changes to the design (dimensions, material, illumination, base, mounting…) a notice invites you to run an openEMS simulation: slower but more accurate than the fast simulator, it validates the data and shows whether the two results converge. With **⑤ Space mapping** the openEMS result then corrects the design.
 
@@ -481,6 +483,8 @@ In the **📦 Project outputs** tab choose which documents to generate, press **
 | **🧊 3D models of the feed (STEP + STL)** | as in the Drawing & STEP tab |
 
 **📂 Open a project file**: upload a `.feedlab.json` and press **Open project** to get back band, dish, feed, edited dimensions, material, illumination, waveguide and mounting.
+
+**🌐 Projects from the public repository**: the **Load existing projects from the public repository** button lists the ready-made projects of the `projects/` folder on GitHub (network needed); pick a name and press **Open in FeedLab**, or download the PDF drawing and the STEP model. New projects appear there without updating FeedLab.
 
 The simulation scenario (elevation, NF, losses, surface, attenuation) is the one set in the **Laboratory**; if you have not opened it, the Laboratory defaults apply.
 

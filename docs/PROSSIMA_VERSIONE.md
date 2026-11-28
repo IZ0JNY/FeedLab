@@ -1,10 +1,23 @@
-# Modifiche per la prossima versione (0.4.30)
+# Modifiche per la prossima versione (0.4.31)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **Parabola Gibertini OP 150 S** nel catalogo (datasheet): offset 155 × 166 cm, area attiva 150 × 161 cm, F/D 0.66, offset 21.3°, illuminazione 70°, η 70 %, 43.0 / 43.7 / 44.5 dBi a 10.7 / 11.7 / 12.75 GHz; la **OP 150 L** usa la stessa area attiva, offset e illuminazione (η ≈ 72 % sull'area attiva) | ✅ fatto |
+
+---
+
+# Versione 0.4.30 (pubblicata, BETA TEST)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **Progetti dal repository pubblico**: pulsante in Output di progetto che elenca i progetti di `projects/` su GitHub e li apre con un clic (link a PDF e STEP; senza rete, messaggio e link) | ✅ fatto |
+| 2 | **Disegni dei feed f/D 0.4** nel repository: PDF quotato e STEP accanto a ogni file progetto in `projects/fD0.40/`, README, script `projects/build_drawings.py` | ✅ fatto |
+| 3 | **Controllo nuove versioni openEMS** nella scheda di installazione (una volta al giorno, silenzioso senza rete) | ✅ fatto |
+| 4 | **Linux solo AppImage**: niente più pacchetto .deb nelle release | ✅ fatto |
+| 5 | **Celle per λ suggerite per banda** (quote entro ±0.1 mm: 150 a 10 GHz, 80 a 24, 40 a 47, 30 da 76 GHz), preimpostate e modificabili fino a 150 | ✅ fatto |
+| 6 | **Parabola Gibertini OP 150 S** nel catalogo (datasheet): offset 155 × 166 cm, area attiva 150 × 161 cm, F/D 0.66, offset 21.3°, illuminazione 70°, η 70 %, 43.0 / 43.7 / 44.5 dBi a 10.7 / 11.7 / 12.75 GHz; la **OP 150 L** usa la stessa area attiva, offset e illuminazione (η ≈ 72 % sull'area attiva) | ✅ fatto |
+| 7 | **Interfaccia inglese**: «at» al posto di «a» e altri residui italiani tradotti | ✅ fatto |
 
 ---
 

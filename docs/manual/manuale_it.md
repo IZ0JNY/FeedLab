@@ -222,7 +222,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**. Puo
 | **VE4MA / Super-VE4MA** | prime focus f/D 0.35–0.45 | choke; openEMS |
 | **W2IMU dual-mode / W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | regole W1GHZ / calcolo parametrico OE2IGL dall'angolo di apertura |
 
-I feed ottimizzati con openEMS per una f/D precisa non sono nella lista: sono **file progetto** in `fdtd/results/feedlab/` (per f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Si aprono con **📂 Apri progetto** e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
+I feed ottimizzati con openEMS per una f/D precisa non sono nella lista: sono **file progetto** nella cartella `projects/fD0.40/` del repository (con disegno PDF e modello STEP) (per f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Si aprono con **📂 Apri progetto** e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
 
 ---
 
@@ -456,7 +456,9 @@ La **vista frontale** colora i fori per funzione: **nero** = fori della flangia 
 | **④ Risultati** | S11, lobi, efficienza, guadagno, G/T, centro di fase; caricamento di un `results.json` da un altro PC; confronto tra simulazioni |
 | **⑤ Space mapping** | corregge il progetto del risolutore rapido con il risultato di openEMS |
 
-> **Mesh.** In **② Nuova analisi** si impostano **Celle per λ** nel feed (100 di default: le quote restano entro circa λ/200, ±0.15 mm a 10 GHz), **Celle per λ in aria** (20: fuori dal feed la mesh si allarga gradualmente), la **gradazione** (rapporto massimo tra celle vicine, 1.4) e la **simmetria** (modello intero, mezzo o quarto). La tabella sotto mostra per ogni simulazione celle, RAM e durata stimate, e si aggiorna a ogni cambio. Le linee di griglia stanno sempre su ogni spigolo del feed: raggi e lunghezze sono esatti; con poche celle per λ si perde la forma delle scanalature e delle pareti inclinate.
+> **Nuove versioni.** Nella scheda ① FeedLab controlla una volta al giorno se è uscita una versione di openEMS più recente di quella installata e mostra il link per scaricarla.
+
+> **Mesh.** In **② Nuova analisi** si impostano **Celle per λ** nel feed (preimpostate per banda in modo che le quote si arrotondino al massimo di ±0.1 mm: 150 a 10 GHz, 80 a 24 GHz, 40 a 47 GHz, 30 da 76 GHz in su; si possono alzare o abbassare), **Celle per λ in aria** (20: fuori dal feed la mesh si allarga gradualmente), la **gradazione** (rapporto massimo tra celle vicine, 1.4) e la **simmetria** (modello intero, mezzo o quarto). La tabella sotto mostra per ogni simulazione celle, RAM e durata stimate, e si aggiorna a ogni cambio. Le linee di griglia stanno sempre su ogni spigolo del feed: raggi e lunghezze sono esatti; con poche celle per λ si perde la forma delle scanalature e delle pareti inclinate.
 
 > **Invito alla validazione.** Ogni 5 modifiche al progetto (quote, materiale, illuminazione, base, montaggio…) compare un avviso che invita a lanciare una simulazione openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e mostra se i due risultati convergono. Con **⑤ Space mapping** il risultato di openEMS corregge poi il progetto.
 
@@ -482,6 +484,8 @@ Nella scheda **📦 Output di progetto** scegli quali documenti generare, premi 
 | **🧊 Modelli 3D del feed (STEP + STL)** | come nella scheda Disegno & STEP |
 
 **📂 Apri un file di progetto**: carica un `.feedlab.json` e premi **Apri progetto** per ritrovare banda, parabola, feed, quote modificate, materiale, illuminazione, guida e montaggio.
+
+**🌐 Progetti dal repository pubblico**: il pulsante **Carica progetti esistenti dal repository pubblico** elenca i progetti pronti della cartella `projects/` su GitHub (servono la rete); scegli un nome e premi **Apri in FeedLab**, oppure scarica il disegno PDF e il modello STEP. I nuovi progetti compaiono lì senza aggiornare FeedLab.
 
 Lo scenario delle simulazioni (elevazione, NF, perdite, superficie, attenuazione) è quello impostato nel **Laboratorio**; se non l'hai aperto, valgono i valori predefiniti del Laboratorio.
 

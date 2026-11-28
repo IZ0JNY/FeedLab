@@ -191,3 +191,23 @@ def test_input_guide_wall_resolved_at_low_frequency(tmp_path):
     script = openems_sim.make_deep_script(geometry.build("iz0jny", 10.3682, fD=0.7), tmp_path).read_text(encoding="utf-8")
     assert "w_in = max(1.0, 2.0 * res)" in script
     assert "R_IN + w_in" in script and "R_IN + 0.5" not in script
+
+
+def test_newer_openems_release(tmp_path, monkeypatch):
+    monkeypatch.setattr(openems_local, "config_dir", lambda: tmp_path)
+    assert openems_local.version_tuple("0.37.0_msvc") == (0, 37, 0, 0)
+    assert openems_local.version_tuple("v0.0.36-93") < openems_local.version_tuple("v0.37.0")
+    rel = {"tag": "v0.38.0", "url": "u", "page": "p", "published": "2027-01-01"}
+    assert openems_local.newer_release("0.37.0_msvc", fetch=lambda: rel)["tag"] == "v0.38.0"
+    assert openems_local.newer_release("0.38.0", fetch=lambda: rel) is None
+
+    def offline():
+        raise OSError("offline")
+    monkeypatch.setattr(openems_local, "config_dir", lambda: tmp_path / "x")
+    assert openems_local.newer_release("0.37.0", fetch=offline) is None
+
+
+def test_suggested_cells_per_band():
+    s = openems_sim.suggested_cells
+    assert (s(10.368), s(24.048), s(47.088), s(76.032), s(134.928)) == (150, 80, 40, 30, 30)
+    assert all(s(f) in openems_sim.CELL_PRESETS for f in (5.76, 10.368, 24.048, 47.088, 76.032, 122.25))
