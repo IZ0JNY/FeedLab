@@ -129,6 +129,7 @@ La finestra ha due parti:
 | **Base del feed** | **Circolare** o **Quadrata** | quadrata (default a 10 e 24 GHz) solo per le flange standard quadrate (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); si allarga da sola se fori o lamature lo richiedono |
 | **Lingua** | Italiano / English | si sceglie nell'installer; qui serve soprattutto per la versione portable |
 | **ℹ️ Credits · 🔄 Controlla aggiornamenti · 📖 Manuale · 🐞 Segnala un problema** | autore e fonti · nuove versioni · questo manuale · segnalazione GitHub precompilata | |
+| **🩺 Info diagnostica** | versione, sistema, pacchetti, openEMS, ultime simulazioni e ultimi errori in un testo da copiare nella segnalazione (o salvare come file); gli errori sono anche nel file di log `FeedLab/logs/feedlab.log` della cartella di configurazione (`%APPDATA%` su Windows, `~/.config` su Linux) | |
 
 
 ![Informazioni sui materiali]({IMG}/m34_materials.jpg)

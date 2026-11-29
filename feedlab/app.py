@@ -20,6 +20,9 @@ from feedlab import filenames as _filenames
 from feedlab import sim_export as _sim_export
 
 from feedlab import i18n
+from feedlab import diagnostics as _diag
+
+_diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
 
 def _T(tpl: str, **kw) -> str:
@@ -269,6 +272,7 @@ def model3d_fig(geo, cut: bool):
         try:
             v, f = cad.mesh(geo, cut=cut and not isinstance(geo, geometry.RectHornGeometry))
         except Exception:
+            _diag.log_exc("3D model (OpenCascade), simple model shown")
             v = None
     if v is None:
         v, f = cad.profile_mesh(geo, n_phi=64, cut_deg=90 if cut else 0)
@@ -458,6 +462,27 @@ def _materials_dialog():
                "o di un interno lucidato; ordinando chiedi Ra ≤ 0.8 µm all'interno del feed.")
 
 
+@_st.dialog(i18n.tr("🩺 Info diagnostica"), width="large")
+def _diag_dialog():
+    """Everything a bug report needs, ready to copy (nothing is sent automatically)."""
+    _design = {"feed": S.get("feed_kind"), "f_GHz": S.get("f_ghz"), "material": S.get("material"),
+               "dish_fD": round(S.dish.fD, 3) if S.get("dish") else None, "dish_D_mm": getattr(S.get("dish"), "D_mm", None)}
+    txt = _diag.report(_design)
+    st.markdown("Copia questo testo (icona 📋 in alto a destra nel riquadro) e incollalo nella segnalazione su GitHub "
+                "o in una e-mail: aiuta a capire subito il problema. FeedLab non invia nulla da solo.")
+    _st.code(txt, language=None, height=360)
+    c1, c2, c3 = st.columns(3)
+    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"FeedLab_{feedlab.__version__}_diagnostica.txt",
+                       mime="text/plain", width="stretch")
+    if c2.button("📂 Apri la cartella dei log", width="stretch"):
+        try:
+            openems_local.open_folder(_diag.log_dir())
+        except Exception as e:
+            st.caption(str(e))
+    c3.link_button("🐞 Segnala un problema", _credits_mod.issue_url(S.get("feed_kind", ""), S.get("f_ghz")), width="stretch")
+    st.caption(_T("File di log: {p}", p=_diag.log_path()))
+
+
 with st.sidebar:
     st.title("📡 FeedLab")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
@@ -565,6 +590,9 @@ with st.sidebar:
                            help="manuale d'uso in PDF nella lingua scelta")
     st.link_button("🐞 Segnala un problema", _credits_mod.issue_url(S.get("feed_kind", ""), S.get("f_ghz")),
                    help="apre la pagina GitHub delle segnalazioni (issue) con versione e progetto già compilati")
+    if st.button("🩺 Info diagnostica", key="diag_btn",
+                 help="versione, sistema, pacchetti, openEMS e ultimi errori: da copiare in una segnalazione"):
+        _diag_dialog()
     st.caption("openEMS (opzionale): " + ("✅ pronto" if (S.get("oems_env") or {}).get("py") else
                                          "vedi scheda Full-wave openEMS"))
 
@@ -622,7 +650,7 @@ def _autosave_project():
         try:
             _project.save_auto(_project.build(snap, geo, fdd, with_sweep=False))
         except Exception:
-            pass
+            _diag.log_exc("autosave of the project")
     threading.Thread(target=work, daemon=True).start()
 
 
@@ -1615,12 +1643,14 @@ with tabs[6], contextlib.suppress(_Skip):
                 v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 430,
                                           (1.2, -1.4, 1.1)), width="stretch")
             except Exception as ex_:
+                _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
                 bv, bf = cad.mesh(gfeed)
                 v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 430,
                                           (1.6, -1.6, 0.6)), width="stretch")
             except Exception as ex_:
+                _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
         except ValueError as ex:
             st.error(str(ex))
@@ -1787,6 +1817,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                             camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
                 v2.plotly_chart(f3, width="stretch")
             except Exception as ex_:
+                _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             _gb = current_geometry()                  # the feed base, drilled like the plate: check the counterbores
             if holes_on and getattr(_gb, "mount", None) is not None:
@@ -1819,6 +1850,7 @@ with tabs[7], contextlib.suppress(_Skip):
                     st.caption("Ruota la vista col mouse e usa la rotellina per avvicinarti alla base. "
                                "STEP/STL e disegno PDF (foglio della flangia) riportano gli stessi fori.")
                 except Exception as ex_:
+                    _diag.log_exc("3D view")
                     st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
         except ValueError as ex:
             st.error(str(ex))
@@ -1869,6 +1901,7 @@ with tabs[10]:
                             if b:
                                 files[f"{base_name}_{names[k]}.pdf"] = b
                         except Exception as e:
+                            _diag.log_exc(f"project output {k}")
                             st.warning(f"{i18n.tr(dict((a, b) for a, b, _ in OUT)[k])}: {e}")
                 if pick.get("data"):
                     files[f"{base_name}_dati.csv"] = _report.data_csv(proj)
@@ -1879,6 +1912,7 @@ with tabs[10]:
                         files[f"{base_name}.stp"] = cad.export_step(geo_o, wdir / "feed.step").read_bytes()
                         files[f"{base_name}.stl"] = cad.export_stl(geo_o, wdir / "feed.stl").read_bytes()
                     except Exception as e:
+                        _diag.log_exc("project output STEP/STL")
                         st.warning(f"STEP/STL: {e}")
                 if pick.get("simx") and _sim_export.supported(geo_o):
                     files[f"{base_name}_openems.zip"] = _sim_export.openems_zip(geo_o)
@@ -1907,6 +1941,7 @@ with tabs[10]:
             _apply_project(_project.load(S["proj_up"].getvalue()))
             S["proj_msg"] = ("ok", None)
         except Exception as e:
+            _diag.log_exc("opening a project file")
             S["proj_msg"] = ("err", str(e))
     st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
     _pm = S.pop("proj_msg", None)
@@ -1926,6 +1961,7 @@ with tabs[10]:
             S["pub_list"] = _pub.list_projects()
             S.pop("pub_err", None)
         except Exception as e:
+            _diag.log_exc("list of the public projects")
             S["pub_err"] = str(e)
     if S.get("pub_err"):
         st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
@@ -1940,6 +1976,7 @@ with tabs[10]:
                 _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
                 S["proj_msg"] = ("ok", None)
             except Exception as e:
+                _diag.log_exc("opening a public project")
                 S["proj_msg"] = ("err", str(e))
         c = st.columns(3)
         c[0].button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")

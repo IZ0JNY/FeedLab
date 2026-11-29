@@ -4,6 +4,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **🩺 Info diagnostica e log degli errori**: pulsante nella barra laterale con versione, sistema, Python e pacchetti, openEMS (versione, ultime simulazioni ed errori), progetto corrente e ultime righe del log, da copiare o salvare; gli errori (anche quelli gestiti in silenzio e quelli dei thread) finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione; la segnalazione GitHub chiede di incollare il testo | ✅ fatto |
 
 ---
 
