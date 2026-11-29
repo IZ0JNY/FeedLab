@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as _st
 
 from feedlab import filenames as _filenames
+from feedlab import diagnostics as _diag
 from feedlab import i18n
 from feedlab import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
 from feedlab.waveguide import wavelength_mm
@@ -226,6 +227,7 @@ def _install_form(S, inst):
             rel = openems_local.latest_release()
             st.info(f"**{rel['tag']}** — `{rel['name']}` ({rel['size'] / 1e6:.0f} MB), pubblicata {rel['published'][:10]}")
         except Exception as e:
+            _diag.log_exc("latest openEMS release")
             st.error(f"GitHub non raggiungibile: {e}. Scarica lo zip a mano da {openems_local.RELEASES_PAGE}")
     if st.button("⬇️ Installa openEMS", type="primary", disabled=bool(mode == "Zip già scaricato" and not zip_path)):
         S["oems_install_status"] = str(openems_local.start_guided_install(target, zip_path or None, test))
@@ -505,6 +507,7 @@ def _results_section(S, geo, dish, polar_fig):
     try:
         results = [(opts[k], deep_analysis.load(k)) for k in sel]
     except Exception as e:
+        _diag.log_exc("reading openEMS results")
         st.error(f"Risultati non leggibili: {e}")
         return
     if len(results) > 1:

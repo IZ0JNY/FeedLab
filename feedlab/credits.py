@@ -89,6 +89,7 @@ def issue_url(feed_kind: str = "", f_ghz=None) -> str:
     T = i18n.tr
     body = (f"**{T('Versione FeedLab:')}** {__version__}\n**{T('Sistema:')}** {platform.system()} {platform.release()}\n"
             f"**{T('Feed / frequenza:')}** {feed_kind} {f_ghz if f_ghz is not None else ''} GHz\n\n"
+            f"**{T('Info diagnostica:')}** {T('incolla qui il testo del pulsante 🩺 Info diagnostica (barra laterale)')}\n\n"
             f"**{T('Cosa è successo:')}**\n\n**{T('Cosa ti aspettavi:')}**\n\n**{T('Passi per riprodurre:')}**\n1. \n")
     return f"{REPO}/issues/new?" + urlencode({"title": "", "body": body})
 

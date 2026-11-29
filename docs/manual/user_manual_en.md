@@ -129,6 +129,7 @@ The window has two parts:
 | **Feed base** | **Circular** or **Square** | square (default at 10 and 24 GHz) only for square standard flanges (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); it grows by itself if holes or counterbores need it |
 | **Language** | Italiano / English | chosen in the installer; here mainly for the portable version |
 | **ℹ️ Credits · 🔄 Check for updates · 📖 Manual · 🐞 Report a problem** | author and sources · new versions · this manual · pre-filled GitHub issue | |
+| **🩺 Diagnostic info** | version, system, packages, openEMS, latest simulations and latest errors in one text to paste into the bug report (or save as a file); errors are also written to the log file `FeedLab/logs/feedlab.log` in the configuration folder (`%APPDATA%` on Windows, `~/.config` on Linux) | |
 
 
 ![About materials]({IMG}/m34_materials.jpg)
