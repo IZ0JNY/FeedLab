@@ -3,7 +3,7 @@
     python docs/manual/tools/make_screens.py [it en]
 
 Starts FeedLab (Streamlit) with FEEDLAB_LANG=<lang> and a fresh settings folder, then drives it with Playwright
-(screens.js): Dual-Flare, IZ0JNY at 24.048 GHz on the Channel Master Type 243 (the example of the manual), every tab.
+(screens.js): Dual-Flare at 24.048 GHz on the Channel Master Type 243 (the example of the manual), every tab.
 """
 import json
 import os

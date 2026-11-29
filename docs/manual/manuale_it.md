@@ -149,28 +149,29 @@ Su una parabola prime focus il feed e i suoi supporti fanno ombra al centro dell
 
 ### 2.8 I feed più citati
 
-| Feed | Principio | f/D tipico | η tipica | Banda | Pro | Contro |
-|---|---|---|---|---|---|---|
-| **Guida circolare aperta (coffee-can)** | solo TE11 | 0.3–0.4 | 60–70 % | larga | semplicissimo, piccolo | E ≠ H, cross-pol alta, lobo posteriore |
-| **Horn conico** | TE11 con apertura allargata | secondo l'apertura | 65–75 % | larga | facile da fare | E ≠ H se piccolo, centro di fase arretrato |
-| **W2IMU dual-mode** | TE11 + TM11 da uno scalino | 0.5–0.95 (offset) | 75–80 % | ~5 % | lobi E/H uguali, ottimo sulle offset | lunghezza di fasatura critica |
-| **Pickett-Potter** | dual-mode con cono e cilindro | 0.5–0.95 | ~80 % | ~5–10 % | molto usato fino a 241 GHz | lungo |
-| **Dual-Flare IZ0JNY** | scalino + cono + fasatura + secondo cono | 0.6–0.9 | 75–80 % | stretta | T antenna bassa, S11 basso | da verificare con openEMS su altre bande |
-| **Chaparral** | guida + anelli coassiali | < 0.4 | ~78 % a 0.35 | media | per parabole molto profonde | lobo largo, modello rapido non affidabile |
-| **VE4MA / Super-VE4MA** | guida + choke (tipo Kumar) | 0.35–0.45 | 75–80 % | media | il classico EME prime focus | solo openEMS per i numeri giusti |
-| **Corrugato (scalare, assiale)** | modo ibrido HE11 | 0.33–0.9 | 81–86 % | larga | lobi identici, cross-pol bassissima | difficile da lavorare, pesante |
-| **Tromba rettangolare** | TE10 dalla guida WR | lunghe | 65–75 % | larga | lamiera, niente transizioni | solo polarizzazione lineare, E ≠ H |
-| **Tromba diagonale (Love)** | due modi della guida quadrata | 0.4–1.2 | ~70 % | larga | lobi E/H quasi uguali, lamiera o stampa 3D | cross-pol a ±45° |
+| Feed | Principio | f/D tipico | Banda | Costruzione |
+|---|---|---|---|---|
+| **Guida circolare aperta (coffee-can)** | solo modo TE11 | 0.25–0.4 | larga | tubo |
+| **Horn conico** | TE11 con apertura allargata | secondo l'apertura | larga | tornio o lamiera |
+| **W2IMU dual-mode** (Turrin, 1967) | TE11 + TM11 generato da uno scalino, cilindro di fasatura | 0.5–0.95, offset | stretta (fasatura) | tornio |
+| **Pickett-Potter** (Potter 1963, Pickett 1984) | dual-mode con scalino, cono e cilindro | 0.5–0.95 | stretta (fasatura) | tornio |
+| **Dual-mode 'optimum' Skobelev** (Skobelev 2001, tabella W1GHZ 2006) | dual-mode: scalino da 1.016 λ a 1.3 λ e cono, quote ottimizzate | > 0.9 | stretta (fasatura) | tornio |
+| **Dual-Flare** | scalino + cono + cilindro di fasatura + secondo cono | 0.6–0.9 | stretta (fasatura) | tornio |
+| **Chaparral** | guida circolare + anelli coassiali | < 0.4 | media | tornio |
+| **VE4MA / Super-VE4MA** | guida circolare + choke (derivato dal Kumar) | 0.35–0.45 | media | tornio |
+| **Corrugato (scalare, assiale)** | modo ibrido HE11 imposto da scanalature profonde circa λ/4 | 0.33–0.9 | larga | tornio |
+| **Tromba rettangolare** (G3RPE) | modo TE10 dalla guida WR | lunghe | larga | lamiera |
+| **Tromba diagonale** (Love, 1962) | due modi della guida quadrata, campo lungo la diagonale | 0.4–1.2 | larga | lamiera o stampa 3D |
 
-Le efficienze sono indicative per feed ben progettati sulla loro f/D; la classifica in §7.6 le calcola sulla tua parabola. Alcune note pratiche:
+Il campo d'uso di ogni feed è in §7.7; la classifica in §7.6 calcola l'efficienza di ogni feed sulla tua parabola. Alcune note:
 
-- **Guida aperta e coffee-can**: ottimi per cominciare e per parabole piccole e profonde, ma la differenza tra i piani E e H costa cross-pol e qualche punto di efficienza. Sopra circa 0.95 λ di diametro possono propagarsi modi superiori che deformano il lobo (squint): FeedLab lo segnala.
-- **W2IMU** (Turrin, 1967) e **Pickett-Potter** (dalla tromba di Potter, 1963): sono i feed più usati sulle parabole offset da 10 a 241 GHz. Le quote (diametri, angolo del cono, lunghezza di fasatura) contano al decimo di millimetro alle bande alte: FeedLab mostra quali sono critiche nel Laboratorio (§9).
-- **VE4MA** e **Chaparral**: i feed «a choke» delle parabole EME prime focus. Il modello rapido di FeedLab li sottostima di circa 13–14 punti: per loro fanno fede openEMS (§16) e i progetti del repository (§17.4).
-- **Corrugati**: la soluzione da professionisti, quella con i numeri migliori su quasi tutte le f/D. FeedLab progetta la versione a scanalature assiali (CT1DMK, calcolo OE2IGL), più facile da tornire di quella a scanalature radiali.
-- **Trombe rettangolari e diagonali**: si piegano in lamiera o si stampano in 3D e si metallizzano; vanno bene dove la polarizzazione è lineare e la parabola è lunga.
+- **Guida aperta e coffee-can**: un tubo del diametro giusto, con o senza tazza (coffee-can). I piani E e H non sono uguali (§2.5). Sopra circa 0.95 λ di diametro possono propagarsi modi superiori che deformano il lobo (squint): FeedLab lo segnala.
+- **W2IMU, Pickett-Potter, Skobelev e Dual-Flare**: feed dual-mode lisci. Le quote (diametri, angolo del cono, lunghezza di fasatura) contano al decimo di millimetro alle bande alte: il Laboratorio mostra quali sono critiche (§9).
+- **VE4MA e Chaparral**: feed con anelli choke intorno all'apertura, per le parabole prime focus profonde. Il modello rapido di FeedLab non li descrive con precisione (§10.4): per loro fanno fede openEMS (§16) e i progetti del repository (§17.4).
+- **Corrugati**: FeedLab progetta la versione a scanalature assiali (CT1DMK, calcolo OE2IGL), che si tornisce dal davanti invece che con scanalature radiali.
+- **Trombe rettangolari e diagonali**: si piegano in lamiera o si stampano in 3D e si metallizzano; lavorano in polarizzazione lineare.
 
-Per approfondire: il libro online di Paul Wade W1GHZ «Microwave Antenna Book» (capitolo sui feed), gli articoli di OE2IGL e VE4MA, e P.-S. Kildal, «Foundations of Antenna Engineering». I nomi degli autori di ogni feed sono anche in ℹ️ Credits (§19).
+Per approfondire: il libro online di Paul Wade W1GHZ «Microwave Antenna Book» (capitolo sui feed), gli articoli di OE2IGL e VE4MA, e P.-S. Kildal, «Foundations of Antenna Engineering». Gli autori di ogni feed sono anche in ℹ️ Credits (§19).
 
 ## 3. Tutte le funzioni in un colpo d'occhio
 
@@ -492,21 +493,21 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 
 | Feed | Campo d'uso | Note |
 |---|---|---|
-| **Axial Corrugated Feedhorn CT1DMK**, parametric calculation OE2IGL | 10–76 GHz, f/D 0.33–0.9 (offset ≤ 0.8) | 81–86 %; scanalature assiali (OE2IGL v1.4); lobi E/H quasi identici, cross-pol bassa; verifica con openEMS |
-| **Chaparral 3 anelli** | prime focus f/D < 0.33 | 78 % a f/D 0.35; anelli coassiali: verifica con openEMS |
-| **Dual-Flare, IZ0JNY** | f/D 0.6–0.9, EME | scalino + cono + cilindro di fasatura + secondo cono; temperatura d'antenna bassa, S11 molto basso; verificato con openEMS a 24 GHz |
+| **Axial Corrugated Feedhorn CT1DMK**, parametric calculation OE2IGL | 10–76 GHz, f/D 0.33–0.9 (offset ≤ 0.8) | scanalature assiali (OE2IGL v1.4); lobi E/H quasi identici; verifica con openEMS |
+| **Chaparral 3 anelli** | prime focus f/D < 0.33 | anelli coassiali: verifica con openEMS |
+| **Dual-Flare** | f/D 0.6–0.9, EME | scalino + cono + cilindro di fasatura + secondo cono; verificato con openEMS a 24 GHz |
 | **Dual-mode 'optimum' Skobelev**, W1GHZ | f/D > 0.9 | verificare full-wave prima di costruire |
-| **Guida circolare aperta (coffee-can)** | parabole piccole e profonde, f/D 0.25–0.4 | blocking minimo, F/B scarso; oltre 0.95λ squint |
+| **Guida circolare aperta (coffee-can)** | parabole piccole e profonde, f/D 0.25–0.4 | ingombro minimo; oltre 0.95λ squint |
 | **Horn conico** | uso generale | semplice, a larga banda |
-| **Large W2IMU flare 30°**, W1GHZ/W1FKF | offset f/D 0.65–0.85, 47–241 GHz | su offset +1.6…2.3 dB di Sun noise (W1GHZ 2024) |
-| **Pickett-Potter** | f/D 0.5–0.95, anche oltre 76 GHz | ~80 % (OE2IGL); TM11/TE11 ≈ 15 % (WA6KBL) |
-| **Tromba diagonale, Love** | f/D 0.4–1.2 | tromba quadrata dalla guida quadrata (campo lungo la diagonale): lato = 101λ / ampiezza a −10 dB; lobi E/H quasi uguali, ~70 %; lamiera o stampa 3D |
+| **Large W2IMU flare 30°**, W1GHZ/W1FKF | offset f/D 0.65–0.85, 47–241 GHz | flare di 30° (W1GHZ/W1FKF) |
+| **Pickett-Potter** | f/D 0.5–0.95, anche oltre 76 GHz | TM11/TE11 ≈ 15 % (WA6KBL) |
+| **Tromba diagonale, Love** | f/D 0.4–1.2 | tromba quadrata dalla guida quadrata (campo lungo la diagonale): lato = 101λ / ampiezza a −10 dB; lobi E/H quasi uguali; lamiera o stampa 3D |
 | **Tromba rettangolare, G3RPE** | polarizzazione lineare, < 40 GHz | lamiera, direttamente dalla WR |
 | **VE4MA / Super-VE4MA (choke)** | prime focus f/D 0.35–0.45 | choke: verifica con openEMS |
 | **W2IMU dual-mode** | offset / f/D 0.5–0.95 | regole W1GHZ |
 | **W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | calcolo parametrico OE2IGL dall'angolo di apertura |
 
-**Feed ottimizzati per una f/D precisa.** I feed ottimizzati con openEMS per una f/D particolare non sono tipi di feed separati: sono **file di progetto** nella cartella `projects/` del repository, con disegno PDF e modello STEP (per esempio f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Si aprono da **📦 Output di progetto → 🌐 Progetti dal repository pubblico** (§17.4) o con **📂 Apri progetto**, e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
+**Feed ottimizzati per una f/D precisa.** I feed ottimizzati con openEMS per una f/D particolare non sono tipi di feed separati: sono **file di progetto** nella cartella `projects/` del repository, con disegno PDF e modello STEP (per esempio f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato, Chaparral, VE4MA, W2IMU, con i risultati openEMS salvati nel file). Si aprono da **📦 Output di progetto → 🌐 Progetti dal repository pubblico** (§17.4) o con **📂 Apri progetto**, e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
 
 ## 8. 📐 Progetto feed
 
@@ -610,7 +611,7 @@ Quote ottimizzabili per tipo di feed:
 | W2IMU, OE2IGL | Ø apertura B, lunghezza C, semiangolo flare, Ø ingresso A |
 | Large W2IMU | Ø apertura B, lunghezza C, semiangolo flare |
 | Skobelev · Pickett-Potter | Ø apertura, semiangolo flare, Ø dopo il gradino |
-| Dual-Flare, IZ0JNY | Ø apertura, Ø cilindro di fasatura, lunghezza di fasatura, lunghezza cono 2, Ø dopo lo scalino, semiangolo cono 1, semiangolo cono 2 |
+| Dual-Flare | Ø apertura, Ø cilindro di fasatura, lunghezza di fasatura, lunghezza cono 2, Ø dopo lo scalino, semiangolo cono 1, semiangolo cono 2 |
 | Horn conico | Ø apertura, semiangolo flare |
 | Tromba rettangolare | apertura piano H, apertura piano E, lunghezza |
 | Tromba diagonale | lato dell'apertura, lunghezza |
@@ -775,7 +776,7 @@ La **vista frontale** colora i fori per funzione: **nero** = fori della flangia 
 | Campo / pulsante | Significato |
 |---|---|
 | **Materiale** | scritto nel cartiglio (proposto: materiale scelto + "interno lucidato Ra ≤ …") |
-| **Titolo** | titolo corto del disegno (es. "Dual-Flare, IZ0JNY 24 GHz") |
+| **Titolo** | titolo corto del disegno (es. "Dual-Flare 24 GHz") |
 | **Tolleranza generale di lavorazione ±** | predefinita: il valore consigliato per la banda (§22.2); scritta nei PDF di feed e piastrina insieme alle tolleranze dei fori |
 | **Nome dei file** | nome dei file scaricati, modificabile |
 | **📄 Genera PDF** | disegno A4: sezione quotata, tabella delle quote (mm e λ), cartiglio; **foglio 2** = flangia forata; tabella delle tolleranze critiche se l'hai aggiunta dal Laboratorio (§9.6). Un'anteprima compare sotto i pulsanti |
@@ -1017,14 +1018,14 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
 1. **Barra laterale:** Banda **24.048 GHz**, materiale **Ottone argentato** (o Ottone CuZn39Pb3), guida **WR-42**, base **Quadrata** o **Circolare**.
-2. **Procedura guidata:** catalogo → **Channel Master** → **Type 243 2.4 m**; obiettivo **Massimo G/T**; illuminazione **Automatica** o per esempio 12 dB; **🔎 Trova il feed migliore** → **Dual-Flare, IZ0JNY** → **➡️ Usa questo feed**.
+2. **Procedura guidata:** catalogo → **Channel Master** → **Type 243 2.4 m**; obiettivo **Massimo G/T**; illuminazione **Automatica** o per esempio 12 dB; **🔎 Trova il feed migliore** → **Dual-Flare** → **➡️ Usa questo feed**.
 3. **Progetto feed:** controlla "Progettato per f/D …"; spessore della base automatico; **Applica modifiche** dopo ogni modifica.
 4. **Laboratorio:** obiettivo **EME**, NF dell'LNA e perdita di linea; leggi **Tsys** e Δ S/N; **🎲 Analizza tolleranze** a ±0.1 mm; se vuoi, **🤖 Ottimizzazione automatica** con S11 ≤ −20 dB.
 5. **Simulazione & S11:** S11 < −20 dB sulla banda; confronta l'**angolo a −10 dB** con l'apertura della parabola; η e centro di fase.
 6. **Montaggio:** schema **Piastrina avvitata alla base del feed con viti in lamatura (guida avvitata alla piastrina)**: M3 6H nella piastrina, 4 viti a brugola M2.5 a 9.00 mm; in Avanzate imposta la misura esterna (per esempio 27.86 mm, R2) se vuoi.
 7. **Piastrina WR:** raggio angoli apertura **2.00** (la tua fresa); **📄 Disegno PDF piastrina** e **🧊 STEP piastrina**.
 8. **Disegno & STEP:** tolleranza generale ±0.1 mm; **📄 Genera PDF** (feed + flangia forata) e **🧊 Genera STEP**.
-9. **Full-wave openEMS:** una **Singola simulazione** a 80 celle/λ con **mezzo modello**: conferma S11 ed efficienza prima di tagliare il metallo.
+9. **Full-wave openEMS:** una **Singola simulazione** a 100 celle/λ con **mezzo modello**: conferma S11 ed efficienza prima di tagliare il metallo.
 10. **Output di progetto:** **📄 Report completo** + **💾 File di progetto** → **⬇️ Scarica tutto (ZIP)**.
 11. **A pezzo costruito:** in **🧪 Misure vs simulazione** carica l'S11 misurato e il Sun noise.
 
