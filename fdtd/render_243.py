@@ -15,7 +15,8 @@ import pyvista as pv
 from feedlab import cad, geometry, plate, project
 
 ROOT = Path(__file__).resolve().parent.parent
-SRCS = [ROOT / "feeds" / "axial_corrugated_andrew243_fD0.75", ROOT / "feeds" / "axial_corrugated_passo4_andrew243_fD0.78"]
+SRCS = [ROOT / "feeds" / "axial_corrugated_andrew243_fD0.75", ROOT / "feeds" / "axial_corrugated_passo4_andrew243_fD0.78",
+        ROOT / "feeds" / "axial_corrugated_cnc_andrew243_fD0.78"]
 OUT = Path(__file__).resolve().parent / "results" / "preview_andrew243"
 ALU, PLATE = "#b9bec4", "#d9a441"
 

@@ -103,6 +103,39 @@ Rifare: `python fdtd/optimize.py --family axial_corrugated_p4 --fD 0.78 --f0 24.
 `python fdtd/corrugated_243.py p4` ed `export_feedlab.py --family axial_corrugated_p4 --fD 0.78 --tag 243p4 …`.
 Progetti: `feeds/axial_corrugated_passo4_andrew243_fD0.78/`.
 
+## 47 GHz con denti da tornio CNC (f/D offset 0.7 = eq. 0.78), 29 novembre sera
+
+Richiesta di Ivan: 47 GHz con denti fattibili al CNC. Vincoli a 47.088 GHz: **slot ≥ 1.0 mm** (inserto da gola
+standard), **dente ≥ 0.8 mm**, passo = slot + dente libero. Famiglia `axial_corrugated_cnc47` (quote in λ, valide
+solo a 47 GHz), Nelder-Mead 120 run, λ/24 cilindrico scalato a 10.368 GHz: 76.6 % → **82.3 %** a f/D 0.78. Conferma λ/80.
+
+| 47.088 GHz sulla 243 (λ/80) | **CNC (dente ≥ 0.8)** | Passo λ/4 | Passo 0.32 λ (f/D eq 0.75) |
+|---|---|---|---|
+| η feed sulla 243 (±2 %) | **83.2 %** | 80.3 % | 81.5 % |
+| η totale FeedLab | **77.8 %** | 75.3 % | 76.7 % |
+| Spillover | **93.3 %** | 92.6 % | 92.4 % |
+| Taper al bordo | 10.4 dB | 10.3 dB | 10.7 dB |
+| S11 max ±2 % | **−27.4 dB** | −24.2 dB | −20.8 dB |
+| Guadagno | **60.4 dBi** | 60.2 dBi | 60.3 dBi |
+| T antenna (30°) | **40.7 K** | 41.2 K | 41.3 K |
+| G/T | **35.1 dB/K** | 35.0 dB/K | 35.0 dB/K |
+| Passo / slot / **dente** | 2.22 / 1.42 / **0.80** mm | 1.59 / 1.10 / 0.49 mm | 2.06 / 1.40 / 0.66 mm |
+| Profondità d1 / d2…d8 | 0.96 / 1.45 mm | 1.26 / 1.56 mm | 1.46 / 1.58 mm |
+| Ø esterno / lunghezza | 45.1 / 24.9 mm | 34.4 / 20.7 mm | 41.0 / 22.8 mm |
+
+Quote CNC (mm): passo 2.22, slot 1.42, dente 0.80, axi 1.94, delta 0.85, Di 5.00, Ds 7.22, d1 0.96, d2…d8 1.45.
+In λ: w 0.2229, t 0.1262, axi 0.3042, delta 0.1335, Di 0.7846, Ds 1.1337, d1 0.1503, d2…d8 0.2276.
+Centro di fase 19.0 mm dietro il bordo anteriore; piastrina WR-22 1.78 mm.
+
+**Conclusioni.** Il vincolo sul dente non costa nulla: l'ottimizzatore ha portato il dente al minimo (0.80 mm) e
+allargato passo e avanzamento assiale, e il feed è il migliore dei tre a 47 GHz (+1.1 punti di η totale, −0.6 K,
+S11 −27 dB). Slot 1.42 × 1.45 mm: rapporto profondità/larghezza ≈ 1, facile con inserto da 1–1.2 mm.
+
+Rifare: `python fdtd/optimize.py --family axial_corrugated_cnc47 --fD 0.78 --f0 47.088 --cyl --cyl-sim 10.368 --cpl 24
+--budget 120 --tag 243 --x0 "[0.22, 0.13, 0.2234, 0.0802, 0.8018, 1.0786, 0.1987, 0.2449]"`, poi
+`python fdtd/corrugated_243.py cnc47` ed `export_feedlab.py --family axial_corrugated_cnc47 --fD 0.78 --tag 243 --bands 47.088 …`.
+Progetto: `feeds/axial_corrugated_cnc_andrew243_fD0.78/`.
+
 ## Mesh cilindrica alle bande alte
 
 La stessa geometria in λ sulla mesh cilindrica (`bor_cyl_sim.py`) simulata direttamente alla banda perde efficienza

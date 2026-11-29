@@ -146,6 +146,25 @@ class AxialCorrugatedP4(AxialCorrugated):
         return super().build(self.full(x), f0, fD)
 
 
+class AxialCorrugatedCNC47(AxialCorrugated):
+    """Axial Corrugated for 47.088 GHz with lathe-friendly slots (Ivan, 2026-11-29): slot width w ≥ 1.0 mm and tooth
+    t ≥ 0.8 mm at 47.088 GHz (λ 6.367 mm), pitch = w + t free. Quotes in λ; meant for 47 GHz only."""
+    name = "axial_corrugated_cnc47"
+    keys = ["w", "t"] + AxialCorrugated.keys[2:]
+    bounds = [(0.157, 0.40), (0.1257, 0.25)] + AxialCorrugated.bounds[2:]
+
+    def full(self, x):
+        w, t, *rest = x
+        return [w + t, w / (w + t), *rest]
+
+    def seed(self, fD):
+        pitch, wf, *rest = super().seed(fD)
+        return [max(wf * pitch, 0.157), max((1 - wf) * pitch, 0.1257), *rest]
+
+    def build(self, x, f0, fD):
+        return super().build(self.full(x), f0, fD)
+
+
 class ChokeFamily(Family):
     """Smooth circular horn with coaxial choke ring(s): VE4MA/Kumar (1 ring) or Chaparral (equal rings), for deep
     prime-focus dishes (f/D 0.3-0.45). Horn Ø, ring width, ring depth, ring setback behind the rim (negative =
@@ -268,7 +287,7 @@ class SquareHorn(RectHorn):
         return RectHorn.build(self, [x[0], x[0], x[1]], f0, fD)
 
 
-FAMILIES = {f.name: f for f in (W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), VE4MA, CHAPARRAL,
+FAMILIES = {f.name: f for f in (W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 

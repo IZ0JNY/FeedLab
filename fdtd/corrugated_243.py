@@ -8,6 +8,7 @@ simulated scaled to 10.368 GHz):
     python fdtd/optimize.py --family axial_corrugated --fD 0.75 --f0 24.048 --cyl --cpl 24 --budget 130 --tag 243cyl \\
         --x0 "<axial_corrugated_fD0.60 best>"
     python fdtd/corrugated_243.py                       # λ/80 at 24.048 and 47.088 GHz
+    python fdtd/corrugated_243.py cnc47                 # 47 GHz with slot ≥ 1 mm and tooth ≥ 0.8 mm
     python fdtd/corrugated_243.py p4                    # variant with pitch λ/4, offset f/D 0.7 (equivalent 0.78)
 
 Writes fdtd/results/axial_corrugated_fD0.75_243cyl_fine.json (η at the design f/D 0.75 and on the 243, f/D 0.69)
@@ -35,7 +36,9 @@ KEYS = ("eta_mean", "eta_f0", "s11_max_db", "pc_lambda", "pc_mm", "cells", "fdtd
 # variants: name -> (family, design equivalent f/D, result tag, far-field folder prefix)
 VARIANTS = {"p032": ("axial_corrugated", 0.75, TAG, "axial_corrugated"),
             # pitch fixed λ/4, offset f/D 0.7 (= equivalent 0.78), Ivan 2026-11-29
-            "p4": ("axial_corrugated_p4", 0.78, "axial_corrugated_p4_fD0.78_243p4", "axial_corrugated_p4")}
+            "p4": ("axial_corrugated_p4", 0.78, "axial_corrugated_p4_fD0.78_243p4", "axial_corrugated_p4"),
+            # 47 GHz only, lathe-friendly: slot ≥ 1.0 mm, tooth ≥ 0.8 mm, offset f/D 0.7 (Ivan 2026-11-29)
+            "cnc47": ("axial_corrugated_cnc47", 0.78, "axial_corrugated_cnc47_fD0.78_243", "axial_corrugated_cnc47")}
 
 
 def main(argv=None, variant="p032"):
@@ -93,5 +96,7 @@ if __name__ == "__main__":
         reference()
     elif args[:1] == ["p4"]:
         main(args[1:], "p4")
+    elif args[:1] == ["cnc47"]:
+        main(args[1:] or ["47.088:80"], "cnc47")
     else:
         main(args)
