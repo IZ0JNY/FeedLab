@@ -62,7 +62,7 @@ def openems_results(family: str, fD: float, f_ghz: float, S: dict, geo, sub: str
     r = deep_analysis.load(path)
     lam0 = wavelength_mm(r.f0)
     pat = r.ff_at(r.f0).pattern()
-    pc = deep_analysis.phase_center(pat, fD, lam0)["d_mm"] / lam0          # λ, from the aperture
+    pc = deep_analysis.phase_center(pat, S["dish"].fD, lam0)["d_mm"] / lam0          # λ, from the aperture
     d = S["dish"]
     sc_d = project.default_scenario(f_ghz)
     sc = explore.Scenario(d.kind, d.D_mm, d.fD, sc_d["elev_deg"], __import__("feedlab").noise.receiver_temp(sc_d["nf_db"]),
@@ -97,6 +97,10 @@ def main(argv=None):
     ap.add_argument("--openems-sub", default="",
                     help="folders under results/openems_fD<fD>/ with the far field to use, one per band (comma separated)")
     ap.add_argument("--offset", action="store_true", help="offset dishes of equivalent f/D --fD (Ø = projected aperture)")
+    ap.add_argument("--dish-fd", type=float, default=0.0,
+                    help="--offset: equivalent f/D of the real dish when it differs from the design f/D --fD")
+    ap.add_argument("--dish-f", type=float, default=0.0, help="--offset: focal length of the real dish, mm")
+    ap.add_argument("--dish-note", default="", help="--offset: dish description in the project file")
     a = ap.parse_args(argv)
 
     fam = op.FAMILIES[a.family]
@@ -111,7 +115,9 @@ def main(argv=None):
         rect = kind == "rect_horn"
         geo = geometry.build_rect(f, a.fD, op.rect_wg(f), **kw) if rect else geometry.build(kind, f, fD=a.fD, **kw)
         for D in map(float, a.dishes.split(",")):
-            dish = wizard.Dish("offset", D, a.fD, a.fD * D, note=f"offset generica, f/D equivalente {a.fD:g}") \
+            dfd = a.dish_fd or a.fD
+            dish = wizard.Dish("offset", D, dfd, a.dish_f or dfd * D,
+                               note=a.dish_note or f"offset generica, f/D equivalente {dfd:g}") \
                 if a.offset else wizard.dish_from_prime(D, a.fD)
             S = {"f_ghz": f, "dish": dish, "feed_kind": kind, "material": a.material,
                  "overrides": {kind: kw}, "wall": None, "fd_design": a.fD}

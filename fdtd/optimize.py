@@ -310,11 +310,13 @@ def main(argv=None):
     ap.add_argument("--dish-lambda", type=float, default=0.0,
                     help="prime focus: dish Ø in λ at f0, adds the central blocking of the feed Ø (0 = none)")
     ap.add_argument("--tag", default="", help="suffix of the result files (e.g. a dish size)")
+    ap.add_argument("--cyl", action="store_true", help="BOR feeds: cylindrical mesh (bor_cyl_sim.py) for search and confirm")
+    ap.add_argument("--n-alpha", type=int, default=32, help="--cyl: mesh lines in α")
     a = ap.parse_args(argv)
 
     fam = FAMILIES[a.family]
     cfg = fe.EvalConfig(fD=a.fD, band=a.band, cells_per_lambda=a.cpl, s11_max_db=a.s11_max, max_len_lambda=a.max_len,
-                        dish_diam_lambda=a.dish_lambda)
+                        dish_diam_lambda=a.dish_lambda, cyl=a.cyl, n_alpha=a.n_alpha)
     RESULTS.mkdir(parents=True, exist_ok=True)
     tag = f"{fam.name}_fD{a.fD:.2f}" + (f"_{a.tag}" if a.tag else "")
     log = RESULTS / f"{tag}.jsonl"
