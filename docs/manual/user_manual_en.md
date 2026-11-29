@@ -218,6 +218,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**. You ca
 | **Large W2IMU flare 30°** | offset f/D 0.65–0.85, 47–241 GHz | +1.6…2.3 dB of sun noise on offset dishes (W1GHZ 2024) |
 | **Open circular waveguide** | small deep dishes | minimal blockage, poor F/B |
 | **Pickett-Potter** | f/D 0.5–0.95, also above 76 GHz | ~80 % (OE2IGL) |
+| **Diagonal horn, Love** | f/D 0.4–1.2 | square horn fed by its square input guide (field along the diagonal): side = 101λ / width at −10 dB; nearly equal E/H patterns, ~70 % (cross-polar lobes at −15…−20 dB in the planes of the sides); sheet metal or 3D print |
 | **Rectangular horn** | linear polarisation, < 40 GHz | sheet metal, directly from WR |
 | **VE4MA / Super-VE4MA** | prime focus f/D 0.35–0.45 | choke ring; openEMS |
 | **W2IMU dual-mode / W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | W1GHZ rules / OE2IGL parametric calculation from the opening angle |

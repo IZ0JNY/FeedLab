@@ -223,3 +223,21 @@ def test_openems_invitation_after_some_changes(isolated):
         at.selectbox(key="material_sel").select(m).run()
         shown += [t.value for t in at.toast]
     assert any("openEMS" in t for t in shown)
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_app_runs_with_diagonal_horn(isolated, monkeypatch, lang):
+    """The diagonal horn (Love) goes through every tab: design, fast simulation, lab, drawing and CAD."""
+    monkeypatch.setenv("FEEDLAB_LANG", lang)
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    b = at.selectbox(key="band_sel"); b.select(next(o for o in b.options if o.startswith("10.368"))).run()
+    at.selectbox(key="material_sel").select("Ottone CuZn39Pb3").run()
+    at.selectbox(key="dish_maker").select("Channel Master").run()
+    m = at.selectbox(key="dish_model_Channel Master")
+    m.select(next(o for o in m.options if "243" in o)).run()
+    k = next(s for s in at.selectbox if s.label in ("Tipo di feed", "Feed type"))
+    k.select("diagonal_horn").run()
+    assert not at.exception, _errors(at)
+    labels = [m.label for m in at.metric]
+    assert ("η sulla tua parabola" if lang == "it" else "η on your dish") in labels, labels
