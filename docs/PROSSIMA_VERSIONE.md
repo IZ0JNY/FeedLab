@@ -1,9 +1,18 @@
-# Modifiche per la prossima versione (0.4.32)
+# Modifiche per la prossima versione (0.4.33)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+
+---
+
+# Versione 0.4.32 (pubblicata, BETA TEST)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **Feedback utenti 0.4.30 (openEMS)**: «Convergenza della mesh» a 10 GHz non dà più errore (le celle preimpostate sono sempre tra le opzioni: 60/120/150); una simulazione viene detta «interrotta» solo se il log è fermo da 3 minuti, pulsante «Aggiorna lo stato»; se openEMS è troppo vecchio (manca AddCircWaveGuidePort) avvio bloccato, avviso con l'ultima versione disponibile e pulsante per aggiornarla; stima dei tempi calibrata sulle simulazioni già fatte sul PC; l'anteprima geometria mostra l'errore e il log se fallisce; etichetta facoltativa per le simulazioni, celle/λ nel nome, pulsante «Vedi i risultati» su ogni simulazione completata | ✅ fatto |
+| 2 | **Credits**: HB9DRI (feedback sulla 0.4.30) e Luis CT1DMK tra i contributori e beta tester | ✅ fatto |
 
 ---
 

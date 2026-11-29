@@ -25,6 +25,9 @@ st = i18n.wrap(_st)
 STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒 in coda", "error": "❌ errore",
             "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script"}
 
+OLD_OPENEMS = ("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida circolare), "
+               "che serve ai feed tondi. Aggiorna openEMS all'ultima versione dalla sezione ① Installazione openEMS.")
+
 _fragment = getattr(_st, "fragment", None)
 
 
@@ -98,10 +101,12 @@ def _install_section(S):
             st.warning("openEMS non è installato su questo PC.")
         if py:
             st.success(f"Binding Python funzionanti: openEMS {py['openems']}, CSXCAD {py['csxcad']} · Python `{py['python']}`")
+            if not py.get("circ_port", True):
+                _old_openems_box(S)
         elif inst.found:
             st.warning("I binding Python di openEMS non si importano ancora.")
         _new = openems_local.newer_release((py or {}).get("openems") or inst.version) if inst.found else None
-        if _new:
+        if _new and not (py and not py.get("circ_port", True)):
             st.info(i18n.tr("È uscita una nuova versione di openEMS: **{tag}** del {d}. [Scarica]({url}) · [note di rilascio]({page}) "
                        "— oppure aggiornala da qui con «Reinstalla o aggiorna openEMS».").format(tag=_new["tag"],
                        d=_new.get("published", "")[:10], url=_new["url"], page=_new["page"]))
@@ -133,6 +138,34 @@ def _install_section(S):
                 st.error("Installazione non riuscita: aggiorna openEMS con la procedura qui sotto (le versioni recenti "
                          "includono le wheel per Python 3.13).")
     _install_form(S, inst)
+
+
+def _latest_release_cached(S):
+    """Latest openEMS release (once per session; None offline)."""
+    if "oems_latest" not in S:
+        try:
+            S["oems_latest"] = openems_local.latest_release(timeout=8)
+        except Exception:
+            S["oems_latest"] = None
+    return S["oems_latest"]
+
+
+def _old_openems_box(S):
+    """openEMS too old for FeedLab's scripts: name the latest release and update to it with one click."""
+    rel = _latest_release_cached(S)
+    page = (rel or {}).get("page") or openems_local.RELEASES_PAGE
+    st.error(i18n.tr("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida "
+                     "circolare), che serve ai feed tondi. FeedLab usa l'ultima versione di openEMS: {v}.").format(
+             v=f"**{rel['tag']}**" if rel else i18n.tr("vedi la pagina delle release")) + f" [{i18n.tr('Release openEMS')}]({page})")
+    if S.get("oems_install_status"):
+        return
+    if openems_local.IS_WIN:
+        if st.button(i18n.tr("⬆️ Aggiorna openEMS all'ultima versione"), type="primary", key="oems_upgrade"):
+            S["oems_install_status"] = str(openems_local.start_guided_install(openems_local.default_install_dir(), None, True))
+            st.rerun()
+    else:
+        st.info("Su Linux/macOS installa l'ultima versione dal gestore di pacchetti o compilala "
+                "(https://docs.openems.de/install/), poi indica qui sotto la cartella.")
 
 
 def _install_form(S, inst):
@@ -224,15 +257,16 @@ def _new_section(S, geo, dish):
     threads = c[3].number_input("Thread CPU (0 = tutti)", 0, 128, 0, key="oems_thr")
     c = st.columns(4)
     if mode == "Convergenza della mesh":
-        _sug = openems_sim.suggested_cells(f0)
-        cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS,
-                                      sorted({max(20, _sug // 2), _sug, min(150, _sug * 3 // 2)}), key=f"oems_cl_{f0:g}")
+        cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.convergence_cells(f0),
+                                      key=f"oems_cl_{f0:g}")
     else:
         cells_list = [c[0].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(f0),
                                          key=f"oems_cells_{f0:g}", help=_cells_help(f0))]
     sphere = c[1].checkbox("Sfera completa a f0", True, help="direttività vera, potenza irradiata, verifica BOR1", key="oems_sph")
     dump = c[2].checkbox("Salva il campo E (ParaView)", False, key="oems_dump")
     pad = c[3].select_slider("Aria attorno al feed (λ)", [0.25, 0.5, 0.75, 1.0], 0.5, key="oems_pad")
+    user_label = st.text_input("Etichetta (facoltativa)", key="oems_ulabel", placeholder="es. DRI-FEED_v1",
+                               help="compare nel nome di ogni simulazione, insieme al tipo di analisi e alle celle per λ")
     c = st.columns(3)
     air = c[0].select_slider("Celle per λ in aria", [10, 15, 20, 30, 40, 60, "come nel feed"], 20, key="oems_air",
                              help="fuori dal feed la mesh si allarga gradualmente fino a questo valore: "
@@ -280,25 +314,37 @@ def _new_section(S, geo, dish):
     else:
         for cl in sorted(cells_list):
             plan.append((f"{cl} celle/λ" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
+    ul = (user_label or "").strip()
+    if ul:
+        plan = [(" · ".join(x for x in (ul, lab) if x), g, cf) for lab, g, cf in plan]
     if not plan:
         return
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
+    k_time, n_cal = openems_local.time_calibration()
+    for e in est:
+        e["time_min"] *= k_time
     rows = [{"Simulazione": lab or "singola", "Celle (M)": f"{e['cells'] / 1e6:.2f}", "RAM ~": f"{e['ram_mb']:.0f} MB",
              "Durata stimata": _fmt_time(e["time_min"] * 60)} for (lab, _, _), e in zip(plan, est)]
     st.dataframe(rows, hide_index=True, width="stretch")
     tot = sum(e["time_min"] for e in est) * 60
-    st.caption(f"Totale stimato ≈ {_fmt_time(tot)} su un PC desktop tipico (stima indicativa: dipende da CPU e memoria). "
+    calib = (i18n.tr("stima calibrata su {n} simulazioni già fatte su questo PC (×{k:.2f}), sempre indicativa").format(
+             n=n_cal, k=k_time) if n_cal else
+             i18n.tr("su un PC desktop tipico (stima indicativa: dipende da CPU e memoria; si calibra da sola dopo le prime simulazioni)"))
+    st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
                "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare FeedLab o chiuderlo.")
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
              "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}"}[mode]
     project = {"dish": {"kind": dish.kind, "D_mm": dish.D_mm, "fD": dish.fD}, "material": S.get("material")}
     c = st.columns(3)
-    can_run = bool(env["py"])
+    old_oems = bool(env["py"]) and not env["py"].get("circ_port", True)
+    if old_oems:
+        st.error(OLD_OPENEMS)
+    can_run = bool(env["py"]) and not old_oems
     if c[0].button("▶️ Avvia in background", type="primary", disabled=not can_run, key="oems_go"):
         jobs = [openems_local.create_job(g, cf, label=lab, study=study, project=project) for lab, g, cf in plan]
         openems_local.start_batch(jobs, env["py"]["python"], env["inst"])
         st.success(f"Avviate {len(jobs)} simulazioni. Seguile in **Simulazioni**.")
-    if not can_run:
+    if not can_run and not old_oems:
         c[0].caption("Prima installa openEMS (sezione ①).")
     if c[1].button("📦 Solo script (per un altro PC)", key="oems_scripts"):
         buf = io.BytesIO()
@@ -317,12 +363,23 @@ def _new_section(S, geo, dish):
     if can_run and c[2].button("🧊 Anteprima geometria (AppCSXCAD)", key="oems_prev"):
         d = openems_local.work_dir() / "_preview"
         p = openems_sim.make_deep_script(geo, d, plan[0][2])
-        openems_local.preview_geometry(p, env["py"]["python"], env["inst"])
-        st.info("Si apre AppCSXCAD con il modello (nessuna simulazione).")
+        with st.spinner("Preparo il modello…"):
+            S["oems_preview"] = openems_local.preview_geometry(p, env["py"]["python"], env["inst"])
+    pv = S.get("oems_preview")
+    if pv:
+        if pv["ok"]:
+            st.info("Si apre AppCSXCAD con il modello (nessuna simulazione).")
+        else:
+            st.error(i18n.tr("Anteprima non riuscita: {e}").format(e=pv["error"]))
+            with st.expander("Log completo dell'anteprima"):
+                st.caption(f"`{pv['log_path']}`")
+                st.code(pv["log"][-6000:] or "…")
 
 
 # ================================================================== 3. jobs
 def _jobs_section(S):
+    if st.button("🔄 Aggiorna lo stato", key="oems_jobs_refresh"):
+        st.rerun()
     jobs = openems_local.list_jobs()
     if any(j["state"] in ("running", "queued") for j in jobs):
         _jobs_live(S)
@@ -342,10 +399,11 @@ def _jobs_list(jobs):
     st.caption(f"Cartella: `{openems_local.work_dir()}`")
     for j in jobs[:30]:
         c = st.columns([4, 2, 3, 2])
-        name = j["label"] or j["kind"]
-        c[0].markdown(f"**{j['kind']} {j['f_ghz']:g} GHz** · {name}" + (f" · _{j['study']}_" if j["study"] else "")
-                      + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))} · "
-                        f"{j['cells_per_lambda']} celle/λ</small>", unsafe_allow_html=True)
+        name = j["label"] if j["label"] and j["label"] != j["kind"] else ""
+        c[0].markdown(f"**{j['kind']} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ**" + (f" · {name}" if name else "")
+                      + (f" · _{i18n.tr(j['study'])}_" if j["study"] else "")
+                      + f"  \n<small>{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}</small>",
+                      unsafe_allow_html=True)
         c[1].markdown(STATE_IT.get(j["state"], j["state"]))
         if j["state"] == "running":
             extra = f" · {j['energy_db']:.0f} dB" if j["energy_db"] is not None else ""
@@ -354,6 +412,9 @@ def _jobs_list(jobs):
             s = j["summary"]
             c[2].markdown(f"S11 {s.get('s11_f0_db', float('nan')):.1f} dB · D {s.get('Dmax_dbi', float('nan')):.1f} dBi · "
                           f"{_fmt_time(s.get('total_s'))}")
+            if j["has_results"] and c[2].button("📊 Vedi i risultati", key="view" + j["name"]):
+                _st.session_state["oems_view"] = j["dir"]
+                st.rerun()
         elif j["state"] == "error":
             c[2].markdown(f"<small>{j['error'][:160]}</small>", unsafe_allow_html=True)
         with c[3].popover("⋯"):
@@ -397,14 +458,24 @@ def _results_section(S, geo, dish, polar_fig):
         d.mkdir(parents=True, exist_ok=True)
         (d / "results.json").write_bytes(up.getvalue())
         S["oems_uploaded"] = str(d)
-    opts = {j["dir"]: f"{j['kind']} {j['f_ghz']:g} GHz · {j['label']} · {j['study'] or 'singola'} · "
-                      f"{time.strftime('%d/%m %H:%M', time.localtime(j['created']))}" for j in done}
+    opts = {j["dir"]: f"{j['kind']} {j['f_ghz']:g} GHz · {j['cells_per_lambda']} celle/λ · "
+                      + (f"{j['label']} · " if j["label"] and j["label"] != j["kind"] else "")
+                      + f"{i18n.tr(j['study'] or 'singola')} · {time.strftime('%d/%m %H:%M', time.localtime(j['created']))}"
+            for j in done}
     if S.get("oems_uploaded"):
         opts = {S["oems_uploaded"]: "results.json caricato", **opts}
     if not opts:
         st.info("Nessun risultato ancora. Le simulazioni completate compaiono qui.")
         return
-    sel = st.multiselect("Simulazioni da analizzare (più di una = confronto)", list(opts), default=list(opts)[:1],
+    view = S.pop("oems_view", None)
+    if view in opts:
+        S["oems_sel"] = [view]
+        st.toast(i18n.tr("Simulazione selezionata in ④ Risultati."))
+    elif "oems_sel" in S:
+        S["oems_sel"] = [k for k in S["oems_sel"] if k in opts]
+    else:
+        S["oems_sel"] = list(opts)[:1]
+    sel = st.multiselect("Simulazioni da analizzare (più di una = confronto)", list(opts),
                          format_func=lambda k: opts[k], key="oems_sel")
     if not sel:
         return

@@ -80,6 +80,17 @@ def test_app_with_openems_and_results(isolated, monkeypatch):
     assert "Centro di fase" in labels and "G/T" in labels
 
 
+def test_mesh_convergence_at_10ghz(isolated):
+    """0.4.30: choosing Mesh convergence at 10.368 GHz raised an error (default 75 cells/λ not among the options)."""
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at, "10.368")
+    next(r for r in at.radio if r.label == "Tipo di analisi").set_value("Convergenza della mesh").run()
+    assert not at.exception, _errors(at)
+    ms = next(m for m in at.multiselect if m.label == "Celle per λ")
+    assert len(ms.value) == 3
+
+
 @pytest.mark.parametrize("lang", ["en"])
 def test_app_runs_in_every_language(isolated, lang):
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)

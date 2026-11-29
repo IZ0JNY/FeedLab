@@ -14,7 +14,11 @@ LICENSE_NAME = "GNU General Public License v3.0 o successiva (GPL-3.0-or-later)"
 LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
 
 # beta testers and contributors (also in CONTRIBUTORS.md): (name and call sign, contribution)
-CONTRIBUTORS: list[tuple[str, str]] = []
+CONTRIBUTORS: list[tuple[str, str]] = [
+    ("HB9DRI", "feedback dettagliato sulla 0.4.30: flusso Skobelev 10.368 GHz con openEMS, convergenza della mesh, "
+               "stato delle simulazioni, versione di openEMS, stima dei tempi (0.4.32)"),
+    ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
+]
 
 TECH_SOURCES = [
     ("Paul W1GHZ", "*The W1GHZ Online Microwave Antenna Book*, FEEDPATT/PHASEPAT, Microwave Update 2006–2024",

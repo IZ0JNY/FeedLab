@@ -211,3 +211,68 @@ def test_suggested_cells_per_band():
     s = openems_sim.suggested_cells
     assert (s(10.368), s(24.048), s(47.088), s(76.032), s(134.928)) == (150, 80, 40, 30, 30)
     assert all(s(f) in openems_sim.CELL_PRESETS for f in (5.76, 10.368, 24.048, 47.088, 76.032, 122.25))
+
+
+def test_convergence_defaults_are_presets():
+    """Mesh convergence: the default cells/λ must be among the selector's options (10 GHz suggested 150 and the
+    default 75 raised StreamlitAPIException in 0.4.30)."""
+    for f in (1.296, 2.32, 3.4, 5.76, 10.368, 24.048, 47.088, 76.032, 122.25, 134.928):
+        cl = openems_sim.convergence_cells(f)
+        assert set(cl) <= set(openems_sim.CELL_PRESETS), (f, cl)
+        assert len(cl) == 3 and openems_sim.suggested_cells(f) in cl, (f, cl)
+
+
+def test_bindings_report_circular_port(fake_env, tmp_path, monkeypatch):
+    c = openems_local.check_bindings(sys.executable)
+    assert c["ok"] and c["circ_port"] is True, c
+    old = tmp_path / "old_oems"
+    (old / "openEMS").mkdir(parents=True)
+    (old / "CSXCAD").mkdir()
+    (old / "openEMS" / "__init__.py").write_text("__version__ = '0.0.36'\nclass openEMS:\n    pass\n")
+    (old / "CSXCAD" / "__init__.py").write_text("__version__ = '0.6.3'\n")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(old), str(FAKE), str(ROOT)]))
+    c = openems_local.check_bindings(sys.executable)
+    assert c["ok"] and c["openems"] == "0.0.36" and c["circ_port"] is False, c
+
+
+def test_job_with_recent_output_is_not_interrupted(fake_env):
+    """The PID check can miss detached processes: a job that keeps writing its log is still running."""
+    geo = geometry.build("w2imu", 10.368, fD=0.6)
+    jd = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label="live")
+    (jd / "runner.json").write_text(json.dumps({"state": "running", "pid": 999999999, "runner_pid": 999999998,
+                                                "start": time.time() - 60}))
+    (jd / "run.log").write_text("Timestep: 100\n")
+    assert openems_local.job_state(jd)["state"] == "running"
+    old = time.time() - 2 * openems_local.ACTIVE_WINDOW_S
+    for f in ("run.log", "runner.json", "status.json"):
+        if (jd / f).exists():
+            os.utime(jd / f, (old, old))
+    assert openems_local.job_state(jd)["state"] == "interrotto"
+
+
+def test_preview_reports_script_errors(tmp_path):
+    bad = tmp_path / "sim_bad.py"
+    bad.write_text("import sys\nprint('building', flush=True)\n"
+                   "raise AttributeError(\"'openEMS' object has no attribute 'AddCircWaveGuidePort'\")\n")
+    r = openems_local.preview_geometry(bad, sys.executable)
+    assert not r["ok"] and r["rc"] != 0
+    assert "AddCircWaveGuidePort" in r["error"] and "building" in r["log"]
+    good = tmp_path / "sim_ok.py"
+    good.write_text("print('opening AppCSXCAD')\n")
+    assert openems_local.preview_geometry(good, sys.executable)["ok"]
+
+
+def test_time_estimate_calibration(fake_env):
+    """The duration estimate follows this PC: median of real / estimated time of the completed runs."""
+    assert openems_local.time_calibration() == (1.0, 0)
+    geo = geometry.build("w2imu", 10.368, fD=0.6)
+    for k, real in ((0.3, 30.0), (0.5, 50.0), (0.4, 40.0)):
+        jd = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label=f"k{k}")
+        meta = json.loads((jd / "job.json").read_text())
+        assert meta["est_time_s"] > 0
+        meta["est_time_s"] = real / k
+        (jd / "job.json").write_text(json.dumps(meta))
+        (jd / "results.json").write_text("{}")
+        (jd / "status.json").write_text(json.dumps({"stage": "done", "total_s": real}))
+    k, n = openems_local.time_calibration()
+    assert n == 3 and k == pytest.approx(0.4)

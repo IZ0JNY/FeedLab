@@ -10,7 +10,8 @@ Chi prova FeedLab, segnala errori, fornisce misure o codice viene elencato qui e
 
 Formato / Format: `Nome, NOMINATIVO — contributo / contribution (versione / version)`
 
-- *(in aggiornamento / being updated)*
+- **HB9DRI** — feedback dettagliato sulla 0.4.30 (Skobelev 10.368 GHz con openEMS) / detailed feedback on 0.4.30 (Skobelev 10.368 GHz with openEMS) (0.4.32)
+- **Luis CT1DMK** — feedback e prove / feedback and testing (0.4.32)
 
 ## Fonti / Sources
 Gli autori dei metodi, degli articoli e dei dati usati da FeedLab sono citati nel `README.md` (sezione *Crediti e licenze

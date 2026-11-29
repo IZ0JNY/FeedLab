@@ -1,3 +1,29 @@
+## FeedLab 0.4.32 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.32.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.32-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.32-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità (dal feedback degli utenti sulla 0.4.30)
+- **Convergenza della mesh** a 10 GHz: niente più errore all'apertura (celle preimpostate 60/120/150).
+- **Stato delle simulazioni**: una simulazione risulta «interrotta» solo se si è davvero fermata; pulsante «🔄 Aggiorna lo stato».
+- **Ultima versione di openEMS**: se quella installata è troppo vecchia (manca la porta in guida circolare, v0.0.36) FeedLab blocca l'avvio, indica l'ultima versione disponibile e la installa con un clic.
+- **Anteprima geometria**: se non riesce, l'errore e il log completo compaiono in FeedLab.
+- **Risultati**: etichetta facoltativa per le simulazioni (es. DRI-FEED_v1), celle/λ nel nome, pulsante «📊 Vedi i risultati» su ogni simulazione completata.
+- **Stima dei tempi** calibrata sulle simulazioni già fatte sul tuo PC.
+- **Credits**: grazie a HB9DRI per il feedback dettagliato e a Luis CT1DMK.
+
+### 🇬🇧 What's new (from user feedback on 0.4.30)
+- **Mesh convergence** at 10 GHz: no more error when it opens (preset cells 60/120/150).
+- **Simulation status**: a simulation is shown as «interrupted» only when it has really stopped; «🔄 Refresh status» button.
+- **Latest openEMS version**: if the installed one is too old (no circular waveguide port, v0.0.36) FeedLab blocks the run, names the latest available version and installs it with one click.
+- **Geometry preview**: when it fails, the error and the full log are shown in FeedLab.
+- **Results**: optional label for simulations (e.g. DRI-FEED_v1), cells/λ in the name, «📊 View results» button on every completed simulation.
+- **Run-time estimate** calibrated on the simulations already run on your PC.
+- **Credits**: thanks to HB9DRI for the detailed feedback and to Luis CT1DMK.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 0.4.31 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.31.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.31-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.31-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
