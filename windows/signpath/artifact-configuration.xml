@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration for FeedLab (paste it in SignPath: Project → Artifact configurations).
+     The GitHub workflow uploads a zip artifact with the Inno Setup installer; SignPath signs the installer with
+     Authenticode and returns it. The packaged python.exe / pythonw.exe keep their Python Software Foundation
+     signature and are not re-signed. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="FeedLab-Setup-*.exe" product-name="FeedLab" max-matches="1">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

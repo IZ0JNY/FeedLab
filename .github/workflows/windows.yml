@@ -45,6 +45,8 @@ jobs:
     needs: test
     runs-on: windows-latest
     timeout-minutes: 90
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -68,6 +70,53 @@ jobs:
       - name: Build
         shell: pwsh
         run: ./windows/build.ps1 -Version ${{ steps.ver.outputs.version }}
+      # Code signing (SignPath Foundation, free for open source). Runs only when the SignPath secret and variable
+      # are set in the repository settings and only for main / tags: otherwise the installer stays unsigned and
+      # the release goes out anyway. See docs/CODE_SIGNING.md.
+      - name: Installer to sign
+        id: unsigned
+        if: env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-setup
+          path: dist/FeedLab-Setup-*.exe
+          retention-days: 1
+      - name: Sign the installer (SignPath)
+        id: sign
+        if: steps.unsigned.outcome == 'success'
+        continue-on-error: true                 # a signing problem must not block the release
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'FeedLab' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION || 'initial' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: dist/signed
+      - name: Use the signed installer
+        if: steps.sign.outcome == 'success'
+        shell: pwsh
+        run: |
+          $signed = Get-ChildItem dist\signed -Recurse -Filter "FeedLab-Setup-*.exe" | Select-Object -First 1
+          if (-not $signed) { throw "SignPath: nessun installer firmato restituito" }
+          $sig = Get-AuthenticodeSignature $signed.FullName
+          Write-Host "firma: $($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne "Valid") { throw "installer firmato con firma non valida" }
+          Copy-Item $signed.FullName dist\ -Force
+          Remove-Item dist\signed -Recurse -Force
+          $sums = Get-ChildItem dist -File | Where-Object { $_.Name -like "FeedLab-*" } | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name }
+          Set-Content -Encoding ascii dist\SHA256SUMS.txt $sums
+      - name: Signature of the installer
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\FeedLab-Setup-*.exe | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature $setup.FullName
+          if ($sig.Status -eq "Valid") { Write-Host "Installer firmato: $($sig.SignerCertificate.Subject)" }
+          else { Write-Host "::notice::Installer NON firmato ($($sig.Status)): SignPath non configurato o firma non riuscita" }
       - name: App script runs in the packaged Python
         shell: pwsh
         working-directory: build/FeedLab/app
