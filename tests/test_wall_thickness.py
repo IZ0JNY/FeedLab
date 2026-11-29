@@ -22,7 +22,7 @@ def _self_intersections(P):
     return bad
 
 
-KINDS = [k for k in geometry.FEED_TYPES if k != "rect_horn"]
+KINDS = [k for k in geometry.FEED_TYPES if k not in geometry.RECT_KINDS]
 
 
 @pytest.mark.parametrize("kind", KINDS)
