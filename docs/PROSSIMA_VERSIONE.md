@@ -4,7 +4,9 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **🩺 Info diagnostica e log degli errori**: pulsante nella barra laterale con versione, sistema, Python e pacchetti, openEMS (versione, ultime simulazioni ed errori), progetto corrente e ultime righe del log, da copiare o salvare; gli errori (anche quelli gestiti in silenzio e quelli dei thread) finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione; la segnalazione GitHub chiede di incollare il testo | ✅ fatto |
+| 1 | **Kathrein CAS 120 / 120/G / 120/R**: riflettore 1234 × 1335 mm dal datasheet (prima 1200 × 1200); focale ≈ 747 mm e offset 22.4° stimati dagli assi (bordo inferiore sull'asse). CAS 90: diametro 987 mm e guadagni dal datasheet. CAS 60/90/180: asse lungo stimato col rapporto della CAS 120 invece del riflettore quadrato | ✅ fatto |
+| 2 | **Controllo versione Python per le wheel openEMS**: troppo vecchio/recente/32 bit, cosa installare, Python adatti già sul PC | ✅ fatto |
+| 3 | **🩺 Info diagnostica e log degli errori**: pulsante nella barra laterale con versione, sistema, Python e pacchetti, openEMS (versione, ultime simulazioni ed errori), progetto corrente e ultime righe del log, da copiare o salvare; gli errori (anche quelli gestiti in silenzio e quelli dei thread) finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione; la segnalazione GitHub chiede di incollare il testo | ✅ fatto |
 
 ---
 
