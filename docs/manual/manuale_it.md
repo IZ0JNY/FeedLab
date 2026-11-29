@@ -49,20 +49,134 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
-| **🩺 Info diagnostica** e log degli errori su file | barra laterale | §5.4, §23.2 |
-| **Controllo della versione di Python** per le wheel di openEMS | 🖥️ Full-wave openEMS → ① Installazione | §15.2 |
-| **Kathrein CAS 120**: dimensioni reali del riflettore (1234 × 1335 mm) e focale stimata; CAS 60/90/180 corrette | 🧭 Procedura guidata → catalogo | §6.1 |
-| **📊 Confronta progetti** | 📦 Output di progetto | §16.5 |
-| **④ Lobo da CST / HFSS / GRASP** | 🧪 Misure vs simulazione | §17.5 |
-| **Interfaccia più reattiva** | tutte le schede | §4.4 |
-| **Pagina di validazione**: simulatore rapido confrontato con openEMS | repository, `docs/VALIDATION.md` | §22 |
-| **Firma digitale dell'installer** predisposta (attiva quando arriva il certificato) | installazione | §3.1 |
+| **🩺 Info diagnostica** e log degli errori su file | barra laterale | §6.4, §24.2 |
+| **Controllo della versione di Python** per le wheel di openEMS | 🖥️ Full-wave openEMS → ① Installazione | §16.2 |
+| **Kathrein CAS 120**: dimensioni reali del riflettore (1234 × 1335 mm) e focale stimata; CAS 60/90/180 corrette | 🧭 Procedura guidata → catalogo | §7.1 |
+| **📊 Confronta progetti** | 📦 Output di progetto | §17.5 |
+| **④ Lobo da CST / HFSS / GRASP** | 🧪 Misure vs simulazione | §18.5 |
+| **Interfaccia più reattiva** | tutte le schede | §5.4 |
+| **Pagina di validazione**: simulatore rapido confrontato con openEMS | repository, `docs/VALIDATION.md` | §23 |
+| **Firma digitale dell'installer** predisposta (attiva quando arriva il certificato) | installazione | §4.1 |
 
-## 2. Tutte le funzioni in un colpo d'occhio
+## 2. Teoria dei feed in breve
+
+Questo capitolo spiega in poche pagine cosa deve fare un feed (illuminatore) e come si leggono i numeri che FeedLab mostra in tutte le schede: f/D, taper al bordo, spillover, efficienza, centro di fase, cross-pol, S11, G/T. Poi descrive i feed più citati nella letteratura radioamatoriale e quelli che FeedLab sa progettare. Le curve sono calcolate con gli stessi modelli dell'app.
+
+### 2.1 Cosa deve fare un feed
+
+Il feed sta nel fuoco della parabola e trasforma l'onda che arriva dalla guida d'onda in un'onda sferica che illumina il riflettore (in ricezione fa il contrario). Un buon feed:
+
+- **illumina tutta la parabola** e manda poca energia oltre il bordo (spillover);
+- ha **un solo centro di fase**, cioè l'onda sembra partire da un punto, da mettere nel fuoco;
+- ha **lobi uguali nei piani E e H**, così la parabola è illuminata in modo simmetrico e la cross-polarizzazione è bassa;
+- è **adattato** alla guida (S11 basso, almeno −20 dB) e ha **poche perdite ohmiche**;
+- **ingombra poco** davanti a una parabola prime focus (blocking);
+- per l'EME: **guarda poco il terreno caldo** dietro e intorno alla parabola, perché ogni kelvin di rumore conta.
+
+Non esiste il feed migliore in assoluto: esiste il feed giusto per una certa parabola (f/D, offset o prime focus), una banda e un obiettivo (guadagno massimo oppure G/T massimo).
+
+### 2.2 f/D e angolo di apertura
+
+Il rapporto **f/D** (distanza focale diviso diametro) fissa l'angolo sotto cui il feed vede il bordo della parabola. Il semi-angolo è
+
+**θ₀ = 2 · arctan( 1 / (4 · f/D) )**
+
+![A sinistra tre parabole con f/D 0.3, 0.45 e 0.7 e il loro angolo di apertura; a destra il semi-angolo θ₀ e l'attenuazione di spazio al bordo in funzione di f/D]({IMG}/t01_geometry.jpg)
+
+| f/D | θ₀ | Attenuazione di spazio al bordo | Tipo di parabola |
+|---|---|---|---|
+| 0.25 | 90.0° | 6.0 dB | profonda, fuoco nel piano del bordo |
+| 0.30 | 79.6° | 4.6 dB | prime focus profonda |
+| 0.35 | 71.1° | 3.6 dB | prime focus |
+| 0.40 | 64.0° | 2.9 dB | prime focus classica EME |
+| 0.45 | 58.1° | 2.3 dB | prime focus poco profonda |
+| 0.50 | 53.1° | 1.9 dB | |
+| 0.60 | 45.2° | 1.4 dB | offset (f/D equivalente) |
+| 0.70 | 39.3° | 1.0 dB | offset |
+| 0.80 | 34.7° | 0.8 dB | offset lunghe |
+| 1.00 | 28.1° | 0.5 dB | |
+
+Il bordo della parabola è più lontano dal fuoco del vertice: il segnale ci arriva più debole anche con un feed isotropo. È l'**attenuazione di spazio**, 40·log₁₀(1/cos(θ₀/2)) dB. Il **taper al bordo** che FeedLab mostra è la somma di questa e del livello del lobo del feed a θ₀.
+
+Una parabola **offset** è un pezzo di una parabola più grande: il feed la vede sotto un angolo più piccolo e FeedLab usa l'**f/D equivalente** di quel pezzo (§7.2). Per questo i feed per offset sono più stretti e più lunghi di quelli per prime focus.
+
+### 2.3 L'efficienza e il compromesso spillover / illuminazione
+
+L'efficienza d'apertura η dice quanta parte della superficie della parabola lavora davvero. FeedLab la scompone in fattori che si moltiplicano:
+
+| Fattore | Cosa misura | Come migliorarlo |
+|---|---|---|
+| **Spillover** | parte della potenza del feed che cade sulla parabola | lobo più stretto o parabola più profonda |
+| **Illuminazione (taper)** | quanto è uniforme l'illuminazione | lobo più largo: bordo illuminato quasi come il centro |
+| **Fase** | quanto l'onda riflessa è in fase sull'apertura | centro di fase nel fuoco, fronte d'onda sferico |
+| **Polarizzazione (cross-pol)** | parte della potenza nella polarizzazione voluta | lobi E e H uguali |
+| **Blocking** | ombra del feed e dei supporti (prime focus) | feed piccolo; zero sulle offset |
+| **Perdite ohmiche** | potenza persa nel metallo | buon conduttore, superfici lisce (§22.1) |
+
+Spillover e illuminazione tirano in direzioni opposte: un lobo largo illumina bene il bordo ma ne manda molto fuori, un lobo stretto non spreca niente fuori ma lascia il bordo al buio. Il prodotto ha un massimo piatto intorno a **10–11 dB di taper al bordo**, circa **82 %** per un feed ideale cos^q.
+
+![Spillover, illuminazione e loro prodotto in funzione del taper al bordo per un feed ideale cos^q su f/D 0.40. In giallo la zona 10–12 dB (guadagno massimo), in grigio 12–16 dB (G/T, EME)]({IMG}/t02_efficiency.jpg)
+
+Per **ricevere** (EME, radioastronomia) si sceglie un taper un po' più forte, **12–16 dB**: si perde qualche decimo di dB di guadagno ma il feed vede molto meno terreno caldo oltre il bordo, la temperatura d'antenna scende e il **G/T** sale. È quello che fa l'obiettivo «G/T» della procedura guidata (§7.4).
+
+Sulle parabole reali un buon feed arriva al **70–80 %** dopo tutti i fattori; più del 85 % è un risultato eccezionale. FeedLab mostra η e i suoi fattori in Simulazione & S11 (§10) e li verifica con openEMS (§16).
+
+### 2.4 Centro di fase
+
+Il **centro di fase** è il punto da cui l'onda sferica del feed sembra partire. Va messo nel fuoco: con un errore di qualche decimo di λ lungo l'asse l'efficienza cala (errore di fase), con un errore laterale il fascio si sposta (squint). Nelle trombe il centro di fase è dentro la tromba, dietro l'apertura, e si sposta con la frequenza e un po' tra i piani E e H. FeedLab lo calcola come il punto che massimizza l'efficienza e lo mostra in Simulazione & S11 (§10) e nei risultati di openEMS (§16).
+
+### 2.5 Piani E e H, modi e cross-polarizzazione
+
+In un feed polarizzato lungo x il **piano E** contiene il campo elettrico (φ = 0°) e il **piano H** è perpendicolare (φ = 90°). In una guida circolare aperta il modo fondamentale **TE11** ha un campo quasi uniforme lungo il piano E e che si annulla verso le pareti lungo il piano H: per questo il lobo nel piano E è più stretto e ha lobi laterali più alti.
+
+![Guida circolare aperta di 1.3 λ: piano E (grigio continuo) molto più stretto del piano H. Aggiungendo circa il 20 % di modo TM11 in fase (feed dual-mode) il piano E si allarga e diventa quasi uguale al piano H, che non cambia]({IMG}/t03_patterns.jpg)
+
+Se i due piani sono diversi la parabola è illuminata in modo ellittico e a φ = 45° nasce una componente nella polarizzazione sbagliata: la **cross-polarizzazione** (Ludwig 3), proporzionale alla differenza tra i lobi E e H. Ci sono tre modi classici di rendere uguali i due piani:
+
+1. **Dual-mode (Potter)**: uno scalino o un cono genera il modo **TM11**, e un cilindro di fasatura lo porta in fase con il TE11 all'apertura. È a banda stretta (qualche per cento) perché la fase dipende dalla lunghezza.
+2. **Corrugazioni** (scanalature profonde circa λ/4): impongono il modo ibrido **HE11**, con lobi E/H quasi identici, cross-pol bassissima e larga banda.
+3. **Anelli choke** (scanalature coassiali intorno all'apertura): fermano le correnti sul bordo esterno, allargano il piano E e riducono la radiazione all'indietro. Sono adatti ai lobi larghi delle parabole profonde.
+
+### 2.6 Adattamento, perdite e rumore
+
+- **S11 / ROS**: la potenza riflessa verso la guida. −20 dB (ROS 1.22) vuol dire 1 % riflesso, 0.04 dB di perdita: va bene per tutti gli usi. Gli scalini e le piastrine λ/4 servono a ottenerlo (§14).
+- **Perdite ohmiche**: piccole (centesimi di dB) con rame, ottone argentato o alluminio a 10 GHz; crescono con la frequenza (profondità di penetrazione δ) e con la rugosità.
+- **Temperatura d'antenna** e **G/T**: ogni decimo di dB di perdita davanti al LNA aggiunge circa 7 K; lo spillover verso il terreno (circa 290 K) aggiunge rumore in proporzione. Per l'EME il G/T conta più del guadagno.
+
+### 2.7 Blocking
+
+Su una parabola prime focus il feed e i suoi supporti fanno ombra al centro dell'apertura. Con un feed di diametro d su una parabola D la perdita è circa (1 − (d/D)²)² e in più aumentano i lobi laterali. Su parabole grandi (D > 30 λ) è quasi trascurabile, su parabole piccole conviene un feed stretto (guida aperta, VE4MA) invece di uno corrugato largo. Sulle offset il blocking è zero.
+
+### 2.8 I feed più citati
+
+| Feed | Principio | f/D tipico | η tipica | Banda | Pro | Contro |
+|---|---|---|---|---|---|---|
+| **Guida circolare aperta (coffee-can)** | solo TE11 | 0.3–0.4 | 60–70 % | larga | semplicissimo, piccolo | E ≠ H, cross-pol alta, lobo posteriore |
+| **Horn conico** | TE11 con apertura allargata | secondo l'apertura | 65–75 % | larga | facile da fare | E ≠ H se piccolo, centro di fase arretrato |
+| **W2IMU dual-mode** | TE11 + TM11 da uno scalino | 0.5–0.95 (offset) | 75–80 % | ~5 % | lobi E/H uguali, ottimo sulle offset | lunghezza di fasatura critica |
+| **Pickett-Potter** | dual-mode con cono e cilindro | 0.5–0.95 | ~80 % | ~5–10 % | molto usato fino a 241 GHz | lungo |
+| **Dual-Flare IZ0JNY** | scalino + cono + fasatura + secondo cono | 0.6–0.9 | 75–80 % | stretta | T antenna bassa, S11 basso | da verificare con openEMS su altre bande |
+| **Chaparral** | guida + anelli coassiali | < 0.4 | ~78 % a 0.35 | media | per parabole molto profonde | lobo largo, modello rapido non affidabile |
+| **VE4MA / Super-VE4MA** | guida + choke (tipo Kumar) | 0.35–0.45 | 75–80 % | media | il classico EME prime focus | solo openEMS per i numeri giusti |
+| **Corrugato (scalare, assiale)** | modo ibrido HE11 | 0.33–0.9 | 81–86 % | larga | lobi identici, cross-pol bassissima | difficile da lavorare, pesante |
+| **Tromba rettangolare** | TE10 dalla guida WR | lunghe | 65–75 % | larga | lamiera, niente transizioni | solo polarizzazione lineare, E ≠ H |
+| **Tromba diagonale (Love)** | due modi della guida quadrata | 0.4–1.2 | ~70 % | larga | lobi E/H quasi uguali, lamiera o stampa 3D | cross-pol a ±45° |
+
+Le efficienze sono indicative per feed ben progettati sulla loro f/D; la classifica in §7.6 le calcola sulla tua parabola. Alcune note pratiche:
+
+- **Guida aperta e coffee-can**: ottimi per cominciare e per parabole piccole e profonde, ma la differenza tra i piani E e H costa cross-pol e qualche punto di efficienza. Sopra circa 0.95 λ di diametro possono propagarsi modi superiori che deformano il lobo (squint): FeedLab lo segnala.
+- **W2IMU** (Turrin, 1967) e **Pickett-Potter** (dalla tromba di Potter, 1963): sono i feed più usati sulle parabole offset da 10 a 241 GHz. Le quote (diametri, angolo del cono, lunghezza di fasatura) contano al decimo di millimetro alle bande alte: FeedLab mostra quali sono critiche nel Laboratorio (§9).
+- **VE4MA** e **Chaparral**: i feed «a choke» delle parabole EME prime focus. Il modello rapido di FeedLab li sottostima di circa 13–14 punti: per loro fanno fede openEMS (§16) e i progetti del repository (§17.4).
+- **Corrugati**: la soluzione da professionisti, quella con i numeri migliori su quasi tutte le f/D. FeedLab progetta la versione a scanalature assiali (CT1DMK, calcolo OE2IGL), più facile da tornire di quella a scanalature radiali.
+- **Trombe rettangolari e diagonali**: si piegano in lamiera o si stampano in 3D e si metallizzano; vanno bene dove la polarizzazione è lineare e la parabola è lunga.
+
+Per approfondire: il libro online di Paul Wade W1GHZ «Microwave Antenna Book» (capitolo sui feed), gli articoli di OE2IGL e VE4MA, e P.-S. Kildal, «Foundations of Antenna Engineering». I nomi degli autori di ogni feed sono anche in ℹ️ Credits (§19).
+
+## 3. Tutte le funzioni in un colpo d'occhio
 
 Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voce rimanda al capitolo che la spiega in dettaglio.
 
-### 2.1 Barra laterale (§5)
+### 3.1 Barra laterale (§6)
 
 - Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
@@ -72,7 +186,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 - **Base del feed** circolare o quadrata come la flangia.
 - **Lingua** (Italiano / English), **ℹ️ Credits**, **🔄 Controlla aggiornamenti**, **📖 Manuale**, **🐞 Segnala un problema**, **🩺 Info diagnostica**, stato di openEMS, **⏻ Chiudi FeedLab** (versione nel browser).
 
-### 2.2 🧭 Procedura guidata (§6)
+### 3.2 🧭 Procedura guidata (§7)
 
 - Parabola dal **catalogo** (11 costruttori, 36 modelli, con la fonte di ogni dato) o **custom** (offset con quattro modi di inserire i dati; prime focus con f/D o profondità).
 - **Ho misurato la mia parabola**: assi e profondità misurati al posto del datasheet.
@@ -81,7 +195,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 - **Illuminazione della parabola** automatica o con il **taper al bordo** scelto da te: diagramma lungo il diametro, parabola illuminata in 3D, spillover, efficienza di illuminazione, superfici entro −3 e −10 dB, f/D di progetto.
 - **🔎 Trova il feed migliore**: classifica dei feed con η stimata, f/D ottimo, ingombro, motivi e avvertenze; **➡️ Usa questo feed**.
 
-### 2.3 📐 Progetto feed (§7)
+### 3.3 📐 Progetto feed (§8)
 
 - **Tipo di feed** (13 tipi), **quote interne** tutte modificabili con nome e sigla, colori per lunghezze, diametri e angoli.
 - **Spessore della parete** e **spessore della base** (automatico o tuo).
@@ -89,7 +203,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 - **🛠️ Lavorazione CNC dell'esterno**: profilo esterno semplificato e raccordi, senza toccare l'interno.
 - **Applica modifiche / Ripristina progetto**; promemoria openEMS per le modifiche grandi.
 
-### 2.4 🎛️ Laboratorio (§8)
+### 3.4 🎛️ Laboratorio (§9)
 
 - **Scenario d'uso**: obiettivo TX/RX/EME, elevazione, NF dell'LNA, perdita di linea, RMS della superficie, attenuazione zenitale.
 - **Cursori delle quote** e **risultato rispetto al progetto di partenza**: Δ S/N, efficienza, guadagno, G/T, T antenna, S11, taper; perdita ohmica, **Tsys** scomposta.
@@ -97,19 +211,19 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 - **💡 Consigli** in parole semplici, **🔬 Sensibilità**, **🤖 Ottimizzazione automatica**.
 - **🎯 Tolleranze di lavorazione e resa** (Monte Carlo), quote critiche, tolleranze nel disegno PDF, **🛡️ Ottimizzazione robusta**.
 
-### 2.5 📈 Simulazione & S11 · 🌐 Lobo 3D · 🧊 Modello 3D (§9–§11)
+### 3.5 📈 Simulazione & S11 · 🌐 Lobo 3D · 🧊 Modello 3D (§10–§12)
 
 - **S11** sulla banda (feed lisci), **contenuto modale** all'apertura, **lobo** E/H con −10 dB e bordo della parabola, **efficienza vs f/D** scomposta, centro di fase, HPBW, lobo laterale, guadagno teorico e reale, **G/T**.
 - Uso del **lobo full-wave openEMS** al posto di quello rapido.
 - **Lobo 3D** con dinamica regolabile; **modello 3D** del solido reale con sezione a quarto.
 
-### 2.6 🔩 Montaggio · 🔲 Piastrina WR · 📄 Disegno & STEP (§12–§14)
+### 3.6 🔩 Montaggio · 🔲 Piastrina WR · 📄 Disegno & STEP (§13–§15)
 
 - Cinque **schemi di montaggio**, viti metriche o UNC, menu **Avanzate** con ogni foro, filetto, lamatura, vite, pin, misura e spessore della piastrina; **sezione del pacco** e **3D in tempo reale** con gli avvisi.
 - **Piastrina λ/4**: polarizzazione, Ø della guida circolare, raggio della fresa, versione ottimizzata con openEMS, viste, **PDF** e **STEP** della piastrina.
 - **Disegno PDF** del feed (sezione quotata, tabella delle quote, cartiglio, foglio della flangia forata, tabella delle tolleranze), **STEP**, **STL**, **parametri JSON**, **script openEMS** e **macro CST** con stima di celle, RAM e durata.
 
-### 2.7 🖥️ Full-wave openEMS (§15)
+### 3.7 🖥️ Full-wave openEMS (§16)
 
 - **① Installazione** guidata (Windows), controllo binding Python e versione di Python, avviso di nuove versioni.
 - **② Nuova analisi**: singola, convergenza della mesh, sweep di un parametro; celle per λ nel feed e in aria, gradazione, simmetria, sfera completa, campo E per ParaView, stima calibrata di celle, RAM e durata, anteprima della geometria.
@@ -117,15 +231,15 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 - **④ Risultati**: S11, lobi, efficienza, guadagno, G/T, centro di fase, confronto fra simulazioni, verifica della convergenza, report HTML, caricamento di un `results.json` da un altro PC.
 - **⑤ Space mapping**: openEMS corregge il modello rapido finché il risultato full-wave smette di migliorare.
 
-### 2.8 📦 Output di progetto · 🧪 Misure vs simulazione · ℹ️ Credits (§16–§18)
+### 3.8 📦 Output di progetto · 🧪 Misure vs simulazione · ℹ️ Credits (§17–§19)
 
 - Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script), **ZIP** con tutto, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
 - **① S11 / ROS** misurato (Touchstone o CSV) con correzione del cavo; **② Diagramma di radiazione** misurato; **③ Sole e cielo freddo** (T antenna ed efficienza dalla misura); **④ Lobo da CST / HFSS / GRASP**; guida pratica alle misure; misure salvate nel progetto.
 - **Credits**: autore, licenza GPL v3, contributori, fonti tecniche, dati delle parabole, librerie.
 
-## 3. Installazione, avvio e aggiornamenti
+## 4. Installazione, avvio e aggiornamenti
 
-### 3.1 Windows (consigliato)
+### 4.1 Windows (consigliato)
 
 1. Apri la pagina **Releases** del repository GitHub **IZ0JNY/FeedLab** e scarica l'ultima versione.
 2. Scegli uno dei due pacchetti:
@@ -137,9 +251,9 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Windows 10 e 11). Senza WebView2 si apre nel browser predefinito.
 
-**Aggiornare.** Installare una versione nuova sopra quella vecchia aggiorna l'installazione esistente: stessa cartella, stesse voci nel menu Start. Le impostazioni, i progetti e le simulazioni openEMS restano (§3.6).
+**Aggiornare.** Installare una versione nuova sopra quella vecchia aggiorna l'installazione esistente: stessa cartella, stesse voci nel menu Start. Le impostazioni, i progetti e le simulazioni openEMS restano (§4.6).
 
-### 3.2 Linux (AppImage)
+### 4.2 Linux (AppImage)
 
 Ogni release contiene anche `FeedLab-x.y.z-x86_64.AppImage`, con Python e tutte le librerie già dentro:
 
@@ -150,7 +264,7 @@ chmod +x FeedLab-x.y.z-x86_64.AppImage
 
 La finestra nativa usa GTK/WebKit2 (presenti in quasi tutte le distribuzioni desktop); se mancano, FeedLab si apre nel browser.
 
-### 3.3 Dai sorgenti (Linux, macOS, Windows)
+### 4.3 Dai sorgenti (Linux, macOS, Windows)
 
 ```
 pip install -e .
@@ -159,17 +273,17 @@ feedlab-gui
 
 Serve Python 3.10 o più recente. In alternativa `streamlit run feedlab/app.py` apre l'interfaccia nel browser.
 
-### 3.4 Versione BETA TEST
+### 4.4 Versione BETA TEST
 
 Le versioni di prova valgono **30 giorni dall'installazione**. Al primo avvio una finestra **🧪 BETA TEST** mostra la data di scadenza; chiudila con la ✕ in alto a destra. Alla scadenza FeedLab mostra solo il pulsante **⬇️ Scarica l'ultima versione**.
 
-### 3.5 Nuove versioni
+### 4.5 Nuove versioni
 
 A ogni avvio FeedLab chiede a GitHub l'ultima release. Se c'è una versione più nuova si apre la finestra **🆕 Nuova versione disponibile** con le **novità** (nella tua lingua) e il pulsante **⬇️ Scarica la nuova versione**. In qualunque momento puoi premere **🔄 Controlla aggiornamenti** nella barra laterale: risponde con la versione nuova, con "Hai già l'ultima versione", oppure con il motivo preciso per cui GitHub non risponde.
 
 Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browser: il controllo funziona anche con gli antivirus che ispezionano le connessioni HTTPS. Non viene inviato nessun dato personale.
 
-### 3.6 Dove FeedLab tiene i dati
+### 4.6 Dove FeedLab tiene i dati
 
 | Cosa | Dove |
 |---|---|
@@ -180,11 +294,11 @@ Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browse
 
 Il **progetto aperto** viene salvato in automatico, in background, ogni volta che cambia: lo legge anche **EMELab** (il programma gemello per il calcolo dei collegamenti EME) con il pulsante *Prendi da FeedLab*.
 
-## 4. Lo schermo in sintesi
+## 5. Lo schermo in sintesi
 
 ![FeedLab all'avvio: nessuna scelta predefinita]({IMG}/s01_start.jpg)
 
-### 4.1 Barra laterale e schede
+### 5.1 Barra laterale e schede
 
 La finestra ha due parti:
 
@@ -193,29 +307,29 @@ La finestra ha due parti:
 
 | Scheda | Cosa ci fai | Capitolo |
 |---|---|---|
-| 🧭 **Procedura guidata** | scegli parabola, obiettivo, mezzi e illuminazione; FeedLab ordina i feed adatti | §6 |
-| 📐 **Progetto feed** | vedi e modifichi tutte le quote; spessori di parete e base; profilo esterno CNC | §7 |
-| 🎛️ **Laboratorio** | varianti, Δ S/N, bilancio di rumore, sensibilità, ottimizzazione, tolleranze | §8 |
-| 📈 **Simulazione & S11** | S11, modi all'apertura, lobo con angolo a −10 dB, efficienza, centro di fase, G/T | §9 |
-| 🌐 **Lobo 3D** | lobo di irradiazione del feed in 3D | §10 |
-| 🧊 **Modello 3D** | il solido del feed, con la base forata, ruotabile | §11 |
-| 🔩 **Montaggio feed + piastrina** | come si fissano feed e piastrina alla guida esterna | §12 |
-| 🔲 **Piastrina WR** | piastrina λ/4 verso la guida WR: apertura, spessore, viste, PDF e STEP | §13 |
-| 📄 **Disegno & STEP** | disegno PDF, STEP, STL, script openEMS e CST | §14 |
-| 🖥️ **Full-wave openEMS** | verifica full-wave facoltativa | §15 |
-| 📦 **Output di progetto** | documenti, file di progetto, progetti pubblici, confronto | §16 |
-| 🧪 **Misure vs simulazione** | le tue misure sovrapposte alla simulazione | §17 |
-| ℹ️ **Credits** | autore, licenza, contributori, fonti | §18 |
+| 🧭 **Procedura guidata** | scegli parabola, obiettivo, mezzi e illuminazione; FeedLab ordina i feed adatti | §7 |
+| 📐 **Progetto feed** | vedi e modifichi tutte le quote; spessori di parete e base; profilo esterno CNC | §8 |
+| 🎛️ **Laboratorio** | varianti, Δ S/N, bilancio di rumore, sensibilità, ottimizzazione, tolleranze | §9 |
+| 📈 **Simulazione & S11** | S11, modi all'apertura, lobo con angolo a −10 dB, efficienza, centro di fase, G/T | §10 |
+| 🌐 **Lobo 3D** | lobo di irradiazione del feed in 3D | §11 |
+| 🧊 **Modello 3D** | il solido del feed, con la base forata, ruotabile | §12 |
+| 🔩 **Montaggio feed + piastrina** | come si fissano feed e piastrina alla guida esterna | §13 |
+| 🔲 **Piastrina WR** | piastrina λ/4 verso la guida WR: apertura, spessore, viste, PDF e STEP | §14 |
+| 📄 **Disegno & STEP** | disegno PDF, STEP, STL, script openEMS e CST | §15 |
+| 🖥️ **Full-wave openEMS** | verifica full-wave facoltativa | §16 |
+| 📦 **Output di progetto** | documenti, file di progetto, progetti pubblici, confronto | §17 |
+| 🧪 **Misure vs simulazione** | le tue misure sovrapposte alla simulazione | §18 |
+| ℹ️ **Credits** | autore, licenza, contributori, fonti | §19 |
 
-### 4.2 Nessuna scelta predefinita
+### 5.2 Nessuna scelta predefinita
 
 **All'avvio non c'è nessuna scelta predefinita.** Finché non scegli **frequenza**, **materiale**, **parabola** e **tipo di feed**, le schede mostrano un breve messaggio, per esempio "Per iniziare seleziona: banda, parabola", con cosa manca e dove sceglierlo. Così nessun risultato nasce da un valore che non hai deciso tu.
 
-### 4.3 L'invito alla validazione
+### 5.3 L'invito alla validazione
 
 Ogni **5 modifiche** al progetto (quote, materiale, illuminazione, base, montaggio…) compare per qualche secondo un avviso che invita a lanciare una simulazione nella scheda 🖥️ Full-wave openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e mostra se i due risultati convergono. È solo un promemoria.
 
-### 4.4 Un'interfaccia che risponde subito
+### 5.4 Un'interfaccia che risponde subito
 
 I calcoli pesanti (mode matching, modelli 3D con OpenCascade, progetto completo per il salvataggio automatico) vengono **messi in cache** e ricalcolati solo quando cambiano i dati che li riguardano; il salvataggio del progetto gira in background.
 
@@ -223,42 +337,44 @@ Dalla 0.4.33, in molte parti dell'app un clic o un cursore **aggiorna solo quell
 
 Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamlit; i calcoli lunghi (ricerca del feed, tolleranze, ottimizzazione) hanno il loro messaggio di attesa.
 
-## 5. La barra laterale, campo per campo
+## 6. La barra laterale, campo per campo
 
 ![Barra laterale dopo aver scelto banda, materiale, parabola e feed]({IMG}/s02_sidebar.jpg)
 
-### 5.1 Progetto
+### 6.1 Progetto
 
 | Campo | Cos'è | Note |
 |---|---|---|
 | **Banda** | frequenza di lavoro | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, oppure **Altra frequenza…** (campo **Frequenza (GHz)**, 10–140 GHz, al MHz) |
 | **λ** | lunghezza d'onda nello spazio libero | tutti i valori "in λ" di FeedLab si riferiscono a questa |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
-| **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §5.2 |
-| **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§21.1) |
+| **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
+| **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
 | **Guida d'onda rettangolare** | la guida WR a cui si fissa il feed tramite la piastrina λ/4 | solo le guide della banda: 10 GHz **WR-90** o **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** o **WR-19**, 76 GHz **WR-12** o **WR-10**… Dimensiona piastrina, foratura e base quadrata |
 | **Base del feed** | **Circolare** o **Quadrata** | quadrata (predefinita a 10 e 24 GHz) solo per le flange standard quadrate: lato uguale alla flangia (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); si allarga da sola se fori o lamature lo richiedono. Con le flange rotonde (da 47 GHz) la base è circolare |
 
-### 5.2 Informazioni sui materiali
+### 6.2 Informazioni sui materiali
 
 ![Informazioni sui materiali: confronto con voti a pallini]({IMG}/s03_materials.jpg)
 
 La finestra mostra per ogni materiale conducibilità, rugosità, densità e **perdite rispetto al rame**, poi i voti a pallini colorati (rosso = scarso … verde = ottimo) per **lavorabilità**, **prezzo**, **reperibilità**, **resistenza agli agenti atmosferici** e **trattamenti** (argentatura, doratura, protezione), con **pro** e **contro** in parole semplici. Il materiale scelto è evidenziato in giallo. I materiali con il nome di un servizio CNC online (JLCCNC, PCBWay, Weerg) sono quelli che quel servizio lavora, con la sua finitura di serie.
 
-### 5.3 Pulsanti di servizio
+### 6.3 Pulsanti di servizio
 
 | Pulsante | Cosa fa |
 |---|---|
 | **Lingua / Language** | Italiano o English; si sceglie nell'installer, qui serve soprattutto per la versione portable. Tutta l'interfaccia, i PDF e i messaggi cambiano lingua |
 | **ℹ️ Credits** | autore, versione e tutte le fonti (come la scheda Credits) |
-| **🔄 Controlla aggiornamenti** | chiede a GitHub se c'è una versione più nuova (§3.5) |
+| **🔄 Controlla aggiornamenti** | chiede a GitHub se c'è una versione più nuova (§4.5) |
 | **📖 Manuale** | scarica questo manuale in PDF nella lingua scelta |
 | **🐞 Segnala un problema** | apre la pagina GitHub delle segnalazioni (issue) con versione, feed e banda già compilati |
 | **🩺 Info diagnostica** | (0.4.33) apre una finestra con un testo pronto da copiare (vedi sotto) |
 | **openEMS (opzionale)** | "✅ pronto" se openEMS e i suoi binding Python funzionano, altrimenti rimanda alla scheda Full-wave openEMS |
 | **⏻ Chiudi FeedLab** | solo nella versione nel browser: ferma il programma (le simulazioni openEMS in corso continuano) |
 
-### 5.4 Info diagnostica e log degli errori (0.4.33)
+### 6.4 Info diagnostica e log degli errori (0.4.33)
+
+![La finestra «🩺 Info diagnostica»: testo da copiare, salvare come file o incollare nella segnalazione]({IMG}/s40_diagnostics.jpg)
 
 **🩺 Info diagnostica** apre una finestra con un testo pronto da copiare (icona 📋 in alto a destra del riquadro) che contiene:
 
@@ -271,13 +387,13 @@ Nella finestra: **💾 Salva come file** (.txt), **📂 Apri la cartella dei log
 
 **Il log.** Tutti gli errori, anche quelli che l'interfaccia mostra solo con un messaggio breve o non mostra affatto e quelli dei processi in background, finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione: `%APPDATA%\FeedLab\logs` su Windows, `~/.config/FeedLab/logs` su Linux. Il file ruota a 1 MB e tiene 3 copie vecchie.
 
-## 6. 🧭 Procedura guidata
+## 7. 🧭 Procedura guidata
 
 ![Procedura guidata con una parabola a catalogo]({IMG}/s04_wizard.jpg)
 
 La scheda ha tre colonne: **parabola** (sinistra), **opzioni** (centro) e **riepilogo della parabola** (destra).
 
-### 6.1 Parabola a catalogo
+### 7.1 Parabola a catalogo
 
 Scegli **Catalogo commerciale (datasheet)**, poi **Costruttore** e **Modello** (in ordine alfabetico). Il catalogo contiene **36 parabole di 11 costruttori**:
 
@@ -301,7 +417,7 @@ Sotto il modello trovi la **fonte** di ogni dato e una tabella: tipo (offset o p
 
 **Ho misurato la mia parabola.** Spunta la casella per inserire **asse lungo**, **asse corto** e **profondità massima** (fino a 12 m): le tue misure sono più precise di molti datasheet. Se la **focale non è pubblicata**, la tabella lo dice e la casella è già attiva: tendi un filo sul bordo lungo l'asse lungo e misura la profondità massima dal filo alla superficie.
 
-### 6.2 Parabola custom
+### 7.2 Parabola custom
 
 | Tipo di parabola | Dati disponibili | Campi |
 |---|---|---|
@@ -314,11 +430,11 @@ Sotto il modello trovi la **fonte** di ogni dato e una tabella: tipo (offset o p
 
 Le offset vengono trattate come una **apertura circolare equivalente** con il loro f/D equivalente visto dal feed.
 
-### 6.3 Riepilogo della parabola
+### 7.3 Riepilogo della parabola
 
 La colonna di destra mostra **f/D** (equivalente per le offset), **angolo di apertura** visto dal fuoco, **diametro in λ**, **HPBW** del fascio, **guadagno al 60 %** di efficienza e la **perdita di Ruze** per la **Precisione superficie RMS (mm)** che inserisci (0.2 mm di serie).
 
-### 6.4 Opzioni
+### 7.4 Opzioni
 
 | Campo | Scelte | Cosa cambia |
 |---|---|---|
@@ -326,10 +442,10 @@ La colonna di destra mostra **f/D** (equivalente per le offset), **angolo di ape
 | **Obiettivo** | Massimo guadagno (TX/terrestre) · **Massimo G/T (RX, EME, sole)** — predefinito · Massime prestazioni RX (minimo rumore) | G/T e RX progettano il feed per un f/D un po' più grande (illuminazione più morbida al bordo: meno spillover e meno rumore dal terreno); RX preferisce anche i feed con lobi laterali e posteriori bassi |
 | **Mezzi di costruzione** | Tornio / CNC · Solo lamiera e saldatura | con la lamiera vengono preferiti guida aperta, tromba rettangolare, tromba diagonale e W2IMU |
 | **Stima con simulazione rapida** | sì / no | fa girare il mode matching su ogni candidato (~20 s): la classifica usa il lobo calcolato invece di quello tabulato |
-| **Illuminazione della parabola** | **Automatica (consigliata)** · Taper al bordo scelto da me | vedi §6.5 |
+| **Illuminazione della parabola** | **Automatica (consigliata)** · Taper al bordo scelto da me | vedi §7.5 |
 | **Taper al bordo (dB)** | 6–25 dB, predefinito **10 dB** | attivo con "Taper al bordo scelto da me" |
 
-### 6.5 Illuminazione della parabola
+### 7.5 Illuminazione della parabola
 
 ![Illuminazione della parabola: diagramma, parabola illuminata in 3D, spillover e taper]({IMG}/s05_illumination.jpg)
 
@@ -356,7 +472,7 @@ Il riquadro **☀️ Illuminazione della parabola** mostra:
 
 Il modello usa un lobo del feed cos^q (Balanis, Kildal); blocking, errori di fase e perdite sono nella scheda Simulazione.
 
-### 6.6 Trova il feed migliore
+### 7.6 Trova il feed migliore
 
 Premi **🔎 Trova il feed migliore**: FeedLab prova tutti i feed adatti a parabola, obiettivo, mezzi e illuminazione e li mette in classifica.
 
@@ -372,7 +488,7 @@ Premi **🔎 Trova il feed migliore**: FeedLab prova tutti i feed adatti a parab
 
 Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il feed viene impostato e tutte le schede lo usano. Puoi anche scegliere qualsiasi feed direttamente in Progetto feed, senza passare dalla classifica.
 
-### 6.7 I tipi di feed
+### 7.7 I tipi di feed
 
 | Feed | Campo d'uso | Note |
 |---|---|---|
@@ -390,13 +506,13 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 | **W2IMU dual-mode** | offset / f/D 0.5–0.95 | regole W1GHZ |
 | **W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | calcolo parametrico OE2IGL dall'angolo di apertura |
 
-**Feed ottimizzati per una f/D precisa.** I feed ottimizzati con openEMS per una f/D particolare non sono tipi di feed separati: sono **file di progetto** nella cartella `projects/` del repository, con disegno PDF e modello STEP (per esempio f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Si aprono da **📦 Output di progetto → 🌐 Progetti dal repository pubblico** (§16.4) o con **📂 Apri progetto**, e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
+**Feed ottimizzati per una f/D precisa.** I feed ottimizzati con openEMS per una f/D particolare non sono tipi di feed separati: sono **file di progetto** nella cartella `projects/` del repository, con disegno PDF e modello STEP (per esempio f/D 0.4 a 10 e 24 GHz, parabole da 3 e 3.7 m: corrugato 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). Si aprono da **📦 Output di progetto → 🌐 Progetti dal repository pubblico** (§17.4) o con **📂 Apri progetto**, e danno feed, parabola e quote già impostati. Un progetto della 0.4.28 con «Feed 0.4 f/D» si apre come Axial Corrugated con le sue quote.
 
-## 7. 📐 Progetto feed
+## 8. 📐 Progetto feed
 
 ![Progetto feed: quote modificabili e sezione quotata]({IMG}/s07_design.jpg)
 
-### 7.1 Le quote
+### 8.1 Le quote
 
 | Campo | Significato |
 |---|---|
@@ -409,13 +525,13 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 | **Applica modifiche** | **ogni** modifica, compresi spessore di parete e base, si applica solo quando premi questo pulsante |
 | **Ripristina progetto** | torna alle quote della regola di progetto |
 
-### 7.2 Sezione e note
+### 8.2 Sezione e note
 
-A destra trovi la **sezione assiale** del feed con tutte le quote, la **lunghezza totale**, l'**ingombro**, la **tolleranza consigliata** per la banda, le note della regola di progetto (apri **Dati della regola di progetto** per i valori di partenza) e la riga **"Progettato per f/D …"** che viene dall'illuminazione (§6.5). I fori della base si scelgono nella scheda **🔩 Montaggio** (§12).
+A destra trovi la **sezione assiale** del feed con tutte le quote, la **lunghezza totale**, l'**ingombro**, la **tolleranza consigliata** per la banda, le note della regola di progetto (apri **Dati della regola di progetto** per i valori di partenza) e la riga **"Progettato per f/D …"** che viene dall'illuminazione (§7.5). I fori della base si scelgono nella scheda **🔩 Montaggio** (§13).
 
 > **Promemoria openEMS.** Se cambi una quota di oltre il 5 % o un angolo di oltre 2°, una nota consiglia di verificare il feed con openEMS. È solo un consiglio: il risolutore rapido resta valido, ma lontano dalle regole pubblicate conviene una conferma full-wave.
 
-### 7.3 Lavorazione CNC dell'esterno (facoltativa)
+### 8.3 Lavorazione CNC dell'esterno (facoltativa)
 
 ![Opzioni per la lavorazione CNC dell'esterno]({IMG}/s08_cnc.jpg)
 
@@ -426,13 +542,13 @@ A destra trovi la **sezione assiale** del feed con tutte le quote, la **lunghezz
 
 L'**interno non cambia mai**: le prestazioni elettriche restano le stesse.
 
-## 8. 🎛️ Laboratorio
+## 9. 🎛️ Laboratorio
 
 Il Laboratorio è il posto dove si gioca con il feed: muovi le quote e vedi subito se il collegamento migliora o peggiora.
 
 ![Laboratorio: scenario d'uso e quote del feed]({IMG}/s09_lab.jpg)
 
-### 8.1 Scenario d'uso
+### 9.1 Scenario d'uso
 
 Apri **Scenario d'uso (parabola, ricevitore, cielo)**:
 
@@ -447,7 +563,7 @@ Apri **Scenario d'uso (parabola, ricevitore, cielo)**:
 
 Lo scenario vale anche per i documenti di **📦 Output di progetto**.
 
-### 8.2 Risultato rispetto al progetto di partenza
+### 9.2 Risultato rispetto al progetto di partenza
 
 ![Risultato della variante e temperatura di sistema]({IMG}/s10_lab_result.jpg)
 
@@ -467,19 +583,19 @@ Sotto i valori trovi:
 
 Il **lobo** (variante a tratto pieno, progetto tratteggiato) mostra i **punti a −10 dB** nei piani E e H e il **bordo della parabola**, con gli angoli nel sottotitolo (per esempio "−10 dB: 66.3° (E) / 71.3° (H) · parabola: 79.6°"). Il grafico **efficienza vs f/D** ha le tacche ogni 0.1 e una linea tratteggiata sulla tua parabola.
 
-### 8.3 Consigli
+### 9.3 Consigli
 
 ![Consigli in parole semplici]({IMG}/s11_lab_advice.jpg)
 
 **💡 Consigli** traduce i numeri in frasi: per esempio "il bordo è illuminato poco: un'apertura più piccola alza l'efficienza", oppure "S11 peggiora: torna verso il valore di progetto". **✅ Applica queste quote al progetto** copia la variante in Progetto feed (e quindi in disegno, STEP, openEMS…).
 
-### 8.4 Sensibilità
+### 9.4 Sensibilità
 
 ![Sensibilità: cosa succede variando ogni quota]({IMG}/s12_lab_sens.jpg)
 
 **🔬 Sensibilità** → **Calcola sensibilità (≈ 7 punti per quota)**: per ogni quota modificabile FeedLab calcola come cambia il risultato (Δ S/N, S11) muovendola attorno al valore attuale. Le curve ripide indicano le quote critiche, quelle piatte le quote che puoi lavorare con tolleranze larghe.
 
-### 8.5 Ottimizzazione automatica
+### 9.5 Ottimizzazione automatica
 
 ![Ottimizzazione automatica]({IMG}/s13_lab_opt.jpg)
 
@@ -499,7 +615,7 @@ Quote ottimizzabili per tipo di feed:
 | Tromba rettangolare | apertura piano H, apertura piano E, lunghezza |
 | Tromba diagonale | lato dell'apertura, lunghezza |
 
-### 8.6 Tolleranze di lavorazione e resa
+### 9.6 Tolleranze di lavorazione e resa
 
 ![Tolleranze di lavorazione: resa e quote critiche]({IMG}/s14_lab_tol.jpg)
 
@@ -515,14 +631,14 @@ Quote ottimizzabili per tipo di feed:
 
 Il risultato dà la **resa** (quanti pezzi restano entro perdita e S11 ammessi), la perdita media, la dispersione, l'S11 peggiore e le **quote critiche**, con la tolleranza che serve a ciascuna. Poi:
 
-- **📄 Usa queste tolleranze nel disegno PDF** aggiunge la tabella delle tolleranze critiche al disegno del feed (§14);
+- **📄 Usa queste tolleranze nel disegno PDF** aggiunge la tabella delle tolleranze critiche al disegno del feed (§15);
 - **🛡️ Ottimizzazione robusta** cerca quote che restano buone *entro le tolleranze* (massimizza media − k·σ invece del solo valore nominale); **Applica il progetto robusto** le porta in Progetto feed.
 
-## 9. 📈 Simulazione & S11
+## 10. 📈 Simulazione & S11
 
 ![Simulazione rapida: S11 e contenuto modale]({IMG}/s16_sim.jpg)
 
-### 9.1 Comandi
+### 10.1 Comandi
 
 | Comando | Significato |
 |---|---|
@@ -530,18 +646,18 @@ Il risultato dà la **resa** (quanti pezzi restano entro perdita e S11 ammessi),
 | **Punti in frequenza** | 5–41 (predefiniti 15) |
 | **Modi (precisione)** | 8, 12, 16 o 24 modi nel mode matching: più modi = più precisione, più tempo |
 
-### 9.2 S11 e modi
+### 10.2 S11 e modi
 
-- **S11 ingresso TE11 (stima mode-matching)** sulla banda, con la linea alla frequenza di lavoro; sotto, S11 e return loss alla frequenza di lavoro e il tempo di calcolo. La transizione dalla WR non è inclusa: è la piastrina λ/4 (§13).
+- **S11 ingresso TE11 (stima mode-matching)** sulla banda, con la linea alla frequenza di lavoro; sotto, S11 e return loss alla frequenza di lavoro e il tempo di calcolo. La transizione dalla WR non è inclusa: è la piastrina λ/4 (§14).
 - **Contenuto modale all'apertura** rispetto al TE11: TE11, TM11, TE12… Per Pickett-Potter e Skobelev FeedLab confronta il rapporto TM11/TE11 in potenza con il 15 % indicato da WA6KBL.
 
-### 9.3 Lobo ed efficienza
+### 10.3 Lobo ed efficienza
 
 ![Lobo del feed con i punti a −10 dB e il bordo della parabola]({IMG}/s17_sim_pattern.jpg)
 
 Il **lobo del feed** mostra i piani E e H, i **punti a −10 dB** (rombi) e il **bordo della parabola** (linea verde tratteggiata), con "−10 dB: …° (E) / …° (H) · parabola: …°" sotto il titolo. Se l'angolo a −10 dB è vicino all'apertura della parabola, il taper al bordo è circa 10 dB più la perdita di spazio.
 
-Se hai caricato un risultato openEMS (§15.5), la casella **Usa il pattern full-wave openEMS caricato** sostituisce il lobo rapido con quello full-wave in tutti i calcoli della scheda.
+Se hai caricato un risultato openEMS (§16.5), la casella **Usa il pattern full-wave openEMS caricato** sostituisce il lobo rapido con quello full-wave in tutti i calcoli della scheda.
 
 ![Efficienza della parabola vs f/D, centro di fase, G/T]({IMG}/s18_sim_eff.jpg)
 
@@ -557,29 +673,29 @@ Se hai caricato un risultato openEMS (§15.5), la casella **Usa il pattern full-
 
 Il riquadro **G/T (prime focus, modello W1GHZ 2014)** chiede **Elevazione**, **NF ricevitore** e **Attenuazione zenitale** e dà temperatura di cielo, d'antenna e del ricevitore, **Tsys** e **G/T**, con l'effetto di 1 dB di NF in più.
 
-### 9.4 Feed con choke, anelli e scanalature
+### 10.4 Feed con choke, anelli e scanalature
 
-Per i feed con anelli o choke coassiali (**VE4MA / Super-VE4MA**, **Chaparral**) e con scanalature (**Axial Corrugated**) la simulazione rapida non è disponibile: la scheda lo dice e mostra i dati della regola di progetto. La classifica della Procedura guidata usa l'efficienza pubblicata dall'autore. Per questi feed fa fede **openEMS** (§15): la pagina di validazione (§22) mostra che i modelli rapidi provati li sottostimano di 13–14 punti.
+Per i feed con anelli o choke coassiali (**VE4MA / Super-VE4MA**, **Chaparral**) e con scanalature (**Axial Corrugated**) la simulazione rapida non è disponibile: la scheda lo dice e mostra i dati della regola di progetto. La classifica della Procedura guidata usa l'efficienza pubblicata dall'autore. Per questi feed fa fede **openEMS** (§16): la pagina di validazione (§23) mostra che i modelli rapidi provati li sottostimano di 13–14 punti.
 
-## 10. 🌐 Lobo 3D
+## 11. 🌐 Lobo 3D
 
 ![Lobo di irradiazione 3D del feed]({IMG}/s19_lobe3d.jpg)
 
 Il **lobo di irradiazione 3D** del feed, normalizzato, colorato in dB. Il cursore **Dinamica (dB)** (da −60 a −15, predefinito −35) sceglie il livello più basso mostrato: con −20 vedi la forma del lobo principale, con −50 anche i lobi laterali e posteriori. Assi: x = piano E, y = piano H, z = verso il riflettore. Puoi ruotare, ingrandire e salvare l'immagine con il mouse (icona della fotocamera in alto a destra del grafico). Serve aver aperto prima la scheda Simulazione & S11.
 
-## 11. 🧊 Modello 3D
+## 12. 🧊 Modello 3D
 
 ![Modello 3D del feed con sezione a quarto]({IMG}/s20_model3d.jpg)
 
 Il **solido reale** del feed, lo stesso dello STEP e dell'STL: profilo interno ed esterno, base circolare o quadrata con fori, filetti (al diametro di preforo) e lamature. Il colore segue il materiale. **Sezione a quarto (vedi l'interno)** toglie un quarto del pezzo per mostrare scalini, coni e scanalature. Asse z = 0 sulla flangia d'ingresso.
 
-## 12. 🔩 Montaggio feed + piastrina
+## 13. 🔩 Montaggio feed + piastrina
 
 Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno**: la flangia WR-90, WR-75 o WR-42 del tuo relè o LNA, oppure una flangia rotonda MIL da 47 GHz in su. La piastrina e la base del feed hanno sempre **lo stesso pattern di fori della flangia standard**, nella stessa posizione.
 
 ![Montaggio: schema, sezione del pacco e fori]({IMG}/s21_mount.jpg)
 
-### 12.1 Viti e schema
+### 13.1 Viti e schema
 
 **Viti**: **metriche** o **imperiali (UNC)**. Poi scegli lo **Schema di montaggio**:
 
@@ -595,7 +711,7 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti.
 
-### 12.2 Avanzate: ogni dettaglio
+### 13.2 Avanzate: ogni dettaglio
 
 Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema conserva le sue impostazioni: puoi passare da uno all'altro senza perderle.
 
@@ -618,7 +734,7 @@ Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema 
 
 ![Menu avanzato: viti della piastrina, misura e spessore]({IMG}/s24_mount_adv2.jpg)
 
-### 12.3 3D in tempo reale e avvisi
+### 13.3 3D in tempo reale e avvisi
 
 ![Piastrina e feed con la base forata in 3D]({IMG}/s25_mount_3d.jpg)
 
@@ -628,7 +744,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-## 13. 🔲 Piastrina WR
+## 14. 🔲 Piastrina WR
 
 ![Piastrina λ/4: apertura, spessore e tolleranza]({IMG}/s26_plate.jpg)
 
@@ -650,19 +766,19 @@ La **vista frontale** colora i fori per funzione: **nero** = fori della flangia 
 - **📄 Disegno PDF piastrina**: disegno d'officina quotato con misura esterna e metà, posizione dei fori, apertura, raggi, richiami dei fori raggruppati per funzione (**FLANGIA GUIDA**, **FISSAGGIO PIASTRINA**, **PIN ALLINEAMENTO**) e tabella dei fori con coordinate e tolleranze.
 - **🧊 STEP piastrina**: il solido per CAD/CAM.
 
-## 14. 📄 Disegno & STEP
+## 15. 📄 Disegno & STEP
 
 ![Disegno & STEP: PDF quotato, STEP, STL]({IMG}/s28_drawing.jpg)
 
-### 14.1 Disegno e modelli
+### 15.1 Disegno e modelli
 
 | Campo / pulsante | Significato |
 |---|---|
 | **Materiale** | scritto nel cartiglio (proposto: materiale scelto + "interno lucidato Ra ≤ …") |
 | **Titolo** | titolo corto del disegno (es. "Dual-Flare, IZ0JNY 24 GHz") |
-| **Tolleranza generale di lavorazione ±** | predefinita: il valore consigliato per la banda (§21.2); scritta nei PDF di feed e piastrina insieme alle tolleranze dei fori |
+| **Tolleranza generale di lavorazione ±** | predefinita: il valore consigliato per la banda (§22.2); scritta nei PDF di feed e piastrina insieme alle tolleranze dei fori |
 | **Nome dei file** | nome dei file scaricati, modificabile |
-| **📄 Genera PDF** | disegno A4: sezione quotata, tabella delle quote (mm e λ), cartiglio; **foglio 2** = flangia forata; tabella delle tolleranze critiche se l'hai aggiunta dal Laboratorio (§8.6). Un'anteprima compare sotto i pulsanti |
+| **📄 Genera PDF** | disegno A4: sezione quotata, tabella delle quote (mm e λ), cartiglio; **foglio 2** = flangia forata; tabella delle tolleranze critiche se l'hai aggiunta dal Laboratorio (§9.6). Un'anteprima compare sotto i pulsanti |
 | **🧊 Genera STEP** | solido per CAD/CAM (filetti al Ø di preforo) |
 | **🖨️ Genera STL** | per la stampa 3D |
 | **🧾 Parametri JSON** | tutte le quote e le impostazioni del feed |
@@ -671,7 +787,7 @@ Una riga verde conferma la **foratura della base** attiva ("Foratura della base 
 
 **Tolleranze dei fori nei disegni:** filetti ISO 6H · fori per spine H7 (pin m6) · fori passanti +0.1/0 · lamature +0.2/0.
 
-### 14.2 Script per simulatori full-wave (openEMS, CST)
+### 15.2 Script per simulatori full-wave (openEMS, CST)
 
 ![Script per openEMS e macro per CST]({IMG}/s29_scripts.jpg)
 
@@ -680,7 +796,7 @@ Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con po
 | Campo | Significato |
 |---|---|
 | **Banda ± %** | 2–25 %, predefinita 10 % |
-| **Celle per λ** | densità della mesh nel feed; preimpostata per banda (§15.3) |
+| **Celle per λ** | densità della mesh nel feed; preimpostata per banda (§16.3) |
 | **Frequenze del lobo** | 1, 3, 5 o 7 |
 | **Stima openEMS** | milioni di celle, RAM e durata su un PC desktop tipico |
 | **⬇️ Script openEMS (.zip)** | script Python autonomo (non serve FeedLab): `python -u sim_<feed>.py`, poi carica `results.json` nella scheda 🖥️ Full-wave openEMS → ④ Risultati |
@@ -688,13 +804,13 @@ Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con po
 
 Gli script coprono i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).
 
-## 15. 🖥️ Full-wave openEMS (facoltativo)
+## 16. 🖥️ Full-wave openEMS (facoltativo)
 
 FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido (secondi). **openEMS** (FDTD, gratuito) serve per un'analisi di riferimento: una simulazione richiede da alcuni minuti a ore, per questo la avvii tu, quando serve, e gira in background anche se chiudi FeedLab.
 
 ![Full-wave openEMS: installazione]({IMG}/s30_openems.jpg)
 
-### 15.1 Le cinque sottoschede
+### 16.1 Le cinque sottoschede
 
 | Sottoscheda | Cosa fa |
 |---|---|
@@ -704,7 +820,7 @@ FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido
 | **④ Risultati** | analisi e confronto dei risultati |
 | **⑤ Space mapping** | openEMS corregge il modello rapido |
 
-### 15.2 ① Installazione openEMS
+### 16.2 ① Installazione openEMS
 
 - **Stato**: "openEMS trovato in …" con versione e provenienza, e "Binding Python funzionanti: openEMS …, CSXCAD … · Python …". Se i binding non si importano, **Installa i binding Python in FeedLab** installa le wheel incluse in openEMS.
 - **Controllo della versione di Python (0.4.33).** Le wheel Python di openEMS esistono solo per certe versioni di Python a 64 bit. FeedLab confronta il proprio Python con le wheel incluse e dice chiaramente cosa fare: Python troppo vecchio o troppo nuovo, a 32 bit, versione senza wheel, oppure tutto a posto; elenca anche i Python adatti già presenti sul PC. Così non si fanno installazioni inutili.
@@ -712,7 +828,7 @@ FeedLab funziona anche senza openEMS: le altre schede usano il simulatore rapido
 - Su **Linux/macOS** installa openEMS dal gestore di pacchetti o compilalo, poi indica la cartella.
 - **Nuove versioni**: una volta al giorno FeedLab controlla se è uscita una versione di openEMS più recente e mostra il link per scaricarla. Se la versione installata è **troppo vecchia** (manca la porta in guida circolare `AddCircWaveGuidePort`) avvio e anteprima sono bloccati e **⬆️ Aggiorna openEMS all'ultima versione** la aggiorna con la procedura guidata.
 
-### 15.3 ② Nuova analisi
+### 16.3 ② Nuova analisi
 
 ![Nuova analisi: tipo, banda, mesh e stima]({IMG}/s31_openems_new.jpg)
 
@@ -738,11 +854,11 @@ In testa la riga con il **feed** che verrà simulato: tipo, frequenza, Ø di ape
 
 La **tabella** sotto mostra per ogni simulazione **celle (M)**, **RAM** e **durata stimata**, e si aggiorna a ogni cambio. La stima dei tempi è **calibrata** sulle simulazioni già completate su quel PC. Le linee di griglia stanno sempre su ogni spigolo del feed: raggi e lunghezze sono esatti; con poche celle per λ si perde la forma delle scanalature e delle pareti inclinate. L'**anteprima della geometria** mostra il modello che openEMS vedrà (e, se qualcosa non va, l'errore e il log completo). Poi avvii la simulazione, oppure scarichi lo **script** per farla girare su un altro PC.
 
-### 15.4 ③ Simulazioni
+### 16.4 ③ Simulazioni
 
 Elenco delle simulazioni con stato (in coda, in corso, completata, errore, ferma, interrotta), avanzamento e ultime righe del log. Per ognuna: **⏹️ Ferma**, **📂 Apri cartella**, **🗑️ Elimina**, **📊 Vedi i risultati**. **🔄 Aggiorna lo stato** rilegge tutto; una simulazione viene detta "interrotta" solo se il suo log è fermo da almeno 3 minuti.
 
-### 15.5 ④ Risultati
+### 16.5 ④ Risultati
 
 - **Parabola e ricevitore per l'analisi**: tipo, D, f/D, elevazione, NF dell'LNA, attenuazione zenitale, RMS della superficie, perdita di linea (le perdite ohmiche del feed si aggiungono da sole).
 - **…oppure carica un results.json** prodotto da un altro PC o dallo script esportato.
@@ -752,7 +868,7 @@ Elenco delle simulazioni con stato (in coda, in corso, completata, errore, ferma
 - **Convergenza**: tabella con celle/λ, milioni di celle e minuti; "Mesh convergente" quando tra le due mesh più fitte D cambia meno di 0.1 dB, η meno di 0.5 % e S11 meno di 2 dB.
 - **Sweep**: il valore con il **G/T migliore**.
 
-### 15.6 ⑤ Space mapping
+### 16.6 ⑤ Space mapping
 
 ![Space mapping]({IMG}/s33_spacemap.jpg)
 
@@ -770,11 +886,11 @@ Il **modello rapido** esplora, **openEMS** verifica pochi candidati e le differe
 
 Disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter e horn conico. Ogni studio ha il suo riquadro con stato, iterazioni e risultato.
 
-## 16. 📦 Output di progetto
+## 17. 📦 Output di progetto
 
 ![Output di progetto: documenti da generare]({IMG}/s34_output.jpg)
 
-### 16.1 I documenti
+### 17.1 I documenti
 
 Scegli quali documenti generare, premi **⚙️ Genera** e scarica i file uno per uno oppure tutti insieme con **⬇️ Scarica tutto (ZIP)**. Ogni documento riporta in testa feed, banda, parabola e materiale, e in fondo la versione di FeedLab e la data UTC.
 
@@ -790,31 +906,35 @@ Scegli quali documenti generare, premi **⚙️ Genera** e scarica i file uno pe
 | **🖥️ Simulazioni openEMS (PDF)** | per ogni simulazione completata di questo feed e banda: guadagno, G/T, efficienza, centro di fase, fascio, S11 e lobo full-wave |
 | **💾 File di progetto (.json)** | tutto il progetto: dati inseriti e risultati calcolati |
 | **🧊 Modelli 3D del feed (STEP + STL)** | come in Disegno & STEP |
-| **🧪 Script per simulatori: openEMS + macro CST** | come in Disegno & STEP (§14.2) |
+| **🧪 Script per simulatori: openEMS + macro CST** | come in Disegno & STEP (§15.2) |
 
 Lo scenario delle simulazioni (elevazione, NF, perdite, superficie, attenuazione) è quello del **Laboratorio**; se non l'hai aperto valgono i suoi valori predefiniti.
 
-### 16.2 Il file di progetto
+### 17.2 Il file di progetto
 
-Il file `.feedlab.json` contiene banda, parabola, feed, quote modificate, materiale, illuminazione, spessori, guida, montaggio, piastrina, scenario del Laboratorio e **misure** (§17), più i risultati calcolati. Si scambia con altri radioamatori, si allega a una segnalazione e si riapre in FeedLab.
+Il file `.feedlab.json` contiene banda, parabola, feed, quote modificate, materiale, illuminazione, spessori, guida, montaggio, piastrina, scenario del Laboratorio e **misure** (§18), più i risultati calcolati. Si scambia con altri radioamatori, si allega a una segnalazione e si riapre in FeedLab.
 
-### 16.3 Apri un file di progetto
+### 17.3 Apri un file di progetto
 
 ![Apri un progetto, progetti pubblici]({IMG}/s35_output2.jpg)
 
 **📂 Apri un file di progetto**: carica un `.feedlab.json` in **File di progetto FeedLab (.json)** e premi **📂 Apri progetto**: ritrovi tutto come quando l'hai salvato.
 
-### 16.4 Progetti dal repository pubblico
+### 17.4 Progetti dal repository pubblico
 
 **🌐 Carica progetti esistenti dal repository pubblico** elenca i progetti pronti della cartella `projects/` su GitHub (serve la rete). Scegli un nome e premi **📂 Apri in FeedLab**, oppure apri il **disegno PDF** e il **🧊 Modello STEP**. I nuovi progetti pubblicati compaiono lì senza aggiornare FeedLab. Senza rete compaiono un messaggio e il link alla cartella.
 
-### 16.5 📊 Confronta progetti (0.4.33)
+### 17.5 📊 Confronta progetti (0.4.33)
+
+![📊 Confronta progetti: il progetto aperto e due progetti f/D 0.4 a 24 GHz del repository, migliore in verde e peggiore in rosso]({IMG}/s41_compare.jpg)
+
+![Sotto la tabella: lobi E/H sovrapposti, fattori dell'efficienza e S11 in banda]({IMG}/s42_compare2.jpg)
 
 In fondo alla scheda, la sezione **📊 Confronta progetti** mette fianco a fianco due o più progetti:
 
 - **File di progetto da confrontare**: carica uno o più file `.json` insieme;
 - **Includi il progetto aperto** (attiva di serie);
-- dai progetti del repository pubblico (§16.4): **📊 Aggiungi al confronto**, e **🗑️ Togli dal confronto** per toglierli.
+- dai progetti del repository pubblico (§17.4): **📊 Aggiungi al confronto**, e **🗑️ Togli dal confronto** per toglierli.
 
 Servono almeno due progetti. FeedLab mostra:
 
@@ -825,13 +945,13 @@ Servono almeno due progetti. FeedLab mostra:
 
 Il confronto **non ricalcola nulla**: usa i risultati salvati nei file, quindi puoi confrontare anche progetti fatti con altre versioni, altre f/D o altre parabole. Per i progetti f/D 0.4 del repository i risultati sono quelli openEMS salvati nel file. È il modo più rapido per scegliere tra due feed per la stessa parabola, o per vedere cosa ha guadagnato un'ottimizzazione.
 
-## 17. 🧪 Misure vs simulazione
+## 18. 🧪 Misure vs simulazione
 
 Carica le misure fatte sul feed e sulla stazione, o un lobo calcolato con un altro simulatore: FeedLab le sovrappone alla simulazione dello stesso progetto (mode matching, oppure openEMS se hai caricato un risultato full-wave) e dà un giudizio di **accordo buono, discreto o scarso**, con le **cause probabili**. Ogni sottoscheda ha la sua guida **📘 Come fare la misura**. Le misure vengono **salvate nel file di progetto** e ripristinate quando lo riapri.
 
 ![Misure vs simulazione: S11 / ROS]({IMG}/s36_measure.jpg)
 
-### 17.1 ① S11 / ROS
+### 18.1 ① S11 / ROS
 
 | Campo | Significato |
 |---|---|
@@ -840,13 +960,13 @@ Carica le misure fatte sul feed e sulla stazione, o un lobo calcolato con un alt
 
 Risultato: la misura sovrapposta al mode matching e all'S11 openEMS caricato, con **scarto RMS e medio**, **S11 a f0**, **spostamento della risonanza** (se i minimi cadono nella banda) e **banda sotto −15 dB**.
 
-### 17.2 ② Diagramma di radiazione
+### 18.2 ② Diagramma di radiazione
 
 ![Diagramma di radiazione misurato]({IMG}/s37_measure_pattern.jpg)
 
 Incolla o carica la tabella **angolo; E; H** (in dB o in potenza lineare; la colonna H è facoltativa). FeedLab corregge lo zero del rotore, poi confronta **larghezza a −10 dB**, **asimmetria**, **livello del feed al bordo della parabola** e **scarto RMS** entro il bordo. Con tutti e due i piani calcola **spillover × illuminazione** dai lobi misurati. Mostra anche la **distanza minima sorgente-feed** per il campo lontano (2D²/λ con l'apertura del feed).
 
-### 17.3 ③ Sole e cielo freddo
+### 18.3 ③ Sole e cielo freddo
 
 ![Sun noise e cielo freddo]({IMG}/s38_measure_sun.jpg)
 
@@ -859,11 +979,15 @@ Risultati:
 - dalla Y cielo freddo: la **T antenna misurata** confrontata con la simulata, con la sensibilità al NF ("con NF ± 0.2 dB la T antenna va da … a … K": il NF reale conta più di tutto);
 - dal Sun noise: l'**efficienza misurata** confrontata con quella attesa (feed nel centro di fase, Ruze compreso), con HPBW e temperature attese.
 
-### 17.4 Come leggere il giudizio
+### 18.4 Come leggere il giudizio
 
 Ogni sottoscheda termina con "**…: accordo buono / discreto / scarso**" e un elenco di cause probabili: per esempio una risonanza spostata indica di solito un diametro fuori tolleranza, un lobo asimmetrico un feed non centrato o un rotore non allineato, una T antenna troppo alta un NF del preamplificatore peggiore di quello inserito.
 
-### 17.5 ④ Lobo da CST / HFSS / GRASP (0.4.33)
+### 18.5 ④ Lobo da CST / HFSS / GRASP (0.4.33)
+
+![④ Lobo da CST / HFSS / GRASP con un file GRASP .cut: lobo importato (linee piene) contro FeedLab (tratteggio)]({IMG}/s43_measure_cst.jpg)
+
+![La tabella «File importato / FeedLab / Differenza»]({IMG}/s44_measure_cst2.jpg)
 
 Questa sottoscheda importa un **lobo simulato con un altro programma** e lo confronta con quello di FeedLab sulla tua parabola.
 
@@ -882,7 +1006,7 @@ FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il g
 
 **Limiti.** Il feed è considerato polarizzato lungo x (piano E = φ 0°, piano H = φ 90°). Senza la fase nel file l'efficienza di fase vale 100 % e il centro di fase non si calcola. Oltre l'angolo massimo esportato il lobo è preso a −60 dB.
 
-## 18. ℹ️ Credits
+## 19. ℹ️ Credits
 
 ![Credits]({IMG}/s39_credits.jpg)
 
@@ -890,7 +1014,7 @@ La scheda riporta autore e versione, la **licenza** (GNU GPL v3 o successiva: pu
 
 Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository.
 
-## 19. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
+## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
 1. **Barra laterale:** Banda **24.048 GHz**, materiale **Ottone argentato** (o Ottone CuZn39Pb3), guida **WR-42**, base **Quadrata** o **Circolare**.
 2. **Procedura guidata:** catalogo → **Channel Master** → **Type 243 2.4 m**; obiettivo **Massimo G/T**; illuminazione **Automatica** o per esempio 12 dB; **🔎 Trova il feed migliore** → **Dual-Flare, IZ0JNY** → **➡️ Usa questo feed**.
@@ -904,7 +1028,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 10. **Output di progetto:** **📄 Report completo** + **💾 File di progetto** → **⬇️ Scarica tutto (ZIP)**.
 11. **A pezzo costruito:** in **🧪 Misure vs simulazione** carica l'S11 misurato e il Sun noise.
 
-## 20. Consigli pratici
+## 21. Consigli pratici
 
 - **Il centro di fase va nel fuoco.** FeedLab lo dà rispetto all'apertura: misura la posizione del feed da lì, non dalla flangia.
 - **Le offset** si comportano come una prime focus con f/D equivalente più grande: è quello che FeedLab usa per tutto.
@@ -913,9 +1037,9 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 - **Tolleranze**: prima di ordinare il pezzo, lancia l'analisi delle tolleranze e metti nel disegno solo le tolleranze strette che servono davvero.
 - **openEMS**: comincia con il mezzo modello e le celle preimpostate; usa la convergenza della mesh quando il risultato deve essere "di riferimento".
 
-## 21. Tabelle di riferimento
+## 22. Tabelle di riferimento
 
-### 21.1 Materiali
+### 22.1 Materiali
 
 | Materiale | σ (10⁷ S/m) | δ (µm) a 10 / 24 / 47 / 76 GHz | Rq (µm) | Perdite × rame | Nota pratica |
 |---|---|---|---|---|---|
@@ -949,7 +1073,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 I materiali con il nome di un servizio (JLCCNC, PCBWay, Weerg) sono quelli lavorabili da quei servizi CNC online; la rugosità indicata (Rq ≈ 2 µm) è la loro finitura di serie (Ra 1.6–3.2 µm): chiedendo l'interno lucidato (Ra ≤ 0.8 µm) le perdite scendono. La corrente RF scorre in uno strato spesso pochi δ: i rivestimenti devono essere ≥ 3–5 δ, e una rugosità paragonabile a δ aumenta le perdite. FeedLab trasforma la perdita ohmica in temperatura di rumore aggiunta (Laboratorio).
 
-### 21.2 Tolleranza generale di lavorazione
+### 22.2 Tolleranza generale di lavorazione
 
 | Banda | Consigliata | Note |
 |---|---|---|
@@ -958,9 +1082,9 @@ I materiali con il nome di un servizio (JLCCNC, PCBWay, Weerg) sono quelli lavor
 | 76 GHz | ±0.02 mm | |
 | 122 / 134 GHz | ±0.01 mm | |
 
-Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.087 mm). L'analisi di tolleranza (§8.6) dice quali quote hanno bisogno di più precisione.
+Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.087 mm). L'analisi di tolleranza (§9.6) dice quali quote hanno bisogno di più precisione.
 
-### 21.3 Flange standard (Flann; MIL-DTL-3922/67C)
+### 22.3 Flange standard (Flann; MIL-DTL-3922/67C)
 
 | WR | Flangia | Forma | Misura (mm) | Posizione dei fori (mm) | Ø fori (pubblicato → FeedLab) | Vite |
 |---|---|---|---|---|---|---|
@@ -970,7 +1094,7 @@ Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.
 | WR-22, WR-19 | UG-383/U | rotonda | Ø28.55 | PCD 23.81 (4 fori + 4 spine) | 3.05 → 3.1 | 4-40 UNC |
 | WR-15 … WR-5 | UG-385/387/U | rotonda | Ø19.05 | PCD 14.29 (4 fori + 4 spine) | 3.05 → 3.1 | 4-40 UNC |
 
-### 21.4 Viti, fori e teste
+### 22.4 Viti, fori e teste
 
 | Vite | Preforo | Passaggio (normale / medio) | Lamatura testa cilindrica Ø × prof. | Svasatura testa piana Ø |
 |---|---|---|---|---|
@@ -985,7 +1109,7 @@ Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.
 
 Teste cilindriche ISO 4762 / ASME B18.3; teste piane ISO 7046 (90°) / UNC 82°. I fori ciechi filettati si forano a un numero pari di millimetri; il filetto arriva alla fine della vite e si ferma 3 passi (≥ 1 mm) prima del fondo.
 
-## 22. Quanto ci si può fidare: la validazione
+## 23. Quanto ci si può fidare: la validazione
 
 Un programma di progetto vale quanto la sua verifica. Dalla 0.4.33 il repository contiene una **pagina di validazione**, `docs/VALIDATION.md` (link dal README, sezione Documentazione; non è una scheda dell'app), che confronta il **simulatore rapido** con **openEMS** usando la stessa definizione di efficienza:
 
@@ -1003,33 +1127,33 @@ In breve:
 
 La pagina ha anche una tabella **Misure** da riempire con i risultati dei radioamatori (S11 misurato, larghezza −10 dB E/H, η da Sun noise, chi e quando), dal file `docs/VALIDATION_MISURE.json`; si rigenera con `python tools/build_validation.py`. Se hai misurato un feed costruito con FeedLab, mandaci i dati con **🐞 Segnala un problema**: entreranno nella tabella e nei Credits.
 
-## 23. Problemi frequenti
+## 24. Problemi frequenti
 
-### 23.1 Tabella dei problemi
+### 24.1 Tabella dei problemi
 
 | Problema | Cosa fare |
 |---|---|
-| "Windows ha protetto il PC" | Ulteriori informazioni → Esegui comunque (§3.1) |
+| "Windows ha protetto il PC" | Ulteriori informazioni → Esegui comunque (§4.1) |
 | Non compare la finestra di aggiornamento | premi **🔄 Controlla aggiornamenti**: mostra l'errore preciso. 0.4.17/0.4.18: installa a mano una volta la versione attuale |
 | Una scheda mostra solo "Per iniziare seleziona…" | scegli banda e materiale (barra laterale), parabola (Procedura guidata), tipo di feed (Progetto feed) |
 | Ho cambiato una quota ma non succede niente | premi **Applica modifiche** (Progetto feed) |
 | La base è più spessa del previsto | i fori ciechi delle viti della piastrina hanno bisogno di profondità: imposta tu lo spessore della base oppure usa viti più piccole o un altro schema |
 | La piastrina è più grande della flangia | le viti della piastrina hanno bisogno di spazio (1 mm fuori dalla lamatura): M2, teste piane, oppure imposta la misura in Montaggio → Avanzate |
 | "le teste delle viti toccano il corpo del feed" | allunga la guida d'ingresso o usa lo schema "viti dal lato della guida" |
-| VE4MA, Chaparral o Axial Corrugated non mostrano l'S11 | per questi feed la simulazione rapida non c'è: usa openEMS (§9.4) |
+| VE4MA, Chaparral o Axial Corrugated non mostrano l'S11 | per questi feed la simulazione rapida non c'è: usa openEMS (§10.4) |
 | Il confronto progetti non compare | servono almeno due progetti (il progetto aperto conta se la casella è attiva) |
-| Il lobo CST/HFSS/GRASP non si legge | controlla il formato d'esportazione (§17.5); per GRASP servono tagli polari a φ = 0° e 90° |
+| Il lobo CST/HFSS/GRASP non si legge | controlla il formato d'esportazione (§18.5); per GRASP servono tagli polari a φ = 0° e 90° |
 | openEMS non si installa o i binding non si importano | leggi il riquadro del **controllo della versione di Python** in ① Installazione: dice quale Python serve |
 | Una simulazione openEMS risulta "interrotta" | premi **🔄 Aggiorna lo stato**; se il log è davvero fermo, guarda il log in ③ Simulazioni o **🩺 Info diagnostica** |
 | I risultati sono diversi dalla mia misura | le parabole reali stanno 12–15 punti sotto; controlla focale e posizione del feed (centro di fase nel fuoco); usa **🧪 Misure vs simulazione** |
 
-### 23.2 Segnalare un problema
+### 24.2 Segnalare un problema
 
 1. Premi **🩺 Info diagnostica** e copia il testo (o salvalo come `.txt`).
 2. Premi **🐞 Segnala un problema**: si apre una issue su GitHub con versione, feed e banda già compilati.
 3. Incolla il testo diagnostico, descrivi cosa hai fatto e allega, se puoi, il file di progetto (**📦 Output di progetto → 💾 File di progetto**).
 
-## 24. Glossario
+## 25. Glossario
 
 | Termine | Significato |
 |---|---|

@@ -49,20 +49,134 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 
 | New | Where | Section |
 |---|---|---|
-| **🩺 Diagnostic info** and error log on file | sidebar | §5.4, §23.2 |
-| **Python version check** for the openEMS wheels | 🖥️ Full-wave openEMS → ① Installation | §15.2 |
-| **Kathrein CAS 120**: real reflector size (1234 × 1335 mm) and estimated focal length; CAS 60/90/180 corrected | 🧭 Guided procedure → catalogue | §6.1 |
-| **📊 Compare projects** | 📦 Project outputs | §16.5 |
-| **④ Pattern from CST / HFSS / GRASP** | 🧪 Measurements vs simulation | §17.5 |
-| **More responsive interface** | every tab | §4.4 |
-| **Validation page**: fast simulator compared with openEMS | repository, `docs/VALIDATION.md` | §22 |
-| **Digital signature of the installer** prepared (active when the certificate arrives) | installation | §3.1 |
+| **🩺 Diagnostic info** and error log on file | sidebar | §6.4, §24.2 |
+| **Python version check** for the openEMS wheels | 🖥️ Full-wave openEMS → ① Installation | §16.2 |
+| **Kathrein CAS 120**: real reflector size (1234 × 1335 mm) and estimated focal length; CAS 60/90/180 corrected | 🧭 Guided procedure → catalogue | §7.1 |
+| **📊 Compare projects** | 📦 Project outputs | §17.5 |
+| **④ Pattern from CST / HFSS / GRASP** | 🧪 Measurements vs simulation | §18.5 |
+| **More responsive interface** | every tab | §5.4 |
+| **Validation page**: fast simulator compared with openEMS | repository, `docs/VALIDATION.md` | §23 |
+| **Digital signature of the installer** prepared (active when the certificate arrives) | installation | §4.1 |
 
-## 2. Every function at a glance
+## 2. Feed theory in brief
+
+This chapter explains in a few pages what a feed (illuminator) has to do and how to read the numbers FeedLab shows in every tab: f/D, edge taper, spillover, efficiency, phase centre, cross-pol, S11, G/T. Then it describes the feeds most often cited in the amateur literature and the ones FeedLab can design. The curves are computed with the same models the app uses.
+
+### 2.1 What a feed has to do
+
+The feed sits at the focus of the dish and turns the wave coming from the waveguide into a spherical wave that illuminates the reflector (on receive it does the opposite). A good feed:
+
+- **illuminates the whole dish** and sends little energy past the rim (spillover);
+- has **a single phase centre**, i.e. the wave seems to start from one point, which goes at the focus;
+- has **equal patterns in the E and H planes**, so the dish is illuminated symmetrically and cross-polarisation is low;
+- is **matched** to the waveguide (low S11, at least −20 dB) and has **low ohmic loss**;
+- **blocks little** in front of a prime-focus dish;
+- for EME: **sees little of the warm ground** behind and around the dish, because every kelvin of noise counts.
+
+There is no best feed overall: there is the right feed for a given dish (f/D, offset or prime focus), band and goal (maximum gain or maximum G/T).
+
+### 2.2 f/D and opening angle
+
+The **f/D** ratio (focal length divided by diameter) sets the angle at which the feed sees the rim of the dish. The half-angle is
+
+**θ₀ = 2 · arctan( 1 / (4 · f/D) )**
+
+![Left: three dishes with f/D 0.3, 0.45 and 0.7 and their opening angle; right: half-angle θ₀ and space attenuation at the rim against f/D]({IMG}/t01_geometry.jpg)
+
+| f/D | θ₀ | Space attenuation at the rim | Kind of dish |
+|---|---|---|---|
+| 0.25 | 90.0° | 6.0 dB | deep, focus in the rim plane |
+| 0.30 | 79.6° | 4.6 dB | deep prime focus |
+| 0.35 | 71.1° | 3.6 dB | prime focus |
+| 0.40 | 64.0° | 2.9 dB | classic EME prime focus |
+| 0.45 | 58.1° | 2.3 dB | shallow prime focus |
+| 0.50 | 53.1° | 1.9 dB | |
+| 0.60 | 45.2° | 1.4 dB | offset (equivalent f/D) |
+| 0.70 | 39.3° | 1.0 dB | offset |
+| 0.80 | 34.7° | 0.8 dB | long offset |
+| 1.00 | 28.1° | 0.5 dB | |
+
+The rim of the dish is farther from the focus than the vertex: the signal reaches it weaker even with an isotropic feed. This is the **space attenuation**, 40·log₁₀(1/cos(θ₀/2)) dB. The **edge taper** FeedLab shows is the sum of this and of the feed pattern level at θ₀.
+
+An **offset** dish is a piece of a larger paraboloid: the feed sees it under a smaller angle and FeedLab uses the **equivalent f/D** of that piece (§7.2). That is why feeds for offset dishes are narrower and longer than prime-focus ones.
+
+### 2.3 Efficiency and the spillover / illumination trade-off
+
+The aperture efficiency η tells how much of the dish surface really works. FeedLab splits it into factors that multiply:
+
+| Factor | What it measures | How to improve it |
+|---|---|---|
+| **Spillover** | share of the feed power that falls on the dish | narrower pattern or deeper dish |
+| **Illumination (taper)** | how uniform the illumination is | wider pattern: rim lit almost like the centre |
+| **Phase** | how much the reflected wave is in phase over the aperture | phase centre at the focus, spherical wavefront |
+| **Polarisation (cross-pol)** | share of the power in the wanted polarisation | equal E and H patterns |
+| **Blockage** | shadow of the feed and struts (prime focus) | small feed; zero on offset dishes |
+| **Ohmic loss** | power lost in the metal | good conductor, smooth surfaces (§22.1) |
+
+Spillover and illumination pull in opposite directions: a wide pattern lights the rim well but sends a lot past it, a narrow pattern wastes nothing outside but leaves the rim in the dark. The product has a flat maximum around **10–11 dB edge taper**, about **82 %** for an ideal cos^q feed.
+
+![Spillover, illumination and their product against edge taper for an ideal cos^q feed on f/D 0.40. Yellow: 10–12 dB (maximum gain); grey: 12–16 dB (G/T, EME)]({IMG}/t02_efficiency.jpg)
+
+For **receiving** (EME, radio astronomy) a somewhat stronger taper is chosen, **12–16 dB**: a few tenths of a dB of gain are lost but the feed sees much less warm ground past the rim, the antenna temperature drops and **G/T** rises. That is what the «G/T» goal of the wizard does (§7.4).
+
+On real dishes a good feed reaches **70–80 %** after all factors; more than 85 % is an exceptional result. FeedLab shows η and its factors in Simulation & S11 (§10) and checks them with openEMS (§16).
+
+### 2.4 Phase centre
+
+The **phase centre** is the point the feed's spherical wave seems to start from. It goes at the focus: with an error of a few tenths of λ along the axis the efficiency drops (phase error), with a sideways error the beam moves (squint). In horns the phase centre is inside the horn, behind the aperture, and moves with frequency and a little between the E and H planes. FeedLab computes it as the point that maximises efficiency and shows it in Simulation & S11 (§10) and in the openEMS results (§16).
+
+### 2.5 E and H planes, modes and cross-polarisation
+
+In a feed polarised along x the **E plane** contains the electric field (φ = 0°) and the **H plane** is perpendicular to it (φ = 90°). In an open circular waveguide the fundamental **TE11** mode has a field that is almost uniform along the E plane and goes to zero towards the walls along the H plane: that is why the E-plane pattern is narrower and has higher sidelobes.
+
+![1.3 λ open circular waveguide: the E plane (solid grey) is much narrower than the H plane. Adding about 20 % of TM11 mode in phase (dual-mode feed) widens the E plane until it nearly matches the H plane, which does not change]({IMG}/t03_patterns.jpg)
+
+If the two planes differ, the dish is illuminated elliptically and at φ = 45° a component in the wrong polarisation appears: the **cross-polarisation** (Ludwig 3), proportional to the difference between the E and H patterns. There are three classic ways of making the planes equal:
+
+1. **Dual-mode (Potter)**: a step or a cone generates the **TM11** mode and a phasing cylinder brings it in phase with TE11 at the aperture. Narrow band (a few per cent) because the phase depends on length.
+2. **Corrugations** (slots about λ/4 deep): they force the hybrid **HE11** mode, with nearly identical E/H patterns, very low cross-pol and wide bandwidth.
+3. **Choke rings** (coaxial slots around the aperture): they stop the currents on the outer rim, widen the E plane and reduce back radiation. They suit the wide patterns of deep dishes.
+
+### 2.6 Match, loss and noise
+
+- **S11 / VSWR**: the power reflected back into the waveguide. −20 dB (VSWR 1.22) means 1 % reflected, 0.04 dB of loss: fine for every use. Steps and λ/4 plates are there to get it (§14).
+- **Ohmic loss**: small (hundredths of a dB) with copper, silver-plated brass or aluminium at 10 GHz; it grows with frequency (skin depth δ) and with roughness.
+- **Antenna temperature** and **G/T**: every tenth of a dB of loss before the LNA adds about 7 K; spillover onto the ground (about 290 K) adds noise in proportion. For EME, G/T matters more than gain.
+
+### 2.7 Blockage
+
+On a prime-focus dish the feed and its struts shadow the centre of the aperture. With a feed of diameter d on a dish D the loss is about (1 − (d/D)²)² and sidelobes rise too. On large dishes (D > 30 λ) it is almost negligible; on small dishes a narrow feed (open waveguide, VE4MA) is better than a wide corrugated one. On offset dishes there is no blockage.
+
+### 2.8 The most cited feeds
+
+| Feed | Principle | Typical f/D | Typical η | Bandwidth | Pros | Cons |
+|---|---|---|---|---|---|---|
+| **Open circular waveguide (coffee-can)** | TE11 only | 0.3–0.4 | 60–70 % | wide | very simple, small | E ≠ H, high cross-pol, back lobe |
+| **Conical horn** | TE11 with a flared aperture | depends on aperture | 65–75 % | wide | easy to make | E ≠ H when small, phase centre set back |
+| **W2IMU dual-mode** | TE11 + TM11 from a step | 0.5–0.95 (offset) | 75–80 % | ~5 % | equal E/H patterns, excellent on offset dishes | phasing length is critical |
+| **Pickett-Potter** | dual-mode with cone and cylinder | 0.5–0.95 | ~80 % | ~5–10 % | widely used up to 241 GHz | long |
+| **Dual-Flare IZ0JNY** | step + cone + phasing + second cone | 0.6–0.9 | 75–80 % | narrow | low antenna temperature, low S11 | check with openEMS on other bands |
+| **Chaparral** | waveguide + coaxial rings | < 0.4 | ~78 % at 0.35 | medium | for very deep dishes | wide pattern, fast model not reliable |
+| **VE4MA / Super-VE4MA** | waveguide + choke (Kumar type) | 0.35–0.45 | 75–80 % | medium | the classic EME prime-focus feed | only openEMS gives the right numbers |
+| **Corrugated (scalar, axial)** | hybrid HE11 mode | 0.33–0.9 | 81–86 % | wide | identical patterns, very low cross-pol | hard to machine, heavy |
+| **Rectangular horn** | TE10 from the WR guide | long | 65–75 % | wide | sheet metal, no transitions | linear polarisation only, E ≠ H |
+| **Diagonal horn (Love)** | two modes of the square guide | 0.4–1.2 | ~70 % | wide | nearly equal E/H patterns, sheet metal or 3D print | cross-pol at ±45° |
+
+The efficiencies are indicative for well-designed feeds on their own f/D; the ranking in §7.6 computes them on your dish. Some practical notes:
+
+- **Open waveguide and coffee-can**: great to start with and for small deep dishes, but the difference between the E and H planes costs cross-pol and a few points of efficiency. Above about 0.95 λ diameter higher modes can propagate and distort the pattern (squint): FeedLab warns about it.
+- **W2IMU** (Turrin, 1967) and **Pickett-Potter** (from Potter's horn, 1963): the most used feeds on offset dishes from 10 to 241 GHz. The dimensions (diameters, cone angle, phasing length) matter to a tenth of a millimetre on the high bands: the Lab shows which ones are critical (§9).
+- **VE4MA** and **Chaparral**: the "choke" feeds of EME prime-focus dishes. FeedLab's fast model underestimates them by about 13–14 points: for them openEMS (§16) and the repository projects (§17.4) are the reference.
+- **Corrugated**: the professional solution, with the best numbers on almost every f/D. FeedLab designs the axial-slot version (CT1DMK, OE2IGL calculation), easier to turn than the radial-slot one.
+- **Rectangular and diagonal horns**: bent from sheet metal or 3D printed and plated; good where polarisation is linear and the dish is long.
+
+Further reading: Paul Wade W1GHZ's online «Microwave Antenna Book» (feed chapter), the articles by OE2IGL and VE4MA, and P.-S. Kildal, «Foundations of Antenna Engineering». The authors of each feed are also listed in ℹ️ Credits (§19).
+
+## 3. Every function at a glance
 
 This chapter lists **every function** of FeedLab, tab by tab. Each entry points to the chapter that explains it in detail.
 
-### 2.1 Sidebar (§5)
+### 3.1 Sidebar (§6)
 
 - Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
@@ -72,7 +186,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 - **Feed base** circular or square like the flange.
 - **Language** (Italiano / English), **ℹ️ Credits**, **🔄 Check for updates**, **📖 Manual**, **🐞 Report a problem**, **🩺 Diagnostic info**, openEMS status, **⏻ Close FeedLab** (browser version).
 
-### 2.2 🧭 Guided procedure (§6)
+### 3.2 🧭 Guided procedure (§7)
 
 - Dish from the **catalogue** (11 manufacturers, 36 models, with the source of every figure) or **custom** (offset with four ways of entering the data; prime focus with f/D or depth).
 - **I measured my dish**: measured axes and depth instead of the datasheet.
@@ -81,7 +195,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 - **Dish illumination** automatic or with the **edge taper** you choose: illumination along the diameter, illuminated dish in 3D, spillover, illumination efficiency, areas within −3 and −10 dB, design f/D.
 - **🔎 Find the best feed**: ranking of the feeds with estimated η, optimum f/D, size, reasons and cautions; **➡️ Use this feed**.
 
-### 2.3 📐 Feed design (§7)
+### 3.3 📐 Feed design (§8)
 
 - **Feed type** (13 types), **internal dimensions** all editable with name and symbol, colours for lengths, diameters and angles.
 - **Wall thickness** and **base thickness** (automatic or yours).
@@ -89,7 +203,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 - **🛠️ CNC machining of the outside**: simplified outer profile and fillets, without touching the inside.
 - **Apply changes / Reset design**; openEMS reminder for large changes.
 
-### 2.4 🎛️ Laboratory (§8)
+### 3.4 🎛️ Laboratory (§9)
 
 - **Use case**: TX/RX/EME goal, elevation, LNA NF, line loss, surface RMS, zenith attenuation.
 - **Dimension sliders** and **result compared with the starting design**: Δ S/N, efficiency, gain, G/T, antenna temperature, S11, taper; ohmic loss, **Tsys** broken down.
@@ -97,19 +211,19 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 - **💡 Advice** in plain words, **🔬 Sensitivity**, **🤖 Automatic optimisation**.
 - **🎯 Fabrication tolerances and yield** (Monte Carlo), critical dimensions, tolerances in the PDF drawing, **🛡️ Robust optimisation**.
 
-### 2.5 📈 Simulation & S11 · 🌐 3D pattern · 🧊 3D model (§9–§11)
+### 3.5 📈 Simulation & S11 · 🌐 3D pattern · 🧊 3D model (§10–§12)
 
 - **S11** over the band (smooth-walled feeds), **mode content** at the aperture, E/H **pattern** with −10 dB and dish rim, **efficiency vs f/D** broken down, phase centre, HPBW, sidelobe, theoretical and real gain, **G/T**.
 - Use of the **openEMS full-wave pattern** instead of the fast one.
 - **3D pattern** with adjustable dynamic range; **3D model** of the real solid with a quarter cut.
 
-### 2.6 🔩 Assembly · 🔲 WR plate · 📄 Drawing & STEP (§12–§14)
+### 3.6 🔩 Assembly · 🔲 WR plate · 📄 Drawing & STEP (§13–§15)
 
 - Five **assembly schemes**, metric or UNC screws, **Advanced** menu with every hole, thread, counterbore, screw, pin, plate size and thickness; **section of the stack** and **live 3D** with warnings.
 - **λ/4 plate**: polarisation, circular-guide Ø, cutter radius, version optimised with openEMS, views, plate **PDF** and **STEP**.
 - Feed **PDF drawing** (dimensioned section, table of dimensions, title block, sheet of the drilled flange, tolerance table), **STEP**, **STL**, **JSON parameters**, **openEMS script** and **CST macro** with an estimate of cells, RAM and run time.
 
-### 2.7 🖥️ Full-wave openEMS (§15)
+### 3.7 🖥️ Full-wave openEMS (§16)
 
 - Guided **① Installation** (Windows), check of the Python bindings and of the Python version, notice of new versions.
 - **② New analysis**: single, mesh convergence, parameter sweep; cells per λ in the feed and in air, grading, symmetry, full sphere, E field for ParaView, calibrated estimate of cells, RAM and run time, geometry preview.
@@ -117,15 +231,15 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 - **④ Results**: S11, patterns, efficiency, gain, G/T, phase centre, comparison between simulations, convergence check, HTML report, upload of a `results.json` from another PC.
 - **⑤ Space mapping**: openEMS corrects the fast model until the full-wave result stops improving.
 
-### 2.8 📦 Project outputs · 🧪 Measurements vs simulation · ℹ️ Credits (§16–§18)
+### 3.8 📦 Project outputs · 🧪 Measurements vs simulation · ℹ️ Credits (§17–§19)
 
 - Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts), a **ZIP** with everything, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
 - Measured **① S11 / VSWR** (Touchstone or CSV) with cable correction; measured **② Radiation pattern**; **③ Sun and cold sky** (antenna temperature and efficiency from the measurement); **④ Pattern from CST / HFSS / GRASP**; practical measurement guide; measurements saved in the project.
 - **Credits**: author, GPL v3 licence, contributors, technical sources, dish data, libraries.
 
-## 3. Installation, start-up and updates
+## 4. Installation, start-up and updates
 
-### 3.1 Windows (recommended)
+### 4.1 Windows (recommended)
 
 1. Open the **Releases** page of the GitHub repository **IZ0JNY/FeedLab** and download the latest version.
 2. Choose one of the two packages:
@@ -137,9 +251,9 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 FeedLab opens in its own window (Microsoft Edge WebView2, included in Windows 10 and 11). Without WebView2 it opens in the default browser.
 
-**Updating.** Installing a new version over the old one updates the existing installation: same folder, same Start-menu entries. Settings, projects and openEMS simulations are kept (§3.6).
+**Updating.** Installing a new version over the old one updates the existing installation: same folder, same Start-menu entries. Settings, projects and openEMS simulations are kept (§4.6).
 
-### 3.2 Linux (AppImage)
+### 4.2 Linux (AppImage)
 
 Every release also contains `FeedLab-x.y.z-x86_64.AppImage`, with Python and all the libraries inside:
 
@@ -150,7 +264,7 @@ chmod +x FeedLab-x.y.z-x86_64.AppImage
 
 The native window uses GTK/WebKit2 (present in almost every desktop distribution); if they are missing, FeedLab opens in the browser.
 
-### 3.3 From the sources (Linux, macOS, Windows)
+### 4.3 From the sources (Linux, macOS, Windows)
 
 ```
 pip install -e .
@@ -159,17 +273,17 @@ feedlab-gui
 
 Python 3.10 or newer is required. Alternatively `streamlit run feedlab/app.py` opens the interface in the browser.
 
-### 3.4 BETA TEST version
+### 4.4 BETA TEST version
 
 Test versions are valid for **30 days from installation**. At the first start a **🧪 BETA TEST** window shows the expiry date; close it with the ✕ at the top right. When it expires, FeedLab only shows the **⬇️ Download the latest version** button.
 
-### 3.5 New versions
+### 4.5 New versions
 
 At every start FeedLab asks GitHub for the latest release. If there is a newer version, the **🆕 New version available** window opens with **what's new** (in your language) and the **⬇️ Download the new version** button. At any time you can press **🔄 Check for updates** in the sidebar: it answers with the new version, with "You already have the latest version.", or with the exact reason why GitHub does not answer.
 
 GitHub's certificate is checked by **the operating system**, as the browser does: the check also works with antivirus programs that inspect HTTPS connections. No personal data is sent.
 
-### 3.6 Where FeedLab keeps its data
+### 4.6 Where FeedLab keeps its data
 
 | What | Where |
 |---|---|
@@ -180,11 +294,11 @@ GitHub's certificate is checked by **the operating system**, as the browser does
 
 The **open project** is saved automatically, in the background, every time it changes: **EMELab** (the twin program for EME link budgets) also reads it with its *Take from FeedLab* button.
 
-## 4. The screen at a glance
+## 5. The screen at a glance
 
 ![FeedLab at start-up: no default choice]({IMG}/s01_start.jpg)
 
-### 4.1 Sidebar and tabs
+### 5.1 Sidebar and tabs
 
 The window has two parts:
 
@@ -193,29 +307,29 @@ The window has two parts:
 
 | Tab | What you do there | Chapter |
 |---|---|---|
-| 🧭 **Guided procedure** | choose dish, goal, workshop and illumination; FeedLab ranks the suitable feeds | §6 |
-| 📐 **Feed design** | see and edit every dimension; wall and base thickness; CNC outer profile | §7 |
-| 🎛️ **Laboratory** | variants, Δ S/N, noise budget, sensitivity, optimisation, tolerances | §8 |
-| 📈 **Simulation & S11** | S11, modes at the aperture, pattern with −10 dB angle, efficiency, phase centre, G/T | §9 |
-| 🌐 **3D pattern** | radiation pattern of the feed in 3D | §10 |
-| 🧊 **3D model** | the solid of the feed, with the drilled base, rotatable | §11 |
-| 🔩 **Feed + matching plate assembly** | how feed and plate are fixed to the external waveguide | §12 |
-| 🔲 **WR plate** | λ/4 plate to the WR waveguide: aperture, thickness, views, PDF and STEP | §13 |
-| 📄 **Drawing & STEP** | PDF drawing, STEP, STL, openEMS and CST scripts | §14 |
-| 🖥️ **Full-wave openEMS** | optional full-wave check | §15 |
-| 📦 **Project outputs** | documents, project file, public projects, comparison | §16 |
-| 🧪 **Measurements vs simulation** | your measurements over the simulation | §17 |
-| ℹ️ **Credits** | author, licence, contributors, sources | §18 |
+| 🧭 **Guided procedure** | choose dish, goal, workshop and illumination; FeedLab ranks the suitable feeds | §7 |
+| 📐 **Feed design** | see and edit every dimension; wall and base thickness; CNC outer profile | §8 |
+| 🎛️ **Laboratory** | variants, Δ S/N, noise budget, sensitivity, optimisation, tolerances | §9 |
+| 📈 **Simulation & S11** | S11, modes at the aperture, pattern with −10 dB angle, efficiency, phase centre, G/T | §10 |
+| 🌐 **3D pattern** | radiation pattern of the feed in 3D | §11 |
+| 🧊 **3D model** | the solid of the feed, with the drilled base, rotatable | §12 |
+| 🔩 **Feed + matching plate assembly** | how feed and plate are fixed to the external waveguide | §13 |
+| 🔲 **WR plate** | λ/4 plate to the WR waveguide: aperture, thickness, views, PDF and STEP | §14 |
+| 📄 **Drawing & STEP** | PDF drawing, STEP, STL, openEMS and CST scripts | §15 |
+| 🖥️ **Full-wave openEMS** | optional full-wave check | §16 |
+| 📦 **Project outputs** | documents, project file, public projects, comparison | §17 |
+| 🧪 **Measurements vs simulation** | your measurements over the simulation | §18 |
+| ℹ️ **Credits** | author, licence, contributors, sources | §19 |
 
-### 4.2 No default choice
+### 5.2 No default choice
 
 **At start-up there is no default choice.** Until you choose **frequency**, **material**, **dish** and **feed type**, the tabs show a short message such as "To start, select: band, dish", with what is missing and where to choose it. This way no result ever comes from a value you did not decide.
 
-### 4.3 The invitation to validate
+### 5.3 The invitation to validate
 
 Every **5 changes** to the design (dimensions, material, illumination, base, assembly…) a notice appears for a few seconds inviting you to run a simulation in the 🖥️ Full-wave openEMS tab: it is slower but more accurate than the fast simulator, validates the data and shows whether the two results converge. It is only a reminder.
 
-### 4.4 An interface that answers at once
+### 5.4 An interface that answers at once
 
 The heavy calculations (mode matching, 3D models with OpenCascade, the complete project for the automatic save) are **cached** and recomputed only when the data they depend on change; the project is saved in the background.
 
@@ -223,42 +337,44 @@ From 0.4.33, in many parts of the app a click or a slider **updates only that pa
 
 While a calculation is running, Streamlit's indicator appears at the top right; the long calculations (feed search, tolerances, optimisation) have their own waiting message.
 
-## 5. The sidebar, field by field
+## 6. The sidebar, field by field
 
 ![Sidebar after choosing band, material, dish and feed]({IMG}/s02_sidebar.jpg)
 
-### 5.1 Design
+### 6.1 Design
 
 | Field | What it is | Notes |
 |---|---|---|
 | **Band** | operating frequency | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, or **Other frequency…** (field **Frequency (GHz)**, 10–140 GHz, to the MHz) |
 | **λ** | free-space wavelength | every "in λ" value in FeedLab refers to it |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
-| **ℹ️ About materials** | comparison table of the materials | see §5.2 |
-| **Feed material** | the metal or plating of the feed, in alphabetical order | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§21.1) |
+| **ℹ️ About materials** | comparison table of the materials | see §6.2 |
+| **Feed material** | the metal or plating of the feed, in alphabetical order | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§22.1) |
 | **Rectangular waveguide** | the WR waveguide the feed is fixed to through the λ/4 plate | only the waveguides of the band: 10 GHz **WR-90** or **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** or **WR-19**, 76 GHz **WR-12** or **WR-10**… Sizes the plate, the drilling and the square base |
 | **Feed base** | **Circular** or **Square** | square (default at 10 and 24 GHz) only for standard square flanges: side equal to the flange (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); it widens by itself if holes or counterbores need it. With round flanges (from 47 GHz) the base is circular |
 
-### 5.2 About materials
+### 6.2 About materials
 
 ![About materials: comparison with coloured-dot ratings]({IMG}/s03_materials.jpg)
 
 For each material the window shows conductivity, roughness, density and **losses relative to copper**, then coloured-dot ratings (red = poor … green = excellent) for **machinability**, **price**, **availability**, **weather resistance** and **treatments** (silver plating, gold plating, protection), with **pros** and **cons** in plain words. The chosen material is highlighted in yellow. Materials carrying the name of an online CNC service (JLCCNC, PCBWay, Weerg) are those that service machines, with its standard finish.
 
-### 5.3 Service buttons
+### 6.3 Service buttons
 
 | Button | What it does |
 |---|---|
 | **Lingua / Language** | Italiano or English; chosen in the installer, here it is mainly for the portable version. The whole interface, the PDFs and the messages change language |
 | **ℹ️ Credits** | author, version and every source (like the Credits tab) |
-| **🔄 Check for updates** | asks GitHub whether there is a newer version (§3.5) |
+| **🔄 Check for updates** | asks GitHub whether there is a newer version (§4.5) |
 | **📖 Manual** | downloads this manual as a PDF in the chosen language |
 | **🐞 Report a problem** | opens the GitHub issue page with version, feed and band already filled in |
 | **🩺 Diagnostic info** | (0.4.33) opens a window with a text ready to copy (see below) |
 | **openEMS (optional)** | "✅ ready" if openEMS and its Python bindings work, otherwise it points to the Full-wave openEMS tab |
 | **⏻ Close FeedLab** | browser version only: stops the program (running openEMS simulations go on) |
 
-### 5.4 Diagnostic info and error log (0.4.33)
+### 6.4 Diagnostic info and error log (0.4.33)
+
+![The «🩺 Diagnostic info» window: text to copy, save as a file or paste into the bug report]({IMG}/s40_diagnostics.jpg)
 
 **🩺 Diagnostic info** opens a window with a text ready to copy (📋 icon at the top right of the box) containing:
 
@@ -271,13 +387,13 @@ In the window: **💾 Save as file** (.txt), **📂 Open the log folder**, **�
 
 **The log.** Every error, including those the interface shows only as a short message or not at all and those of background processes, goes to `FeedLab/logs/feedlab.log` in the configuration folder: `%APPDATA%\FeedLab\logs` on Windows, `~/.config/FeedLab/logs` on Linux. The file rotates at 1 MB and keeps 3 old copies.
 
-## 6. 🧭 Guided procedure
+## 7. 🧭 Guided procedure
 
 ![Guided procedure with a catalogue dish]({IMG}/s04_wizard.jpg)
 
 The tab has three columns: **dish** (left), **options** (centre) and **dish summary** (right).
 
-### 6.1 Catalogue dish
+### 7.1 Catalogue dish
 
 Choose **Commercial catalogue (datasheets)**, then **Manufacturer** and **Model** (in alphabetical order). The catalogue contains **36 dishes from 11 manufacturers**:
 
@@ -301,7 +417,7 @@ Below the model you find the **source** of every figure and a table: type (offse
 
 **I measured my dish.** Tick the box to enter **long axis**, **short axis** and **maximum depth** (up to 12 m): your measurements are more accurate than many datasheets. If the **focal length is not published**, the table says so and the box is already ticked: stretch a string across the rim along the long axis and measure the maximum depth from the string to the surface.
 
-### 6.2 Custom dish
+### 7.2 Custom dish
 
 | Dish type | Available data | Fields |
 |---|---|---|
@@ -314,11 +430,11 @@ Below the model you find the **source** of every figure and a table: type (offse
 
 Offset dishes are treated as an **equivalent circular aperture** with the equivalent f/D seen by the feed.
 
-### 6.3 Dish summary
+### 7.3 Dish summary
 
 The right-hand column shows the **f/D** (equivalent for offset dishes), the **opening angle** seen from the focus, the **diameter in λ**, the beam **HPBW**, the **gain at 60 %** efficiency and the **Ruze loss** for the **Surface accuracy RMS (mm)** you enter (0.2 mm by default).
 
-### 6.4 Options
+### 7.4 Options
 
 | Field | Choices | What changes |
 |---|---|---|
@@ -326,10 +442,10 @@ The right-hand column shows the **f/D** (equivalent for offset dishes), the **op
 | **Goal** | Maximum gain (TX/terrestrial) · **Maximum G/T (RX, EME, sun)** — default · Maximum RX performance (minimum noise) | G/T and RX design the feed for a slightly larger f/D (softer edge illumination: less spillover and less ground noise); RX also prefers feeds with low side and back lobes |
 | **Workshop tools** | Lathe / CNC · Sheet metal and soldering only | with sheet metal, open waveguide, rectangular horn, diagonal horn and W2IMU are preferred |
 | **Fast-simulation estimate** | yes / no | runs mode matching on every candidate (~20 s): the ranking uses the computed pattern instead of the tabulated one |
-| **Dish illumination** | **Automatic (recommended)** · Edge taper chosen by me | see §6.5 |
+| **Dish illumination** | **Automatic (recommended)** · Edge taper chosen by me | see §7.5 |
 | **Edge taper (dB)** | 6–25 dB, default **10 dB** | active with "Edge taper chosen by me" |
 
-### 6.5 Dish illumination
+### 7.5 Dish illumination
 
 ![Dish illumination: profile, illuminated dish in 3D, spillover and taper]({IMG}/s05_illumination.jpg)
 
@@ -356,7 +472,7 @@ The **☀️ Dish illumination** box shows:
 
 The model uses a cos^q feed pattern (Balanis, Kildal); blockage, phase errors and losses are in the Simulation tab.
 
-### 6.6 Find the best feed
+### 7.6 Find the best feed
 
 Press **🔎 Find the best feed**: FeedLab tries every feed suited to dish, goal, workshop and illumination and ranks them.
 
@@ -372,7 +488,7 @@ Press **🔎 Find the best feed**: FeedLab tries every feed suited to dish, goal
 
 Choose the feed in **Feed to design** and press **➡️ Use this feed**: the feed is set and every tab uses it. You can also choose any feed directly in Feed design, without going through the ranking.
 
-### 6.7 Feed types
+### 7.7 Feed types
 
 | Feed | Range | Notes |
 |---|---|---|
@@ -390,13 +506,13 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 | **W2IMU dual-mode** | offset / f/D 0.5–0.95 | W1GHZ rules |
 | **W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | OE2IGL parametric calculation from the opening angle |
 
-**Feeds optimised for one specific f/D.** Feeds optimised with openEMS for a particular f/D are not separate feed types: they are **project files** in the `projects/` folder of the repository, with PDF drawing and STEP model (for example f/D 0.4 at 10 and 24 GHz, 3 and 3.7 m dishes: corrugated 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). They open from **📦 Project outputs → 🌐 Projects from the public repository** (§16.4) or with **📂 Open project**, and set feed, dish and dimensions in one go. A 0.4.28 project with «Feed 0.4 f/D» opens as Axial Corrugated with its dimensions.
+**Feeds optimised for one specific f/D.** Feeds optimised with openEMS for a particular f/D are not separate feed types: they are **project files** in the `projects/` folder of the repository, with PDF drawing and STEP model (for example f/D 0.4 at 10 and 24 GHz, 3 and 3.7 m dishes: corrugated 83.5 %, Chaparral 80.1 %, VE4MA 80.3 %, W2IMU 73.5 %). They open from **📦 Project outputs → 🌐 Projects from the public repository** (§17.4) or with **📂 Open project**, and set feed, dish and dimensions in one go. A 0.4.28 project with «Feed 0.4 f/D» opens as Axial Corrugated with its dimensions.
 
-## 7. 📐 Feed design
+## 8. 📐 Feed design
 
 ![Feed design: editable dimensions and dimensioned section]({IMG}/s07_design.jpg)
 
-### 7.1 Dimensions
+### 8.1 Dimensions
 
 | Field | Meaning |
 |---|---|
@@ -409,13 +525,13 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 | **Apply changes** | **every** change, including wall and base thickness, is applied only when you press this button |
 | **Reset design** | back to the dimensions of the design rule |
 
-### 7.2 Section and notes
+### 8.2 Section and notes
 
-On the right you find the **axial section** of the feed with every dimension, the **total length**, the **size**, the **recommended tolerance** for the band, the notes of the design rule (open **Design rule data** for the starting values) and the line **"Designed for f/D …"** that comes from the illumination (§6.5). The base holes are chosen in the **🔩 Assembly** tab (§12).
+On the right you find the **axial section** of the feed with every dimension, the **total length**, the **size**, the **recommended tolerance** for the band, the notes of the design rule (open **Design rule data** for the starting values) and the line **"Designed for f/D …"** that comes from the illumination (§7.5). The base holes are chosen in the **🔩 Assembly** tab (§13).
 
 > **openEMS reminder.** If you change a dimension by more than 5 % or an angle by more than 2°, a note suggests checking the feed with openEMS. It is only advice: the fast solver remains valid, but far from the published rules a full-wave confirmation is wise.
 
-### 7.3 CNC machining of the outside (optional)
+### 8.3 CNC machining of the outside (optional)
 
 ![Options for CNC machining of the outside]({IMG}/s08_cnc.jpg)
 
@@ -426,13 +542,13 @@ On the right you find the **axial section** of the feed with every dimension, th
 
 The **inside never changes**: the electrical performance stays the same.
 
-## 8. 🎛️ Laboratory
+## 9. 🎛️ Laboratory
 
 The Laboratory is where you play with the feed: move the dimensions and see at once whether the link gets better or worse.
 
 ![Laboratory: use case and feed dimensions]({IMG}/s09_lab.jpg)
 
-### 8.1 Use case
+### 9.1 Use case
 
 Open **Use case (dish, receiver, sky)**:
 
@@ -447,7 +563,7 @@ Open **Use case (dish, receiver, sky)**:
 
 The use case also applies to the documents of **📦 Project outputs**.
 
-### 8.2 Result compared with the starting design
+### 9.2 Result compared with the starting design
 
 ![Result of the variant and system temperature]({IMG}/s10_lab_result.jpg)
 
@@ -467,19 +583,19 @@ Below the values you find:
 
 The **pattern** (variant solid, design dashed) shows the **−10 dB points** in the E and H planes and the **dish rim**, with the angles in the subtitle (for example "−10 dB: 66.3° (E) / 71.3° (H) · dish: 79.6°"). The **efficiency vs f/D** chart has ticks every 0.1 and a dashed line at your dish.
 
-### 8.3 Advice
+### 9.3 Advice
 
 ![Advice in plain words]({IMG}/s11_lab_advice.jpg)
 
 **💡 Advice** turns the numbers into sentences: for example "the rim is under-illuminated: a smaller aperture raises the efficiency", or "S11 gets worse: go back towards the design value". **✅ Apply these dimensions to the design** copies the variant into Feed design (and therefore into drawing, STEP, openEMS…).
 
-### 8.4 Sensitivity
+### 9.4 Sensitivity
 
 ![Sensitivity: what happens when each dimension changes]({IMG}/s12_lab_sens.jpg)
 
 **🔬 Sensitivity** → **Compute sensitivity (≈ 7 points per dimension)**: for every editable dimension FeedLab computes how the result (Δ S/N, S11) changes when it moves around its current value. Steep curves mark the critical dimensions, flat ones the dimensions you can machine with wide tolerances.
 
-### 8.5 Automatic optimisation
+### 9.5 Automatic optimisation
 
 ![Automatic optimisation]({IMG}/s13_lab_opt.jpg)
 
@@ -499,7 +615,7 @@ Dimensions that can be optimised, per feed type:
 | Rectangular horn | H-plane aperture, E-plane aperture, length |
 | Diagonal horn | aperture side, length |
 
-### 8.6 Fabrication tolerances and yield
+### 9.6 Fabrication tolerances and yield
 
 ![Fabrication tolerances: yield and critical dimensions]({IMG}/s14_lab_tol.jpg)
 
@@ -515,14 +631,14 @@ Dimensions that can be optimised, per feed type:
 
 The result gives the **yield** (how many parts stay within the allowed loss and S11), the mean loss, the spread, the worst S11 and the **critical dimensions**, with the tolerance each one needs. Then:
 
-- **📄 Use these tolerances in the PDF drawing** adds the table of critical tolerances to the feed drawing (§14);
+- **📄 Use these tolerances in the PDF drawing** adds the table of critical tolerances to the feed drawing (§15);
 - **🛡️ Robust optimisation** looks for dimensions that stay good *within the tolerances* (it maximises mean − k·σ instead of the nominal value alone); **Apply the robust design** carries them into Feed design.
 
-## 9. 📈 Simulation & S11
+## 10. 📈 Simulation & S11
 
 ![Fast simulation: S11 and mode content]({IMG}/s16_sim.jpg)
 
-### 9.1 Controls
+### 10.1 Controls
 
 | Control | Meaning |
 |---|---|
@@ -530,18 +646,18 @@ The result gives the **yield** (how many parts stay within the allowed loss and 
 | **Frequency points** | 5–41 (default 15) |
 | **Modes (accuracy)** | 8, 12, 16 or 24 modes in the mode matching: more modes = more accuracy, more time |
 
-### 9.2 S11 and modes
+### 10.2 S11 and modes
 
-- **S11 at the TE11 input (mode-matching estimate)** over the band, with a line at the operating frequency; below it, S11 and return loss at the operating frequency and the computing time. The transition from the WR is not included: it is the λ/4 plate (§13).
+- **S11 at the TE11 input (mode-matching estimate)** over the band, with a line at the operating frequency; below it, S11 and return loss at the operating frequency and the computing time. The transition from the WR is not included: it is the λ/4 plate (§14).
 - **Mode content at the aperture** relative to TE11: TE11, TM11, TE12… For Pickett-Potter and Skobelev FeedLab compares the TM11/TE11 power ratio with the 15 % given by WA6KBL.
 
-### 9.3 Pattern and efficiency
+### 10.3 Pattern and efficiency
 
 ![Feed pattern with the −10 dB points and the dish rim]({IMG}/s17_sim_pattern.jpg)
 
 The **feed pattern** shows the E and H planes, the **−10 dB points** (diamonds) and the **dish rim** (green dashed line), with "−10 dB: …° (E) / …° (H) · dish: …°" below the title. If the −10 dB angle is close to the opening of the dish, the edge taper is about 10 dB plus the space loss.
 
-If you loaded an openEMS result (§15.5), the box **Use the loaded openEMS full-wave pattern** replaces the fast pattern with the full-wave one in every calculation of the tab.
+If you loaded an openEMS result (§16.5), the box **Use the loaded openEMS full-wave pattern** replaces the fast pattern with the full-wave one in every calculation of the tab.
 
 ![Dish efficiency vs f/D, phase centre, G/T]({IMG}/s18_sim_eff.jpg)
 
@@ -557,29 +673,29 @@ If you loaded an openEMS result (§15.5), the box **Use the loaded openEMS full-
 
 The **G/T (prime focus, W1GHZ 2014 model)** box asks for **Elevation**, **Receiver NF** and **Zenith atmospheric attenuation** and gives sky, antenna and receiver temperature, **Tsys** and **G/T**, with the effect of 1 dB more NF.
 
-### 9.4 Choke, ring and corrugated feeds
+### 10.4 Choke, ring and corrugated feeds
 
-For feeds with coaxial rings or chokes (**VE4MA / Super-VE4MA**, **Chaparral**) and with slots (**Axial Corrugated**) the fast simulation is not available: the tab says so and shows the design-rule data. The Guided-procedure ranking uses the efficiency published by the author. For these feeds **openEMS** (§15) is the reference: the validation page (§22) shows that the fast models tried underestimate them by 13–14 points.
+For feeds with coaxial rings or chokes (**VE4MA / Super-VE4MA**, **Chaparral**) and with slots (**Axial Corrugated**) the fast simulation is not available: the tab says so and shows the design-rule data. The Guided-procedure ranking uses the efficiency published by the author. For these feeds **openEMS** (§16) is the reference: the validation page (§23) shows that the fast models tried underestimate them by 13–14 points.
 
-## 10. 🌐 3D pattern
+## 11. 🌐 3D pattern
 
 ![3D radiation pattern of the feed]({IMG}/s19_lobe3d.jpg)
 
 The normalised **3D radiation pattern** of the feed, coloured in dB. The **Dynamic range (dB)** slider (from −60 to −15, default −35) sets the lowest level shown: with −20 you see the shape of the main lobe, with −50 also the side and back lobes. Axes: x = E plane, y = H plane, z = towards the reflector. You can rotate, zoom and save the image with the mouse (camera icon at the top right of the chart). Open the Simulation & S11 tab first.
 
-## 11. 🧊 3D model
+## 12. 🧊 3D model
 
 ![3D model of the feed with a quarter cut]({IMG}/s20_model3d.jpg)
 
 The **real solid** of the feed, the same as in the STEP and STL: inner and outer profile, circular or square base with holes, threads (at the tap-drill diameter) and counterbores. The colour follows the material. **Quarter cut (see inside)** removes a quarter of the part to show steps, cones and slots. Axis z = 0 at the input flange.
 
-## 12. 🔩 Feed + matching plate assembly
+## 13. 🔩 Feed + matching plate assembly
 
 This tab decides **how the feed and the λ/4 plate are fixed to the external waveguide stub**: the WR-90, WR-75 or WR-42 flange of your relay or LNA, or a round MIL flange from 47 GHz up. The plate and the feed base always have **the same hole pattern as the standard flange**, in the same position.
 
 ![Assembly: scheme, section of the stack and holes]({IMG}/s21_mount.jpg)
 
-### 12.1 Screws and scheme
+### 13.1 Screws and scheme
 
 **Screws**: **Metric (M)** or **Inch (UNC)**. Then choose the **Assembly scheme**:
 
@@ -595,7 +711,7 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths.
 
-### 12.2 Advanced: every detail
+### 13.2 Advanced: every detail
 
 Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. Each scheme keeps its own settings: you can switch between them without losing them.
 
@@ -618,7 +734,7 @@ Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. Each sche
 
 ![Advanced menu: plate screws, size and thickness]({IMG}/s24_mount_adv2.jpg)
 
-### 12.3 Live 3D and warnings
+### 13.3 Live 3D and warnings
 
 ![Plate and feed with the drilled base in 3D]({IMG}/s25_mount_3d.jpg)
 
@@ -628,7 +744,7 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-## 13. 🔲 WR plate
+## 14. 🔲 WR plate
 
 ![λ/4 plate: aperture, thickness and tolerance]({IMG}/s26_plate.jpg)
 
@@ -650,19 +766,19 @@ The **front view** colours the holes by function: **black** = waveguide flange h
 - **📄 Plate PDF drawing**: dimensioned workshop drawing with outer size and half size, hole positions, aperture, radii, hole callouts grouped by function (**WAVEGUIDE FLANGE**, **PLATE FIXING**, **ALIGNMENT PINS**) and a hole table with coordinates and tolerances.
 - **🧊 Plate STEP**: the solid for CAD/CAM.
 
-## 14. 📄 Drawing & STEP
+## 15. 📄 Drawing & STEP
 
 ![Drawing & STEP: dimensioned PDF, STEP, STL]({IMG}/s28_drawing.jpg)
 
-### 14.1 Drawing and models
+### 15.1 Drawing and models
 
 | Field / button | Meaning |
 |---|---|
 | **Material** | written in the title block (proposed: chosen material + "inside polished Ra ≤ …") |
 | **Title** | short title of the drawing (e.g. "Dual-Flare, IZ0JNY 24 GHz") |
-| **General machining tolerance ±** | default: the recommended value for the band (§21.2); written in the feed and plate PDFs together with the hole tolerances |
+| **General machining tolerance ±** | default: the recommended value for the band (§22.2); written in the feed and plate PDFs together with the hole tolerances |
 | **File name** | name of the downloaded files, editable |
-| **📄 Create PDF** | A4 drawing: dimensioned section, table of dimensions (mm and λ), title block; **sheet 2** = drilled flange; table of critical tolerances if you added it from the Laboratory (§8.6). A preview appears below the buttons |
+| **📄 Create PDF** | A4 drawing: dimensioned section, table of dimensions (mm and λ), title block; **sheet 2** = drilled flange; table of critical tolerances if you added it from the Laboratory (§9.6). A preview appears below the buttons |
 | **🧊 Create STEP** | solid for CAD/CAM (threads at the tap-drill Ø) |
 | **🖨️ Create STL** | for 3D printing |
 | **🧾 JSON parameters** | every dimension and setting of the feed |
@@ -671,7 +787,7 @@ A green line confirms the active **base drilling** ("Base drilling active for th
 
 **Hole tolerances in the drawings:** ISO 6H threads · H7 dowel holes (m6 pins) · clearance holes +0.1/0 · counterbores +0.2/0.
 
-### 14.2 Scripts for full-wave simulators (openEMS, CST)
+### 15.2 Scripts for full-wave simulators (openEMS, CST)
 
 ![openEMS script and CST macro]({IMG}/s29_scripts.jpg)
 
@@ -680,7 +796,7 @@ For those who have openEMS or CST Studio Suite on another PC: the designed feed,
 | Field | Meaning |
 |---|---|
 | **Band ± %** | 2–25 %, default 10 % |
-| **Cells per λ** | mesh density in the feed; preset per band (§15.3) |
+| **Cells per λ** | mesh density in the feed; preset per band (§16.3) |
 | **Pattern frequencies** | 1, 3, 5 or 7 |
 | **openEMS estimate** | millions of cells, RAM and run time on a typical desktop PC |
 | **⬇️ openEMS script (.zip)** | stand-alone Python script (FeedLab not needed): `python -u sim_<feed>.py`, then load `results.json` in the 🖥️ Full-wave openEMS tab → ④ Results |
@@ -688,13 +804,13 @@ For those who have openEMS or CST Studio Suite on another PC: the designed feed,
 
 The scripts cover rotationally symmetric feeds (not the rectangular and diagonal horns).
 
-## 15. 🖥️ Full-wave openEMS (optional)
+## 16. 🖥️ Full-wave openEMS (optional)
 
 FeedLab also works without openEMS: the other tabs use the fast simulator (seconds). **openEMS** (FDTD, free) is for a reference analysis: a simulation takes from a few minutes to hours, so you start it yourself, when needed, and it runs in the background even if you close FeedLab.
 
 ![Full-wave openEMS: installation]({IMG}/s30_openems.jpg)
 
-### 15.1 The five sub-tabs
+### 16.1 The five sub-tabs
 
 | Sub-tab | What it does |
 |---|---|
@@ -704,7 +820,7 @@ FeedLab also works without openEMS: the other tabs use the fast simulator (secon
 | **④ Results** | analysis and comparison of the results |
 | **⑤ Space mapping** | openEMS corrects the fast model |
 
-### 15.2 ① openEMS installation
+### 16.2 ① openEMS installation
 
 - **Status**: "openEMS found in …" with version and origin, and "Working Python bindings: openEMS …, CSXCAD … · Python …". If the bindings do not import, **Install the Python bindings into FeedLab** installs the wheels shipped with openEMS.
 - **Python version check (0.4.33).** openEMS Python wheels exist only for certain 64-bit Python versions. FeedLab compares its own Python with the wheels shipped and says plainly what to do: Python too old or too new, 32-bit, a version without wheels, or everything fine; it also lists the suitable Python installations already on the PC. No more useless installations.
@@ -712,7 +828,7 @@ FeedLab also works without openEMS: the other tabs use the fast simulator (secon
 - On **Linux/macOS** install openEMS from the package manager or build it, then point to the folder.
 - **New versions**: once a day FeedLab checks whether a newer openEMS has been released and shows the download link. If the installed version is **too old** (the circular-waveguide port `AddCircWaveGuidePort` is missing) start and preview are blocked and **⬆️ Update openEMS to the latest version** updates it with the guided procedure.
 
-### 15.3 ② New analysis
+### 16.3 ② New analysis
 
 ![New analysis: type, band, mesh and estimate]({IMG}/s31_openems_new.jpg)
 
@@ -738,11 +854,11 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 
 The **table** below shows for every simulation the **cells (M)**, **RAM** and **estimated time**, and is updated at every change. The time estimate is **calibrated** on the simulations already completed on that PC. Grid lines always sit on every edge of the feed: radii and lengths are exact; with few cells per λ the shape of slots and sloping walls is lost. The **geometry preview** shows the model openEMS will see (and, if something is wrong, the error and the full log). Then start the simulation, or download the **script** to run it on another PC.
 
-### 15.4 ③ Simulations
+### 16.4 ③ Simulations
 
 List of the simulations with their status (queued, running, completed, error, stopped, interrupted), progress and last lines of the log. For each one: **⏹️ Stop**, **📂 Open folder**, **🗑️ Delete**, **📊 View results**. **🔄 Refresh status** reads everything again; a simulation is called "interrupted" only if its log has not moved for at least 3 minutes.
 
-### 15.5 ④ Results
+### 16.5 ④ Results
 
 - **Dish and receiver for the analysis**: type, D, f/D, elevation, LNA NF, zenith attenuation, surface RMS, line loss (the feed's ohmic losses are added by themselves).
 - **…or upload a results.json** produced on another PC or by the exported script.
@@ -752,7 +868,7 @@ List of the simulations with their status (queued, running, completed, error, st
 - **Convergence**: table with cells/λ, millions of cells and minutes; "Mesh converged" when between the two finest meshes D changes by less than 0.1 dB, η by less than 0.5 % and S11 by less than 2 dB.
 - **Sweep**: the value with the **best G/T**.
 
-### 15.6 ⑤ Space mapping
+### 16.6 ⑤ Space mapping
 
 ![Space mapping]({IMG}/s33_spacemap.jpg)
 
@@ -770,11 +886,11 @@ The **fast model** explores, **openEMS** checks a few candidates and the differe
 
 Available for open waveguide, W2IMU, Skobelev, Pickett-Potter and conical horn. Each study has its own box with status, iterations and result.
 
-## 16. 📦 Project outputs
+## 17. 📦 Project outputs
 
 ![Project outputs: documents to generate]({IMG}/s34_output.jpg)
 
-### 16.1 The documents
+### 17.1 The documents
 
 Choose which documents to generate, press **⚙️ Generate** and download the files one by one or all together with **⬇️ Download all (ZIP)**. Every document shows feed, band, dish and material at the top, and the FeedLab version and UTC date at the bottom.
 
@@ -790,31 +906,35 @@ Choose which documents to generate, press **⚙️ Generate** and download the f
 | **🖥️ openEMS simulations (PDF)** | for every completed simulation of this feed and band: gain, G/T, efficiency, phase centre, beam, S11 and full-wave pattern |
 | **💾 Project file (.json)** | the whole project: data entered and results computed |
 | **🧊 3D models of the feed (STEP + STL)** | as in Drawing & STEP |
-| **🧪 Simulator scripts: openEMS + CST macro** | as in Drawing & STEP (§14.2) |
+| **🧪 Simulator scripts: openEMS + CST macro** | as in Drawing & STEP (§15.2) |
 
 The use case of the simulations (elevation, NF, losses, surface, attenuation) is the one of the **Laboratory**; if you have not opened it, its default values apply.
 
-### 16.2 The project file
+### 17.2 The project file
 
-The `.feedlab.json` file contains band, dish, feed, edited dimensions, material, illumination, thicknesses, waveguide, assembly, plate, Laboratory use case and **measurements** (§17), plus the computed results. Share it with other amateurs, attach it to a bug report and reopen it in FeedLab.
+The `.feedlab.json` file contains band, dish, feed, edited dimensions, material, illumination, thicknesses, waveguide, assembly, plate, Laboratory use case and **measurements** (§18), plus the computed results. Share it with other amateurs, attach it to a bug report and reopen it in FeedLab.
 
-### 16.3 Open a project file
+### 17.3 Open a project file
 
 ![Open a project, public projects]({IMG}/s35_output2.jpg)
 
 **📂 Open a project file**: upload a `.feedlab.json` in **FeedLab project file (.json)** and press **📂 Open project**: everything comes back as you saved it.
 
-### 16.4 Projects from the public repository
+### 17.4 Projects from the public repository
 
 **🌐 Load existing projects from the public repository** lists the ready-made projects in the `projects/` folder on GitHub (network needed). Choose a name and press **📂 Open in FeedLab**, or open the **PDF drawing** and the **🧊 STEP model**. Newly published projects appear there without updating FeedLab. Without network a message and the link to the folder appear.
 
-### 16.5 📊 Compare projects (0.4.33)
+### 17.5 📊 Compare projects (0.4.33)
+
+![📊 Compare projects: the open project and two f/D 0.4 projects at 24 GHz from the repository, best in green and worst in red]({IMG}/s41_compare.jpg)
+
+![Below the table: overlaid E/H patterns, efficiency factors and S11 in band]({IMG}/s42_compare2.jpg)
 
 At the bottom of the tab, the **📊 Compare projects** section puts two or more projects side by side:
 
 - **Project files to compare**: upload one or more `.json` files at once;
 - **Include the open project** (ticked by default);
-- from the public-repository projects (§16.4): **📊 Add to the comparison**, and **🗑️ Remove from the comparison** to take them out.
+- from the public-repository projects (§17.4): **📊 Add to the comparison**, and **🗑️ Remove from the comparison** to take them out.
 
 At least two projects are needed. FeedLab shows:
 
@@ -825,13 +945,13 @@ At least two projects are needed. FeedLab shows:
 
 The comparison **recomputes nothing**: it uses the results saved in the files, so you can also compare projects made with other versions, other f/D or other dishes. For the f/D 0.4 projects of the repository the results are the openEMS ones saved in the file. It is the quickest way to choose between two feeds for the same dish, or to see what an optimisation gained.
 
-## 17. 🧪 Measurements vs simulation
+## 18. 🧪 Measurements vs simulation
 
 Load the measurements made on the feed and on the station, or a pattern computed with another simulator: FeedLab overlays them on the simulation of the same project (mode matching, or openEMS if you loaded a full-wave result) and gives a verdict of **good, fair or poor agreement**, with the **likely causes**. Each sub-tab has its own guide **📘 How to make the measurement**. The measurements are **saved in the project file** and restored when you reopen it.
 
 ![Measurements vs simulation: S11 / VSWR]({IMG}/s36_measure.jpg)
 
-### 17.1 ① S11 / VSWR
+### 18.1 ① S11 / VSWR
 
 | Field | Meaning |
 |---|---|
@@ -840,13 +960,13 @@ Load the measurements made on the feed and on the station, or a pattern computed
 
 Result: the measurement overlaid on the mode matching and on the loaded openEMS S11, with **RMS and mean deviation**, **S11 at f0**, **resonance shift** (if the minima fall within the band) and **band below −15 dB**.
 
-### 17.2 ② Radiation pattern
+### 18.2 ② Radiation pattern
 
 ![Measured radiation pattern]({IMG}/s37_measure_pattern.jpg)
 
 Paste or upload the **angle; E; H** table (in dB or in linear power; the H column is optional). FeedLab corrects the rotator zero, then compares the **−10 dB width**, the **asymmetry**, the **feed level at the dish rim** and the **RMS deviation** within the rim. With both planes it computes **spillover × illumination** from the measured patterns. It also shows the **minimum source-to-feed distance** for the far field (2D²/λ with the feed aperture).
 
-### 17.3 ③ Sun and cold sky
+### 18.3 ③ Sun and cold sky
 
 ![Sun noise and cold sky]({IMG}/s38_measure_sun.jpg)
 
@@ -859,11 +979,15 @@ Results:
 - from the cold-sky Y: the **measured antenna temperature** compared with the simulated one, with the sensitivity to the NF ("with NF ± 0.2 dB the antenna temperature goes from … to … K": the real NF matters most);
 - from the Sun noise: the **measured efficiency** compared with the expected one (feed at the phase centre, Ruze included), with the expected HPBW and temperatures.
 
-### 17.4 How to read the verdict
+### 18.4 How to read the verdict
 
 Each sub-tab ends with "**…: good / fair / poor agreement**" and a list of likely causes: for example a shifted resonance usually points to a diameter out of tolerance, an asymmetric pattern to an off-centre feed or a misaligned rotator, a too-high antenna temperature to a preamplifier NF worse than the one entered.
 
-### 17.5 ④ Pattern from CST / HFSS / GRASP (0.4.33)
+### 18.5 ④ Pattern from CST / HFSS / GRASP (0.4.33)
+
+![④ Pattern from CST / HFSS / GRASP with a GRASP .cut file: imported pattern (solid) against FeedLab (dashed)]({IMG}/s43_measure_cst.jpg)
+
+![The «Imported file / FeedLab / Difference» table]({IMG}/s44_measure_cst2.jpg)
 
 This sub-tab imports a **pattern simulated with another program** and compares it with FeedLab's on your dish.
 
@@ -882,7 +1006,7 @@ FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the cha
 
 **Limits.** The feed is assumed polarised along x (E plane = φ 0°, H plane = φ 90°). Without the phase in the file the phase efficiency is 100 % and the phase centre is not computed. Beyond the largest exported angle the pattern is taken as −60 dB.
 
-## 18. ℹ️ Credits
+## 19. ℹ️ Credits
 
 ![Credits]({IMG}/s39_credits.jpg)
 
@@ -890,7 +1014,7 @@ The tab shows author and version, the **licence** (GNU GPL v3 or later: you may 
 
 Whoever tests FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository.
 
-## 19. Complete example: 24 GHz EME feed for a 2.4 m offset dish
+## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 
 1. **Sidebar:** Band **24.048 GHz**, material **Brass silver-plated** (or Brass CuZn39Pb3), waveguide **WR-42**, base **Square** or **Circular**.
 2. **Guided procedure:** catalogue → **Channel Master** → **Type 243 2.4 m**; goal **Maximum G/T**; illumination **Automatic** or for example 12 dB; **🔎 Find the best feed** → **Dual-Flare, IZ0JNY** → **➡️ Use this feed**.
@@ -904,7 +1028,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 10. **Project outputs:** **📄 Complete project report** + **💾 Project file** → **⬇️ Download all (ZIP)**.
 11. **Once the part is built:** in **🧪 Measurements vs simulation** load the measured S11 and the Sun noise.
 
-## 20. Practical tips
+## 21. Practical tips
 
 - **The phase centre goes at the focus.** FeedLab gives it relative to the aperture: measure the feed position from there, not from the flange.
 - **Offset dishes** behave like a prime-focus dish with a larger equivalent f/D: that is what FeedLab uses throughout.
@@ -913,9 +1037,9 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 - **Tolerances**: before ordering the part, run the tolerance analysis and put in the drawing only the tight tolerances that are really needed.
 - **openEMS**: start with the half model and the preset cells; use mesh convergence when the result has to be "the reference".
 
-## 21. Reference tables
+## 22. Reference tables
 
-### 21.1 Materials
+### 22.1 Materials
 
 | Material | σ (10⁷ S/m) | δ (µm) at 10 / 24 / 47 / 76 GHz | Rq (µm) | Losses × copper | Practical note |
 |---|---|---|---|---|---|
@@ -949,7 +1073,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 Materials carrying the name of a service (JLCCNC, PCBWay, Weerg) are those machined by these online CNC services; the roughness given (Rq ≈ 2 µm) is their standard finish (Ra 1.6–3.2 µm): asking for a polished inside (Ra ≤ 0.8 µm) lowers the losses. RF current flows in a layer a few δ thick: platings must be ≥ 3–5 δ, and a roughness comparable with δ increases the losses. FeedLab turns the ohmic loss into added noise temperature (Laboratory).
 
-### 21.2 General machining tolerance
+### 22.2 General machining tolerance
 
 | Band | Recommended | Notes |
 |---|---|---|
@@ -958,9 +1082,9 @@ Materials carrying the name of a service (JLCCNC, PCBWay, Weerg) are those machi
 | 76 GHz | ±0.02 mm | |
 | 122 / 134 GHz | ±0.01 mm | |
 
-The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm). The tolerance analysis (§8.6) tells which dimensions need more accuracy.
+The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm). The tolerance analysis (§9.6) tells which dimensions need more accuracy.
 
-### 21.3 Standard flanges (Flann; MIL-DTL-3922/67C)
+### 22.3 Standard flanges (Flann; MIL-DTL-3922/67C)
 
 | WR | Flange | Shape | Size (mm) | Hole positions (mm) | Hole Ø (published → FeedLab) | Screw |
 |---|---|---|---|---|---|---|
@@ -970,7 +1094,7 @@ The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm
 | WR-22, WR-19 | UG-383/U | round | Ø28.55 | PCD 23.81 (4 holes + 4 pins) | 3.05 → 3.1 | 4-40 UNC |
 | WR-15 … WR-5 | UG-385/387/U | round | Ø19.05 | PCD 14.29 (4 holes + 4 pins) | 3.05 → 3.1 | 4-40 UNC |
 
-### 21.4 Screws, holes and heads
+### 22.4 Screws, holes and heads
 
 | Screw | Tap drill | Clearance (normal / medium) | Socket-head counterbore Ø × depth | Flat-head countersink Ø |
 |---|---|---|---|---|
@@ -985,7 +1109,7 @@ The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm
 
 Socket heads ISO 4762 / ASME B18.3; flat heads ISO 7046 (90°) / UNC 82°. Blind threaded holes are drilled to an even number of millimetres; the thread reaches the end of the screw and stops 3 pitches (≥ 1 mm) before the bottom.
 
-## 22. How far can you trust it: validation
+## 23. How far can you trust it: validation
 
 A design program is only as good as its verification. From 0.4.33 the repository contains a **validation page**, `docs/VALIDATION.md` (linked from the README, Documentation section; it is not a tab of the app), that compares the **fast simulator** with **openEMS** using the same definition of efficiency:
 
@@ -1003,33 +1127,33 @@ In short:
 
 The page also has a **Measurements** table to be filled with the results of amateurs (measured S11, −10 dB E/H width, η from Sun noise, who and when), from the file `docs/VALIDATION_MISURE.json`; it is rebuilt with `python tools/build_validation.py`. If you have measured a feed built with FeedLab, send us the data with **🐞 Report a problem**: it will go into the table and the Credits.
 
-## 23. Troubleshooting
+## 24. Troubleshooting
 
-### 23.1 Common problems
+### 24.1 Common problems
 
 | Problem | What to do |
 |---|---|
-| "Windows protected your PC" | More info → Run anyway (§3.1) |
+| "Windows protected your PC" | More info → Run anyway (§4.1) |
 | The update window does not appear | press **🔄 Check for updates**: it shows the exact error. 0.4.17/0.4.18: install the current version by hand once |
 | A tab only shows "To start, select…" | choose band and material (sidebar), dish (Guided procedure), feed type (Feed design) |
 | I changed a dimension but nothing happens | press **Apply changes** (Feed design) |
 | The base is thicker than expected | the blind holes of the plate screws need depth: set the base thickness yourself, or use smaller screws or another scheme |
 | The plate is larger than the flange | the plate screws need room (1 mm outside the counterbore): M2, flat heads, or set the size in Assembly → Advanced |
 | "the screw heads touch the feed body" | lengthen the input waveguide or use the "screws from the waveguide side" scheme |
-| VE4MA, Chaparral or Axial Corrugated show no S11 | the fast simulation is not available for these feeds: use openEMS (§9.4) |
+| VE4MA, Chaparral or Axial Corrugated show no S11 | the fast simulation is not available for these feeds: use openEMS (§10.4) |
 | The project comparison does not appear | at least two projects are needed (the open project counts if its box is ticked) |
-| The CST/HFSS/GRASP pattern cannot be read | check the export format (§17.5); GRASP needs polar cuts at φ = 0° and 90° |
+| The CST/HFSS/GRASP pattern cannot be read | check the export format (§18.5); GRASP needs polar cuts at φ = 0° and 90° |
 | openEMS does not install or the bindings do not import | read the **Python version check** box in ① Installation: it says which Python is needed |
 | An openEMS simulation shows "interrupted" | press **🔄 Refresh status**; if the log has really stopped, look at the log in ③ Simulations or at **🩺 Diagnostic info** |
 | The results differ from my measurement | real dishes are 12–15 points lower; check focal length and feed position (phase centre at the focus); use **🧪 Measurements vs simulation** |
 
-### 23.2 Reporting a problem
+### 24.2 Reporting a problem
 
 1. Press **🩺 Diagnostic info** and copy the text (or save it as `.txt`).
 2. Press **🐞 Report a problem**: a GitHub issue opens with version, feed and band already filled in.
 3. Paste the diagnostic text, describe what you did and, if you can, attach the project file (**📦 Project outputs → 💾 Project file**).
 
-## 24. Glossary
+## 25. Glossary
 
 | Term | Meaning |
 |---|---|

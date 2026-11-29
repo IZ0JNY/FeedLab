@@ -45,6 +45,7 @@ const rx = (s) => new RegExp(esc(s));
   await pick(L.pick, /Dual-Flare/, 'Dual-Flare');
   await click(L.use); await idle(2000);
   await scrollTo(0); await shot('s02_sidebar');
+  await safe('diag', async () => { await click(L.diag); await p.getByRole('dialog').first().waitFor(); await idle(2000); await shot('s40_diagnostics'); await p.keyboard.press('Escape'); await idle(); });
 
   await tab(1); await shot('s07_design');
   await safe('cnc', async () => { const e = p.locator('summary', { hasText: L.cnc.slice(0, 20) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s08_cnc'); });
@@ -78,10 +79,16 @@ const rx = (s) => new RegExp(esc(s));
 
   await tab(10); await safe('gen', async () => { await click(L.gen); await p.waitForSelector(`text=${L.dlall.replace('⬇️ ', '')}`, { timeout: 300000 }); await idle(2000); }); await scrollTo(0); await shot('s34_output');
   await scrollBy(820); await shot('s35_output2');
+  await safe('cmp', async () => {
+    await p.locator('[data-testid="stFileUploader"]', { hasText: L.cmp_up }).first().locator('input[type=file]').setInputFiles(L.cmp_files);
+    await idle(3000); await into(L.cmp); await scrollBy(660); await shot('s41_compare'); await scrollBy(1050); await shot('s42_compare2'); });
 
   await tab(11); await idle(2000); await shot('s36_measure');
   await safe('m2', async () => { await sub(L.m2); await shot('s37_measure_pattern'); });
   await safe('m3', async () => { await sub(L.m3); await shot('s38_measure_sun'); });
+  await safe('m4', async () => { await scrollTo(0); await sub(L.m4);
+    await p.locator('[data-testid="stFileUploader"]', { hasText: L.cut_up.slice(0, 14) }).first().locator('input[type=file]').setInputFiles(L.cut_file);
+    await idle(3000); await shot('s43_measure_cst'); await scrollBy(600); await shot('s44_measure_cst2'); });
 
   await tab(12); await idle(2000); await shot('s39_credits');
   await b.close();

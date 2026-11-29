@@ -31,7 +31,9 @@ IT = {
     "scripts": "🧪 Script per simulatori full-wave (openEMS, CST)", "illum": "☀️ Illuminazione della parabola",
     "opt": "🤖 Ottimizzazione automatica", "advice": "💡 Consigli", "gt": "G/T (prime focus, modello W1GHZ 2014)",
     "new": "② Nuova analisi", "res": "④ Risultati", "sm": "⑤ Space mapping", "m2": "② Diagramma di radiazione",
-    "m3": "③ Sole e cielo freddo", "credits_btn": "ℹ️ Credits", "dlall": "⬇️ Scarica tutto (ZIP)",
+    "m3": "③ Sole e cielo freddo", "m4": "④ Lobo da CST / HFSS / GRASP", "diag": "🩺 Info diagnostica",
+    "cmp": "📊 Confronta progetti", "cmp_up": "File di progetto da confrontare",
+    "cut_up": "File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", "credits_btn": "ℹ️ Credits", "dlall": "⬇️ Scarica tutto (ZIP)",
     "tabs": ["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
              "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
              "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"],
@@ -41,6 +43,22 @@ IT = {
 def labels(lang):
     t = lambda s: i18n.tr(s, lang)  # noqa: E731
     return {k: ([t(x) for x in v] if isinstance(v, list) else t(v)) for k, v in IT.items()}
+
+
+def sample_grasp(path: Path):
+    """A TICRA GRASP .cut (polar cuts φ = 0°, 90°, Ludwig-3 co/cross) of a smooth-wall horn at 24 GHz, as an
+    example of «④ Lobo da CST / HFSS / GRASP»: a little narrower than the screenshot's Dual-Flare."""
+    import numpy as np
+    from feedlab import patterns
+    ref = patterns.circular_aperture_pattern(1.9, {"TE11": 1.0, "TM11": 0.5}, slant_radius_lambda=5.0, n_theta=181)
+    t = np.arange(-180, 181, 1.0)
+    out = []
+    for phi, f in ((0.0, ref.E), (90.0, ref.H)):
+        v = np.interp(np.abs(t), ref.theta_deg, np.abs(f)) * np.exp(1j * np.interp(np.abs(t), ref.theta_deg,
+                                                                                    np.unwrap(np.angle(f))))
+        out += [f"Field data in cuts, phi = {phi}", f"-180.0 1.0 {t.size} {phi} 3 1 2"]
+        out += [f" {c.real: .8E} {c.imag: .8E} {1e-4 * c.real: .8E} {0: .8E}" for c in v]
+    path.write_text("\n".join(out) + "\n")
 
 
 def run(lang, port=8700):
@@ -60,7 +78,12 @@ def run(lang, port=8700):
             except Exception:
                 time.sleep(1)
         lf = Path(cfg) / "labels.json"
-        lf.write_text(json.dumps(labels(lang), ensure_ascii=False), encoding="utf-8")
+        L = labels(lang)
+        sample_grasp(Path(cfg) / "horn_24GHz.cut")
+        L["cut_file"] = str(Path(cfg) / "horn_24GHz.cut")
+        L["cmp_files"] = [str(ROOT / "projects" / "fD0.40" / n) for n in
+                          ("large_w2imu_30_fD0.40_24.048GHz_3m.feedlab.json", "feed04_corrugated_fD0.40_24.048GHz_3m.feedlab.json")]
+        lf.write_text(json.dumps(L, ensure_ascii=False), encoding="utf-8")
         npm_root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
         subprocess.run(["node", str(HERE / "screens.js"), f"http://localhost:{port}", str(tmp), str(lf)], check=True,
                        env={**os.environ, "NODE_PATH": npm_root})
