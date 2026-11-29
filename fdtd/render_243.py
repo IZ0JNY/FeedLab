@@ -15,7 +15,7 @@ import pyvista as pv
 from feedlab import cad, geometry, plate, project
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "feeds" / "axial_corrugated_andrew243_fD0.75"
+SRCS = [ROOT / "feeds" / "axial_corrugated_andrew243_fD0.75", ROOT / "feeds" / "axial_corrugated_passo4_andrew243_fD0.78"]
 OUT = Path(__file__).resolve().parent / "results" / "preview_andrew243"
 ALU, PLATE = "#b9bec4", "#d9a441"
 
@@ -44,9 +44,9 @@ def render(path: Path) -> Path:
     pvv, pvf = plate.mesh(pl)
     pvv = np.asarray(pvv, float) - [0, 0, pl.body_t]            # plate under the feed input (feed z = 0)
     r = d["results"]
-    title = (f"Axial Corrugated per Andrew 243, {f:g} GHz (f/D eq. 0.75, openEMS λ/80)\n"
+    title = (f"Axial Corrugated per Andrew 243, {f:g} GHz (f/D eq. {i['fd_design']:g}, passo {geo.params['pitch']:.2f} mm)\n"
              f"Ø {2 * geo.outer_radius:.1f} mm, L {geo.length:.1f} mm, piastrina {pl.wg} {pl.thickness:.2f} mm\n"
-             f"η {r['eta'] * 100:.1f} %, T ant {r['t_ant_K']:.1f} K, S11 {r['s11_db']:.1f} dB")
+             f"openEMS λ/80: η {r['eta'] * 100:.1f} %, T ant {r['t_ant_K']:.1f} K, S11 {r['s11_db']:.1f} dB")
     feed = poly(*cad.mesh(geo)).clean().triangulate()
     pla = poly(pvv, pvf).clean().triangulate()
     p = pv.Plotter(off_screen=True, shape=(1, 3), window_size=(3000, 1150), border=False)
@@ -66,15 +66,16 @@ def render(path: Path) -> Path:
     p.subplot(0, 0)
     p.add_text(title.replace("λ", "lambda").replace("η", "eta"), position="lower_left", font_size=17, color="black")
     OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / f"axial_corrugated_andrew243_{f:g}GHz_3d_piastrina.png"
+    out = OUT / path.name.replace("_2.4m.feedlab.json", "_3d_piastrina.png")
     p.screenshot(str(out))
     p.close()
     return out
 
 
 def main():
-    for path in sorted(SRC.glob("*.feedlab.json")):
-        print(render(path))
+    for src in SRCS:
+        for path in sorted(src.glob("*.feedlab.json")):
+            print(render(path))
 
 
 if __name__ == "__main__":

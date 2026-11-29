@@ -8,6 +8,7 @@ simulated scaled to 10.368 GHz):
     python fdtd/optimize.py --family axial_corrugated --fD 0.75 --f0 24.048 --cyl --cpl 24 --budget 130 --tag 243cyl \\
         --x0 "<axial_corrugated_fD0.60 best>"
     python fdtd/corrugated_243.py                       # λ/80 at 24.048 and 47.088 GHz
+    python fdtd/corrugated_243.py p4                    # variant with pitch λ/4, offset f/D 0.7 (equivalent 0.78)
 
 Writes fdtd/results/axial_corrugated_fD0.75_243cyl_fine.json (η at the design f/D 0.75 and on the 243, f/D 0.69)
 and copies the far fields to fdtd/results/openems_fD0.75/axial_corrugated_<band>GHz_80cpl/ (export_feedlab.py --sub).
@@ -31,9 +32,17 @@ KEYS = ("eta_mean", "eta_f0", "s11_max_db", "pc_lambda", "pc_mm", "cells", "fdtd
         "per_freq", "run", "params_mm")
 
 
-def main(argv=None):
+# variants: name -> (family, design equivalent f/D, result tag, far-field folder prefix)
+VARIANTS = {"p032": ("axial_corrugated", 0.75, TAG, "axial_corrugated"),
+            # pitch fixed λ/4, offset f/D 0.7 (= equivalent 0.78), Ivan 2026-11-29
+            "p4": ("axial_corrugated_p4", 0.78, "axial_corrugated_p4_fD0.78_243p4", "axial_corrugated_p4")}
+
+
+def main(argv=None, variant="p032"):
+    global FD_DESIGN, TAG
+    family, FD_DESIGN, TAG, prefix = VARIANTS[variant]
     cases = CASES if not argv else [tuple(map(float, c.split(":"))) for c in argv]
-    fam = op.FAMILIES["axial_corrugated"]
+    fam = op.FAMILIES[family]
     best = json.loads((op.RESULTS / f"{TAG}_best.json").read_text())
     x = [best["x"][k] for k in fam.keys]
     outf = op.RESULTS / f"{TAG}_fine.json"
@@ -51,7 +60,7 @@ def main(argv=None):
             res[name] = {k: r[k] for k in KEYS if k in r}
         key = f"{f:g}GHz_{cpl}cpl"
         out[key] = res
-        dst = op.RESULTS / f"openems_fD{FD_DESIGN:.2f}" / f"axial_corrugated_{f:g}GHz_{cpl}cpl"
+        dst = op.RESULTS / f"openems_fD{FD_DESIGN:.2f}" / f"{prefix}_{f:g}GHz_{cpl}cpl"
         dst.mkdir(parents=True, exist_ok=True)
         for fn in ("feed.json", "results.json", "sim.log"):
             shutil.copy(fe.RUNS / res["design"]["run"] / fn, dst / fn)
@@ -79,4 +88,10 @@ def reference(f=24.048, cpl=80):
 
 
 if __name__ == "__main__":
-    reference() if sys.argv[1:] == ["ref"] else main(sys.argv[1:])
+    args = sys.argv[1:]
+    if args == ["ref"]:
+        reference()
+    elif args[:1] == ["p4"]:
+        main(args[1:], "p4")
+    else:
+        main(args)

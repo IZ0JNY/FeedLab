@@ -33,7 +33,9 @@ def overrides(fam, x: list[float], f_ghz: float) -> tuple[str, dict]:
         kw = {k: v * lam for k, v in zip(fam.keys, x)}
         kw["ring_wall"] = geometry.wall_default(f_ghz)
         return fam.kind, kw
-    if fam.name == "axial_corrugated":
+    if fam.name.startswith("axial_corrugated"):
+        if hasattr(fam, "full"):
+            x = fam.full(x)
         pitch, wf, axi, delta, Di, Ds, d1, dk = x
         return "axial_corrugated", {"pitch": pitch * lam, "w": wf * pitch * lam, "axi": axi * lam,
                                     "delta": delta * lam, "Di": Di * lam, "Ds": Ds * lam, "d1": d1 * lam,

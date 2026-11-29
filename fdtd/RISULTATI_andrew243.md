@@ -63,6 +63,46 @@ In λ: passo 0.3240, w 0.6792 × passo, axi 0.2631, delta 0.0777, Di 0.7704, Ds 
 - A 47 GHz le pareti tra gli slot sono 0.66 mm, slot 1.40 mm profondi 1.58 mm: si fa al tornio, ma con utensile
   stretto e passate leggere.
 
+## Variante con passo λ/4 (f/D offset 0.7 = equivalente 0.78), 29 novembre pomeriggio
+
+Richiesta di Ivan: passo delle scanalature fisso a λ/4, sempre 243 silenziosa, "f/D 0.7" inteso come f/D **offset**
+(focale / apertura proiettata, come lo 0.6 del costruttore): dal fuoco ±35.5°, **f/D equivalente 0.78**.
+Famiglia `axial_corrugated_p4` (7 quote libere, passo 0.25 λ), Nelder-Mead 120 run, mesh cilindrica λ/24 simulata
+scalata a 10.368 GHz, partenza dall'ottimo precedente: 77.5 % → **80.1 %** a f/D 0.78. Conferma λ/80.
+
+| Sulla 243 (λ/80) | Passo λ/4, 24 GHz | Passo λ/4, 47 GHz | Passo 0.32 λ, 24 GHz | Passo 0.32 λ, 47 GHz |
+|---|---|---|---|---|
+| η feed sulla 243 (±2 %) | 80.2 % | 80.3 % | 81.6 % | 81.5 % |
+| η totale FeedLab | 77.6 % | 75.3 % | 79.1 % | 76.7 % |
+| Spillover | 92.6 % | 92.6 % | 92.3 % | 92.4 % |
+| Taper al bordo | 10.4 dB | 10.3 dB | 10.6 dB | 10.7 dB |
+| S11 max ±2 % | **−23.4 dB** | **−24.2 dB** | −21.9 dB | −20.8 dB |
+| Guadagno | 54.5 dBi | 60.2 dBi | 54.6 dBi | 60.3 dBi |
+| T antenna (30°) | 41.5 K | 41.2 K | 41.7 K | 41.3 K |
+| G/T | 33.6 dB/K | 35.0 dB/K | 33.7 dB/K | 35.0 dB/K |
+
+| mm | passo | slot w | dente | axi | delta | Di | Ds | d1 | d2…d8 | Ø esterno | lunghezza |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| λ/4, 24.048 GHz | 3.12 | 2.16 | **0.95** | 2.79 | 1.00 | 10.00 | 13.45 | 2.48 | 3.05 | 66.5 | 38.2 |
+| λ/4, 47.088 GHz | 1.59 | 1.10 | **0.49** | 1.42 | 0.51 | 5.11 | 6.87 | 1.26 | 1.56 | 34.4 | 20.7 |
+| 0.32 λ, 24.048 GHz | 4.04 | 2.74 | 1.30 | 3.28 | 0.97 | 9.60 | 12.33 | 2.86 | 3.09 | 80.3 | 42.6 |
+| 0.32 λ, 47.088 GHz | 2.06 | 1.40 | 0.66 | 1.68 | 0.49 | 4.90 | 6.30 | 1.46 | 1.56 | 41.0 | 22.8 |
+
+In λ: w 0.6938 × passo, axi 0.2234, delta 0.0802, Di 0.8018, Ds 1.0786, d1 0.1987, d2…d8 0.2449.
+Centro di fase 28.4 mm (24 GHz) / 14.6 mm (47 GHz) dietro il bordo anteriore. Piastrine WR-42 3.47 mm, WR-22 1.75 mm.
+
+**Conclusioni.** Con passo λ/4 il feed è più piccolo (Ø 66 / 34 mm) e adatta meglio (S11 −23/−24 dB), ma perde 1.5
+punti di efficienza e i denti diventano più sottili (0.49 mm a 47 GHz): l'ottimizzatore tiene lo slot al 69 % del
+passo. Rumore praticamente uguale (T antenna −0.2 K, spillover +0.3 punti): a parità di parabola il taper è
+deciso più dall'ottimo che dal passo. Se servono denti più robusti va imposto un limite su w (es. dente ≥ 0.8 mm).
+Di = 0.80 λ è sopra il taglio del TM01 (0.765 λ): con simmetria perfetta non si eccita, ma la guida d'ingresso va
+tornita ben centrata.
+
+Rifare: `python fdtd/optimize.py --family axial_corrugated_p4 --fD 0.78 --f0 24.048 --cyl --cyl-sim 10.368 --cpl 24
+--budget 120 --tag 243p4 --x0 "[0.6792, 0.2631, 0.0777, 0.7704, 0.9892, 0.2297, 0.2475]"`, poi
+`python fdtd/corrugated_243.py p4` ed `export_feedlab.py --family axial_corrugated_p4 --fD 0.78 --tag 243p4 …`.
+Progetti: `feeds/axial_corrugated_passo4_andrew243_fD0.78/`.
+
 ## Mesh cilindrica alle bande alte
 
 La stessa geometria in λ sulla mesh cilindrica (`bor_cyl_sim.py`) simulata direttamente alla banda perde efficienza
