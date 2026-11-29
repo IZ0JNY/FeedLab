@@ -106,8 +106,8 @@ The aperture efficiency η tells how much of the dish surface really works. Feed
 
 | Factor | What it measures | How to improve it |
 |---|---|---|
-| **Spillover** | share of the feed power that falls on the dish | narrower pattern or deeper dish |
-| **Illumination (taper)** | how uniform the illumination is | wider pattern: rim lit almost like the centre |
+| **Spillover** (spillover efficiency η_spill) | fraction of the power radiated by the feed that the dish intercepts: η_spill = intercepted power / total power. The rest, the spillover, falls past the rim and is lost | narrower pattern or deeper dish |
+| **Illumination** (taper efficiency) | how uniform the illumination is over the aperture; not to be confused with the *edge taper* (§2.2), the level at the rim relative to the centre in dB | wider pattern: rim lit almost like the centre |
 | **Phase** | how much the reflected wave is in phase over the aperture | phase centre at the focus, spherical wavefront |
 | **Polarisation (cross-pol)** | share of the power in the wanted polarisation | equal E and H patterns |
 | **Blockage** | shadow of the feed and struts (prime focus) | small feed; zero on offset dishes |
@@ -467,7 +467,7 @@ The **☀️ Dish illumination** box shows:
 | Edge taper | Typical use |
 |---|---|
 | 8–10 dB | maximum gain, terrestrial TX; more spillover |
-| 10–12 dB | the classic optimum: about 81–82 % (spillover × taper) |
+| 10–12 dB | the classic optimum: about 81–82 % (spillover efficiency × illumination) |
 | 12–16 dB | more G/T: EME and RX, less ground noise, slightly less gain |
 | > 16 dB | very soft illumination: a good part of the surface is wasted |
 

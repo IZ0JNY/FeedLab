@@ -106,8 +106,8 @@ L'efficienza d'apertura η dice quanta parte della superficie della parabola lav
 
 | Fattore | Cosa misura | Come migliorarlo |
 |---|---|---|
-| **Spillover** | parte della potenza del feed che cade sulla parabola | lobo più stretto o parabola più profonda |
-| **Illuminazione (taper)** | quanto è uniforme l'illuminazione | lobo più largo: bordo illuminato quasi come il centro |
+| **Spillover** (efficienza di spillover η_spill) | frazione della potenza irradiata dal feed che la parabola intercetta: η_spill = potenza intercettata / potenza totale. Il resto, lo spillover, cade oltre il bordo ed è perso | lobo più stretto o parabola più profonda |
+| **Illuminazione** (efficienza di taper) | quanto è uniforme l'illuminazione sull'apertura; da non confondere con il *taper al bordo* (§2.2), che è il livello al bordo rispetto al centro in dB | lobo più largo: bordo illuminato quasi come il centro |
 | **Fase** | quanto l'onda riflessa è in fase sull'apertura | centro di fase nel fuoco, fronte d'onda sferico |
 | **Polarizzazione (cross-pol)** | parte della potenza nella polarizzazione voluta | lobi E e H uguali |
 | **Blocking** | ombra del feed e dei supporti (prime focus) | feed piccolo; zero sulle offset |
@@ -467,7 +467,7 @@ Il riquadro **☀️ Illuminazione della parabola** mostra:
 | Taper al bordo | Uso tipico |
 |---|---|
 | 8–10 dB | massimo guadagno, TX terrestre; più spillover |
-| 10–12 dB | ottimo classico: circa 81–82 % (spillover × taper) |
+| 10–12 dB | ottimo classico: circa 81–82 % (efficienza di spillover × illuminazione) |
 | 12–16 dB | più G/T: EME e RX, meno rumore dal terreno, un po' meno guadagno |
 | > 16 dB | illuminazione molto morbida: buona parte della superficie è sprecata |
 
