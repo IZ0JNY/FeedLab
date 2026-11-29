@@ -218,6 +218,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**. Puo
 | **Large W2IMU flare 30°** | offset f/D 0.65–0.85, 47–241 GHz | su offset +1.6…2.3 dB di sun noise (W1GHZ 2024) |
 | **Guida circolare aperta** | parabole piccole e profonde | blocking minimo, F/B scarso |
 | **Pickett-Potter** | f/D 0.5–0.95, anche oltre 76 GHz | ~80 % (OE2IGL) |
+| **Tromba diagonale, Love** | f/D 0.4–1.2 | tromba quadrata dalla guida quadrata d'ingresso (campo lungo la diagonale): lato = 101λ / ampiezza a −10 dB; lobi E/H quasi uguali, ~70 % (lobi cross-polari a −15…−20 dB nei piani dei lati); lamiera o stampa 3D |
 | **Tromba rettangolare** | polarizzazione lineare, < 40 GHz | lamiera, direttamente dalla WR |
 | **VE4MA / Super-VE4MA** | prime focus f/D 0.35–0.45 | choke; openEMS |
 | **W2IMU dual-mode / W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | regole W1GHZ / calcolo parametrico OE2IGL dall'angolo di apertura |

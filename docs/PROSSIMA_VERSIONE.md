@@ -4,6 +4,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Tromba diagonale, Love** nella lista feed: tromba quadrata dalla guida quadrata d'ingresso, lato = 101λ / ampiezza a −10 dB (A.W. Love, W1GHZ 6.5.3); lobo con modello d'apertura TE10 + TE01 (la potenza fuori dall'armonica m = 1 conta come cross-pol), laboratorio, procedura guidata, disegno PDF e STEP/STL; manuali IT/EN | ✅ fatto |
 
 ---
 

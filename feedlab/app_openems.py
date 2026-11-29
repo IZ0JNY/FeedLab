@@ -209,7 +209,7 @@ def _install_progress(S):
 def _new_section(S, geo, dish):
     env = _env_state(S)
     if isinstance(geo, geometry.RectHornGeometry):
-        st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non la tromba rettangolare).")
+        st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).")
         return
     f0 = geo.f_ghz
     st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "

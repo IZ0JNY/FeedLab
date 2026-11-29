@@ -136,8 +136,8 @@ def _start_values(kind):
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     base = {}
     try:
-        g0 = geometry.build_rect(S.f_ghz, _fd_design(), S.get("wr_wg") or wizard._wg_for(S.f_ghz), wall=S.wall) \
-            if kind == "rect_horn" else geometry.build(kind, S.f_ghz, fD=_fd_design(), wall=S.wall)
+        g0 = geometry.build_rect_kind(kind, S.f_ghz, _fd_design(), S.get("wr_wg") or wizard._wg_for(S.f_ghz), wall=S.wall) \
+            if kind in geometry.RECT_KINDS else geometry.build(kind, S.f_ghz, fD=_fd_design(), wall=S.wall)
         base.update({k: v for k, v in g0.params.items() if isinstance(v, (int, float))})
     except Exception:
         pass
@@ -170,12 +170,17 @@ def _fd_design() -> float:
     return float(S.get("fd_design") or (S.dish.fD if S.dish else 0.6))
 
 
+_DIAG_INPUT = ("La tromba diagonale si alimenta dalla sua guida quadrata d'ingresso, eccitata lungo la diagonale "
+               "(sonda a 45° o transizione da guida WR ruotata di 45°): piastrina non necessaria.")
+
+
 def current_geometry():
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     kind = S.feed_kind
     ov = dict(S.overrides.get(kind, {}))
-    if kind == "rect_horn":
-        return geometry.build_rect(S.f_ghz, _fd_design(), S.get("wr_wg") or wizard._wg_for(S.f_ghz), wall=S.wall, **ov)
+    if kind in geometry.RECT_KINDS:
+        return geometry.build_rect_kind(kind, S.f_ghz, _fd_design(), S.get("wr_wg") or wizard._wg_for(S.f_ghz),
+                                        wall=S.wall, **ov)
     return geometry.build(kind, S.f_ghz, fD=_fd_design(), wall=S.wall, **ov)
 
 
@@ -189,10 +194,8 @@ def run_modematch(sections: tuple, f_list: tuple, n_modes: int):
 def quick_pattern(kind: str, sections: tuple, f0: float, rect_params: tuple | None):
     if rect_params:
         a, b, AH, AE, L = rect_params
-        lam = wavelength_mm(f0)
-        RH = math.hypot(L, (AH - a) / 2) * AH / max(AH - a, 1e-6)
-        RE = math.hypot(L, (AE - b) / 2) * AE / max(AE - b, 1e-6)
-        return patterns.rectangular_aperture_pattern(AH / lam, AE / lam, RH / lam, RE / lam, n=80, n_theta=361), None
+        g = geometry.RectHornGeometry(kind, f0, {"a": a, "b": b, "aperture_H": AH, "aperture_E": AE, "axial_length": L})
+        return geometry.rect_pattern(g, n=80, n_theta=361), None
     r = modematch.simulate(list(sections), [f0], n_modes=16)
     return modematch.aperture_pattern(r, 0, f0, n_rho=48, n_phi=60, n_theta=361), r.aperture_modes[0]
 
@@ -371,6 +374,8 @@ PARAM_NAMES = {
     'ring_setback': "arretramento dell'anello (choke)",
     'ring_wall': "spessore della parete dell'anello",
     'aperture_H': 'apertura sul piano H',
+    'side': "lato dell'apertura quadrata",
+    'side_in': "lato della guida quadrata d'ingresso",
     'aperture_E': 'apertura sul piano E',
     'axial_length': 'lunghezza della tromba',
     'pitch': 'passo radiale delle scanalature',
@@ -850,7 +855,7 @@ with tabs[1], contextlib.suppress(_Skip):
         S.feed_kind = _kind
         st.rerun()
     _need()
-    if S.feed_kind in ("rect_horn", *geometry.CORRUGATED_KINDS):
+    if S.feed_kind in (*geometry.RECT_KINDS, *geometry.CORRUGATED_KINDS):
         st.caption("Opzioni di lavorazione CNC dell'esterno (profilo semplificato, raccordi) non disponibili per questo feed.")
     else:
         with st.expander("🛠️ Lavorazione CNC dell'esterno (facoltativa, l'interno non cambia)", expanded=False):
@@ -896,6 +901,8 @@ with tabs[1], contextlib.suppress(_Skip):
                     "cone1_half_deg": "a1", "cone2_half_deg": "a2"}
         if S.feed_kind in geometry.CORRUGATED_KINDS:           # OE2IGL design-guide dimensions, edited one by one
             map_keys = {k: k for k in ("pitch", "w", "axi", "delta", "Di", "Ds", "L_guide", *[f"d{i}" for i in range(1, 9)])}
+        if S.feed_kind == "diagonal_horn":                     # square: one side for the aperture, one for the guide
+            map_keys = {k: k for k in ("side", "side_in", "axial_length", "input_length")}
         for k, v in editable.items():
             if k not in map_keys:
                 continue
@@ -1103,7 +1110,7 @@ def _sim_export_section(geo, fname):
     """Scripts for other full-wave programs: openEMS (Python) and CST Studio Suite (VBA macro)."""
     st.subheader("🧪 Script per simulatori full-wave (openEMS, CST)")
     if not _sim_export.supported(geo):
-        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non la tromba rettangolare).")
+        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).")
         return
     st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato, con porta guida d'onda TE11, contorni "
                "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
@@ -1224,7 +1231,7 @@ with tabs[2], contextlib.suppress(_Skip):
     kind = S.feed_kind
     if kind not in explore.TUNABLE:
         st.warning("Il laboratorio interattivo usa il simulatore rapido: disponibile per guida aperta, W2IMU, "
-                   "Large W2IMU, Skobelev, Pickett-Potter, conico e tromba rettangolare. Per VE4MA/Chaparral usa openEMS.")
+                   "Large W2IMU, Skobelev, Pickett-Potter, conico, tromba rettangolare e tromba diagonale. Per VE4MA/Chaparral usa openEMS.")
     else:
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         lam = wavelength_mm(S.f_ghz)
@@ -1380,7 +1387,7 @@ with tabs[2], contextlib.suppress(_Skip):
         st.divider()
         st.subheader("🎯 Tolleranze di lavorazione e resa")
         if kind not in tolerance.TOL_KEYS:
-            st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per la tromba rettangolare.")
+            st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolare e diagonale.")
         else:
             st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
                        "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
@@ -1481,7 +1488,8 @@ with tabs[6], contextlib.suppress(_Skip):
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
-        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria.")
+        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria."
+                if geo.kind == "rect_horn" else _DIAG_INPUT)
     elif wg not in flanges.FLANGES:
         st.info("Scegli la guida d'onda rettangolare nella barra laterale.")
     else:
@@ -1625,7 +1633,8 @@ with tabs[7], contextlib.suppress(_Skip):
     geo = current_geometry()
     from feedlab.waveguide import RECT_WG, suggest_rect_wg
     if isinstance(geo, geometry.RectHornGeometry):
-        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria.")
+        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria."
+                if geo.kind == "rect_horn" else _DIAG_INPUT)
     else:
         c1, c2, c3, c4 = st.columns(4)
         if S.get("wr_wg"):                       # chosen once, in the sidebar (plate, drilling, square base)
