@@ -129,6 +129,7 @@ Nella barra laterale: **ℹ️ Credits** (autore, versione, fonti), **📖 Manua
 
 ## Documentazione
 - `docs/KNOWLEDGE_BASE.md`: sintesi strutturata di formule, regole e dati.
+- `docs/VALIDATION.md`: quanto il simulatore rapido si discosta da openEMS sui feed pubblicati, e le misure reali.
 - `docs/notes/`: appunti dettagliati per capitolo e articolo (W1GHZ, OE2IGL).
 
 ## Altri riferimenti usati
