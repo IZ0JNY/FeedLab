@@ -52,12 +52,11 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | **🩺 Diagnostic info** and error log on file | sidebar | §5.4, §23.2 |
 | **Python version check** for the openEMS wheels | 🖥️ Full-wave openEMS → ① Installation | §15.2 |
 | **Kathrein CAS 120**: real reflector size (1234 × 1335 mm) and estimated focal length; CAS 60/90/180 corrected | 🧭 Guided procedure → catalogue | §6.1 |
-| **VE4MA and Chaparral chokes in the fast simulator** | 📈 Simulation & S11 | §9.4 |
 | **📊 Compare projects** | 📦 Project outputs | §16.5 |
 | **④ Pattern from CST / HFSS / GRASP** | 🧪 Measurements vs simulation | §17.5 |
 | **More responsive interface** | every tab | §4.4 |
-| **Validation page** (FeedLab compared with published data and full-wave simulations) | repository, `docs/VALIDATION.md` | §22 |
-| **Signed Windows installer** | installation | §3.1 |
+| **Validation page**: fast simulator compared with openEMS | repository, `docs/VALIDATION.md` | §22 |
+| **Digital signature of the installer** prepared (active when the certificate arrives) | installation | §3.1 |
 
 ## 2. Every function at a glance
 
@@ -100,7 +99,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 ### 2.5 📈 Simulation & S11 · 🌐 3D pattern · 🧊 3D model (§9–§11)
 
-- **S11** over the band, **mode content** at the aperture, E/H **pattern** with −10 dB and dish rim, **efficiency vs f/D** broken down, phase centre, HPBW, sidelobe, theoretical and real gain, **G/T**.
+- **S11** over the band (smooth-walled feeds), **mode content** at the aperture, E/H **pattern** with −10 dB and dish rim, **efficiency vs f/D** broken down, phase centre, HPBW, sidelobe, theoretical and real gain, **G/T**.
 - Use of the **openEMS full-wave pattern** instead of the fast one.
 - **3D pattern** with adjustable dynamic range; **3D model** of the real solid with a quarter cut.
 
@@ -134,7 +133,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
    - **Portable** `FeedLab-x.y.z-portable.zip` — extract it to any folder and double-click `FeedLab.bat`. It installs nothing; the language follows Windows and can be changed in the sidebar.
 3. Optional: check the downloaded file against `SHA256SUMS.txt`, published with the release.
 
-**Digital signature.** From 0.4.33 the installer is digitally signed: the file properties (*Digital Signatures* tab) show the signer. If Windows **SmartScreen** still says "Windows protected your PC" (this happens until a new certificate has built up reputation), click **More info → Run anyway**.
+**SmartScreen warning.** As long as the installer is not digitally signed, Windows **SmartScreen** may say "Windows protected your PC": click **More info → Run anyway**. From 0.4.33 signing is prepared: when the certificate arrives (SignPath Foundation), `FeedLab-Setup-x.y.z.exe` will be signed with a verified publisher and the warning will go away. The portable zip and the AppImage are not signed.
 
 FeedLab opens in its own window (Microsoft Edge WebView2, included in Windows 10 and 11). Without WebView2 it opens in the default browser.
 
@@ -218,7 +217,11 @@ Every **5 changes** to the design (dimensions, material, illumination, base, ass
 
 ### 4.4 An interface that answers at once
 
-The heavy calculations (mode matching, 3D models with OpenCascade, the complete project for the automatic save) are **cached** and recomputed only when the data they depend on change; the project is saved in the background. From 0.4.33 the interface is even more responsive: changing tab or touching a field that has nothing to do with a chart does not recompute it. While a calculation is running, Streamlit's indicator appears at the top right; the long calculations (feed search, tolerances, optimisation) have their own waiting message.
+The heavy calculations (mode matching, 3D models with OpenCascade, the complete project for the automatic save) are **cached** and recomputed only when the data they depend on change; the project is saved in the background.
+
+From 0.4.33, in many parts of the app a click or a slider **updates only that part**, not all 13 tabs: in the Laboratory the 🔬 Sensitivity, 🤖 Automatic optimisation and 🎯 Fabrication tolerances and yield sections and the robust optimisation; the **Dynamic range (dB)** slider of the 🌐 3D pattern; the **Quarter cut** box of the 🧊 3D model; the simulator scripts in Drawing & STEP; **📊 Compare projects** and the whole **🧪 Measurements vs simulation** tab. The real 3D models (drilled base, square base, plate, rectangular horns) are not recomputed at every click if the geometry does not change. **Apply the optimum to the design** and **Apply the robust design**, instead, refresh the whole page, so drawing, STEP and openEMS use the new dimensions at once.
+
+While a calculation is running, Streamlit's indicator appears at the top right; the long calculations (feed search, tolerances, optimisation) have their own waiting message.
 
 ## 5. The sidebar, field by field
 
@@ -374,7 +377,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 | Feed | Range | Notes |
 |---|---|---|
 | **Axial Corrugated Feedhorn CT1DMK**, parametric calculation OE2IGL | 10–76 GHz, f/D 0.33–0.9 (offset ≤ 0.8) | 81–86 %; axial slots (OE2IGL v1.4); nearly identical E/H patterns, low cross-pol; check with openEMS |
-| **Chaparral 3 rings** | prime focus f/D < 0.33 | 78 % at f/D 0.35; choke in the fast simulator from 0.4.33 |
+| **Chaparral 3 rings** | prime focus f/D < 0.33 | 78 % at f/D 0.35; coaxial rings: check with openEMS |
 | **Conical horn** | general use | simple, wideband |
 | **Diagonal horn, Love** | f/D 0.4–1.2 | square horn from the square input waveguide (field along the diagonal): side = 101λ / −10 dB beamwidth; nearly equal E/H patterns, ~70 %; sheet metal or 3D printing |
 | **Dual-Flare, IZ0JNY** | f/D 0.6–0.9, EME | step + cone + phasing cylinder + second cone; low antenna temperature, very low S11; verified with openEMS at 24 GHz |
@@ -383,7 +386,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 | **Open circular waveguide (coffee-can)** | small, deep dishes, f/D 0.25–0.4 | minimum blockage, poor F/B; beyond 0.95λ squint |
 | **Pickett-Potter** | f/D 0.5–0.95, also above 76 GHz | ~80 % (OE2IGL); TM11/TE11 ≈ 15 % (WA6KBL) |
 | **Rectangular horn, G3RPE** | linear polarisation, < 40 GHz | sheet metal, straight from the WR |
-| **VE4MA / Super-VE4MA (choke)** | prime focus f/D 0.35–0.45 | choke in the fast simulator from 0.4.33 |
+| **VE4MA / Super-VE4MA (choke)** | prime focus f/D 0.35–0.45 | choke: check with openEMS |
 | **W2IMU dual-mode** | offset / f/D 0.5–0.95 | W1GHZ rules |
 | **W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | OE2IGL parametric calculation from the opening angle |
 
@@ -554,9 +557,9 @@ If you loaded an openEMS result (§15.5), the box **Use the loaded openEMS full-
 
 The **G/T (prime focus, W1GHZ 2014 model)** box asks for **Elevation**, **Receiver NF** and **Zenith atmospheric attenuation** and gives sky, antenna and receiver temperature, **Tsys** and **G/T**, with the effect of 1 dB more NF.
 
-### 9.4 Choke and ring feeds (VE4MA, Chaparral)
+### 9.4 Choke, ring and corrugated feeds
 
-Choke and ring feeds (**VE4MA / Super-VE4MA** and **Chaparral**) have coaxial regions around the central waveguide. From 0.4.33 the fast simulator also models the **chokes** of these two feeds, so S11, pattern and efficiency are computed as for the other feeds, in a few seconds. For the **Axial Corrugated**, with its slots, the reference remains the efficiency published by the author and the openEMS check.
+For feeds with coaxial rings or chokes (**VE4MA / Super-VE4MA**, **Chaparral**) and with slots (**Axial Corrugated**) the fast simulation is not available: the tab says so and shows the design-rule data. The Guided-procedure ranking uses the efficiency published by the author. For these feeds **openEMS** (§15) is the reference: the validation page (§22) shows that the fast models tried underestimate them by 13–14 points.
 
 ## 10. 🌐 3D pattern
 
@@ -984,13 +987,21 @@ Socket heads ISO 4762 / ASME B18.3; flat heads ISO 7046 (90°) / UNC 82°. Blind
 
 ## 22. How far can you trust it: validation
 
-A design program is only as good as its verification. From 0.4.33 the repository contains a **validation page**, `docs/VALIDATION.md`, that compares FeedLab's results with:
+A design program is only as good as its verification. From 0.4.33 the repository contains a **validation page**, `docs/VALIDATION.md` (linked from the README, Documentation section; it is not a tab of the app), that compares the **fast simulator** with **openEMS** using the same definition of efficiency:
 
-- the **data published** by the authors of the feeds (W1GHZ, OE2IGL, WA6KBL and the others listed in the Credits);
-- **openEMS full-wave simulations** of the same feeds;
-- where available, the **measurements** made by amateurs.
+- the **published feeds** at f/D 0.6 and 0.4, at 10.368 GHz (dimensions in λ, so valid for every band);
+- the **f/D 0.4 projects** at 10.368 and 24.048 GHz on a 3 m dish;
+- for each one: efficiency, gain, edge level and S11.
 
-For every feed it gives efficiency, S11, phase centre and beamwidth, with the deviation between the methods. In short: mode matching is reliable for smooth-walled feeds (waveguides, cones, steps), the validity range of each feed is the one given in the table of §6.7, and beyond that range, or with heavily changed dimensions, the last word belongs to openEMS and to the measurement.
+In short:
+
+| Feed | Fast simulator compared with openEMS |
+|---|---|
+| Smooth-walled feeds (waveguide, cones, steps: W2IMU, Dual-Flare, Pickett-Potter, Skobelev, conical…) | within about ±5 efficiency points (mean deviation +1.4) |
+| VE4MA and Chaparral | underestimated by 13–14 points: openEMS is the reference |
+| Axial Corrugated f/D 0.4 | not covered by the fast simulator |
+
+The page also has a **Measurements** table to be filled with the results of amateurs (measured S11, −10 dB E/H width, η from Sun noise, who and when), from the file `docs/VALIDATION_MISURE.json`; it is rebuilt with `python tools/build_validation.py`. If you have measured a feed built with FeedLab, send us the data with **🐞 Report a problem**: it will go into the table and the Credits.
 
 ## 23. Troubleshooting
 
@@ -1005,7 +1016,7 @@ For every feed it gives efficiency, S11, phase centre and beamwidth, with the de
 | The base is thicker than expected | the blind holes of the plate screws need depth: set the base thickness yourself, or use smaller screws or another scheme |
 | The plate is larger than the flange | the plate screws need room (1 mm outside the counterbore): M2, flat heads, or set the size in Assembly → Advanced |
 | "the screw heads touch the feed body" | lengthen the input waveguide or use the "screws from the waveguide side" scheme |
-| The Axial Corrugated shows no S11 | use openEMS |
+| VE4MA, Chaparral or Axial Corrugated show no S11 | the fast simulation is not available for these feeds: use openEMS (§9.4) |
 | The project comparison does not appear | at least two projects are needed (the open project counts if its box is ticked) |
 | The CST/HFSS/GRASP pattern cannot be read | check the export format (§17.5); GRASP needs polar cuts at φ = 0° and 90° |
 | openEMS does not install or the bindings do not import | read the **Python version check** box in ① Installation: it says which Python is needed |

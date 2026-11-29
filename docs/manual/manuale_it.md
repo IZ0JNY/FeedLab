@@ -52,12 +52,11 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | **🩺 Info diagnostica** e log degli errori su file | barra laterale | §5.4, §23.2 |
 | **Controllo della versione di Python** per le wheel di openEMS | 🖥️ Full-wave openEMS → ① Installazione | §15.2 |
 | **Kathrein CAS 120**: dimensioni reali del riflettore (1234 × 1335 mm) e focale stimata; CAS 60/90/180 corrette | 🧭 Procedura guidata → catalogo | §6.1 |
-| **Choke di VE4MA e Chaparral nel simulatore rapido** | 📈 Simulazione & S11 | §9.4 |
 | **📊 Confronta progetti** | 📦 Output di progetto | §16.5 |
 | **④ Lobo da CST / HFSS / GRASP** | 🧪 Misure vs simulazione | §17.5 |
 | **Interfaccia più reattiva** | tutte le schede | §4.4 |
-| **Pagina di validazione** (FeedLab confrontato con dati pubblicati e simulazioni full-wave) | repository, `docs/VALIDATION.md` | §22 |
-| **Installer Windows firmato** | installazione | §3.1 |
+| **Pagina di validazione**: simulatore rapido confrontato con openEMS | repository, `docs/VALIDATION.md` | §22 |
+| **Firma digitale dell'installer** predisposta (attiva quando arriva il certificato) | installazione | §3.1 |
 
 ## 2. Tutte le funzioni in un colpo d'occhio
 
@@ -100,7 +99,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 2.5 📈 Simulazione & S11 · 🌐 Lobo 3D · 🧊 Modello 3D (§9–§11)
 
-- **S11** sulla banda, **contenuto modale** all'apertura, **lobo** E/H con −10 dB e bordo della parabola, **efficienza vs f/D** scomposta, centro di fase, HPBW, lobo laterale, guadagno teorico e reale, **G/T**.
+- **S11** sulla banda (feed lisci), **contenuto modale** all'apertura, **lobo** E/H con −10 dB e bordo della parabola, **efficienza vs f/D** scomposta, centro di fase, HPBW, lobo laterale, guadagno teorico e reale, **G/T**.
 - Uso del **lobo full-wave openEMS** al posto di quello rapido.
 - **Lobo 3D** con dinamica regolabile; **modello 3D** del solido reale con sezione a quarto.
 
@@ -134,7 +133,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
    - **Portable** `FeedLab-x.y.z-portable.zip` — estrai in una cartella qualsiasi e fai doppio clic su `FeedLab.bat`. Non installa nulla; la lingua segue Windows e si cambia nella barra laterale.
 3. Facoltativo: controlla il file scaricato con `SHA256SUMS.txt`, pubblicato con la release.
 
-**Firma digitale.** Dalla 0.4.33 l'installer è firmato digitalmente: nelle proprietà del file (scheda *Firme digitali*) trovi il firmatario. Se Windows **SmartScreen** mostra comunque "Windows ha protetto il PC" (succede finché un certificato nuovo non ha accumulato reputazione), clicca **Ulteriori informazioni → Esegui comunque**.
+**Avviso SmartScreen.** Finché l'installer non è firmato digitalmente, Windows **SmartScreen** può dire "Windows ha protetto il PC": clicca **Ulteriori informazioni → Esegui comunque**. Dalla 0.4.33 la firma è predisposta: quando arriverà il certificato (SignPath Foundation), `FeedLab-Setup-x.y.z.exe` uscirà firmato con editore verificato e l'avviso sparirà. Lo zip portable e l'AppImage non sono firmati.
 
 FeedLab si apre nella sua finestra (Microsoft Edge WebView2, compreso in Windows 10 e 11). Senza WebView2 si apre nel browser predefinito.
 
@@ -218,7 +217,11 @@ Ogni **5 modifiche** al progetto (quote, materiale, illuminazione, base, montagg
 
 ### 4.4 Un'interfaccia che risponde subito
 
-I calcoli pesanti (mode matching, modelli 3D con OpenCascade, progetto completo per il salvataggio automatico) vengono **messi in cache** e ricalcolati solo quando cambiano i dati che li riguardano; il salvataggio del progetto gira in background. Dalla 0.4.33 l'interfaccia è ancora più reattiva: cambiare scheda o toccare un campo che non c'entra con un grafico non lo ricalcola. Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamlit; i calcoli lunghi (ricerca del feed, tolleranze, ottimizzazione) hanno il loro messaggio di attesa.
+I calcoli pesanti (mode matching, modelli 3D con OpenCascade, progetto completo per il salvataggio automatico) vengono **messi in cache** e ricalcolati solo quando cambiano i dati che li riguardano; il salvataggio del progetto gira in background.
+
+Dalla 0.4.33, in molte parti dell'app un clic o un cursore **aggiorna solo quella parte**, non tutte le 13 schede: nel Laboratorio le sezioni 🔬 Sensibilità, 🤖 Ottimizzazione automatica, 🎯 Tolleranze di lavorazione e resa e l'ottimizzazione robusta; il cursore **Dinamica (dB)** del 🌐 Lobo 3D; la casella **Sezione a quarto** del 🧊 Modello 3D; gli script per simulatori in Disegno & STEP; **📊 Confronta progetti** e tutta la scheda **🧪 Misure vs simulazione**. I modelli 3D reali (base forata, base quadrata, piastrina, trombe rettangolari) non si ricalcolano a ogni clic se la geometria non cambia. **Applica l'ottimo al progetto** e **Applica il progetto robusto** aggiornano invece tutta la pagina, così disegno, STEP e openEMS usano subito le quote nuove.
+
+Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamlit; i calcoli lunghi (ricerca del feed, tolleranze, ottimizzazione) hanno il loro messaggio di attesa.
 
 ## 5. La barra laterale, campo per campo
 
@@ -374,7 +377,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 | Feed | Campo d'uso | Note |
 |---|---|---|
 | **Axial Corrugated Feedhorn CT1DMK**, parametric calculation OE2IGL | 10–76 GHz, f/D 0.33–0.9 (offset ≤ 0.8) | 81–86 %; scanalature assiali (OE2IGL v1.4); lobi E/H quasi identici, cross-pol bassa; verifica con openEMS |
-| **Chaparral 3 anelli** | prime focus f/D < 0.33 | 78 % a f/D 0.35; choke nel simulatore rapido dalla 0.4.33 |
+| **Chaparral 3 anelli** | prime focus f/D < 0.33 | 78 % a f/D 0.35; anelli coassiali: verifica con openEMS |
 | **Dual-Flare, IZ0JNY** | f/D 0.6–0.9, EME | scalino + cono + cilindro di fasatura + secondo cono; temperatura d'antenna bassa, S11 molto basso; verificato con openEMS a 24 GHz |
 | **Dual-mode 'optimum' Skobelev**, W1GHZ | f/D > 0.9 | verificare full-wave prima di costruire |
 | **Guida circolare aperta (coffee-can)** | parabole piccole e profonde, f/D 0.25–0.4 | blocking minimo, F/B scarso; oltre 0.95λ squint |
@@ -383,7 +386,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 | **Pickett-Potter** | f/D 0.5–0.95, anche oltre 76 GHz | ~80 % (OE2IGL); TM11/TE11 ≈ 15 % (WA6KBL) |
 | **Tromba diagonale, Love** | f/D 0.4–1.2 | tromba quadrata dalla guida quadrata (campo lungo la diagonale): lato = 101λ / ampiezza a −10 dB; lobi E/H quasi uguali, ~70 %; lamiera o stampa 3D |
 | **Tromba rettangolare, G3RPE** | polarizzazione lineare, < 40 GHz | lamiera, direttamente dalla WR |
-| **VE4MA / Super-VE4MA (choke)** | prime focus f/D 0.35–0.45 | choke nel simulatore rapido dalla 0.4.33 |
+| **VE4MA / Super-VE4MA (choke)** | prime focus f/D 0.35–0.45 | choke: verifica con openEMS |
 | **W2IMU dual-mode** | offset / f/D 0.5–0.95 | regole W1GHZ |
 | **W2IMU Dual-Mode Feedhorn**, parametric calculation OE2IGL | offset / f/D 0.5–0.95 | calcolo parametrico OE2IGL dall'angolo di apertura |
 
@@ -554,9 +557,9 @@ Se hai caricato un risultato openEMS (§15.5), la casella **Usa il pattern full-
 
 Il riquadro **G/T (prime focus, modello W1GHZ 2014)** chiede **Elevazione**, **NF ricevitore** e **Attenuazione zenitale** e dà temperatura di cielo, d'antenna e del ricevitore, **Tsys** e **G/T**, con l'effetto di 1 dB di NF in più.
 
-### 9.4 Feed con choke e anelli (VE4MA, Chaparral)
+### 9.4 Feed con choke, anelli e scanalature
 
-I feed con choke o anelli coassiali (**VE4MA / Super-VE4MA** e **Chaparral**) hanno regioni coassiali attorno alla guida centrale. Dalla 0.4.33 il simulatore rapido modella anche i **choke** di questi due feed, così S11, lobo ed efficienza si calcolano come per gli altri feed, in pochi secondi. Per l'**Axial Corrugated**, con le sue scanalature, il riferimento resta l'efficienza pubblicata dall'autore e la verifica con openEMS.
+Per i feed con anelli o choke coassiali (**VE4MA / Super-VE4MA**, **Chaparral**) e con scanalature (**Axial Corrugated**) la simulazione rapida non è disponibile: la scheda lo dice e mostra i dati della regola di progetto. La classifica della Procedura guidata usa l'efficienza pubblicata dall'autore. Per questi feed fa fede **openEMS** (§15): la pagina di validazione (§22) mostra che i modelli rapidi provati li sottostimano di 13–14 punti.
 
 ## 10. 🌐 Lobo 3D
 
@@ -984,13 +987,21 @@ Teste cilindriche ISO 4762 / ASME B18.3; teste piane ISO 7046 (90°) / UNC 82°.
 
 ## 22. Quanto ci si può fidare: la validazione
 
-Un programma di progetto vale quanto la sua verifica. Dalla 0.4.33 il repository contiene una **pagina di validazione**, `docs/VALIDATION.md`, che confronta i risultati di FeedLab con:
+Un programma di progetto vale quanto la sua verifica. Dalla 0.4.33 il repository contiene una **pagina di validazione**, `docs/VALIDATION.md` (link dal README, sezione Documentazione; non è una scheda dell'app), che confronta il **simulatore rapido** con **openEMS** usando la stessa definizione di efficienza:
 
-- i **dati pubblicati** dagli autori dei feed (W1GHZ, OE2IGL, WA6KBL e gli altri citati nei Credits);
-- le **simulazioni full-wave openEMS** degli stessi feed;
-- dove disponibili, le **misure** dei radioamatori.
+- i **feed pubblicati** a f/D 0.6 e 0.4, a 10.368 GHz (quote in λ, quindi validi per ogni banda);
+- i **progetti f/D 0.4** a 10.368 e 24.048 GHz su una parabola da 3 m;
+- per ognuno: efficienza, guadagno, livello al bordo e S11.
 
-Per ogni feed riporta efficienza, S11, centro di fase e larghezza del lobo, con lo scarto tra i metodi. In sintesi: il mode matching è affidabile per i feed lisci (guide, coni, scalini), il campo di validità di ogni feed è quello indicato nella tabella del §6.7, e oltre quel campo, o con quote molto cambiate, la parola finale spetta a openEMS e alla misura.
+In breve:
+
+| Feed | Simulatore rapido rispetto a openEMS |
+|---|---|
+| Feed lisci (guida, coni, scalini: W2IMU, Dual-Flare, Pickett-Potter, Skobelev, conico…) | entro circa ±5 punti di efficienza (scarto medio +1.4) |
+| VE4MA e Chaparral | sottostimati di 13–14 punti: fa fede openEMS |
+| Axial Corrugated f/D 0.4 | non coperto dal simulatore rapido |
+
+La pagina ha anche una tabella **Misure** da riempire con i risultati dei radioamatori (S11 misurato, larghezza −10 dB E/H, η da Sun noise, chi e quando), dal file `docs/VALIDATION_MISURE.json`; si rigenera con `python tools/build_validation.py`. Se hai misurato un feed costruito con FeedLab, mandaci i dati con **🐞 Segnala un problema**: entreranno nella tabella e nei Credits.
 
 ## 23. Problemi frequenti
 
@@ -1005,7 +1016,7 @@ Per ogni feed riporta efficienza, S11, centro di fase e larghezza del lobo, con 
 | La base è più spessa del previsto | i fori ciechi delle viti della piastrina hanno bisogno di profondità: imposta tu lo spessore della base oppure usa viti più piccole o un altro schema |
 | La piastrina è più grande della flangia | le viti della piastrina hanno bisogno di spazio (1 mm fuori dalla lamatura): M2, teste piane, oppure imposta la misura in Montaggio → Avanzate |
 | "le teste delle viti toccano il corpo del feed" | allunga la guida d'ingresso o usa lo schema "viti dal lato della guida" |
-| L'Axial Corrugated non mostra l'S11 | usa openEMS |
+| VE4MA, Chaparral o Axial Corrugated non mostrano l'S11 | per questi feed la simulazione rapida non c'è: usa openEMS (§9.4) |
 | Il confronto progetti non compare | servono almeno due progetti (il progetto aperto conta se la casella è attiva) |
 | Il lobo CST/HFSS/GRASP non si legge | controlla il formato d'esportazione (§17.5); per GRASP servono tagli polari a φ = 0° e 90° |
 | openEMS non si installa o i binding non si importano | leggi il riquadro del **controllo della versione di Python** in ① Installazione: dice quale Python serve |
