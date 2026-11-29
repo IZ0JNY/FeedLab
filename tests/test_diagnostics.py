@@ -52,6 +52,7 @@ def test_report_without_log(tmp_path, monkeypatch):
 
 
 def test_issue_mentions_diagnostics():
+    i18n.set_lang("it")                      # other tests may leave the interface in English
     assert "Info diagnostica" in unquote_plus(credits.issue_url("w2imu", 10.368))
     i18n.set_lang("en")
     try:
