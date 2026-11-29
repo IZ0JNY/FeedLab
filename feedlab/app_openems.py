@@ -84,7 +84,13 @@ def _env_state(S, refresh=False):
         inst = openems_local.find_install()
         py = openems_local.find_working_python(inst) if inst.found else None
         own = openems_local.own_python()
-        S["oems_env"] = {"inst": inst, "py": py, "own_tag": openems_local.py_tag(own) if own else ""}
+        info = openems_local.py_info(own) if own else {}
+        env = {"inst": inst, "py": py, "own_tag": info.get("tag", ""), "own_support": None, "others": []}
+        if inst.found and not py and own:
+            env["own_support"] = openems_local.python_support(info, inst)
+            if not env["own_support"]["ok"]:
+                env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
+        S["oems_env"] = env
     return S["oems_env"]
 
 
@@ -126,6 +132,7 @@ def _install_section(S):
     if inst.found and not py:
         st.markdown(f"Wheel Python incluse in openEMS: **{', '.join(inst.wheel_tags()) or 'nessuna'}** · "
                     f"Python di FeedLab: **{env['own_tag'] or '—'}**")
+        _python_support_box(env, inst)
         if st.button("Installa i binding Python in FeedLab", type="primary"):
             log = []
             with st.spinner("pip install delle wheel di openEMS…"):
@@ -138,6 +145,21 @@ def _install_section(S):
                 st.error("Installazione non riuscita: aggiorna openEMS con la procedura qui sotto (le versioni recenti "
                          "includono le wheel per Python 3.13).")
     _install_form(S, inst)
+
+
+def _python_support_box(env, inst):
+    """Is FeedLab's Python one openEMS' wheels can go into? If not: why (too old / too new / 32 bit) and what to do."""
+    sup = env.get("own_support")
+    if not sup or sup["status"] == "no_wheels":
+        return
+    msg = openems_local.support_message(sup, inst.version)
+    if sup["ok"]:
+        st.success("✅ " + msg)
+        return
+    st.error("⚠️ " + msg)
+    if env.get("others"):
+        st.info(i18n.tr("Python adatti già presenti su questo PC (la procedura guidata li usa da sola):") + " "
+                + ", ".join(f"`{p}`" for p in env["others"]))
 
 
 def _latest_release_cached(S):
