@@ -260,3 +260,19 @@ def test_preview_reports_script_errors(tmp_path):
     good = tmp_path / "sim_ok.py"
     good.write_text("print('opening AppCSXCAD')\n")
     assert openems_local.preview_geometry(good, sys.executable)["ok"]
+
+
+def test_time_estimate_calibration(fake_env):
+    """The duration estimate follows this PC: median of real / estimated time of the completed runs."""
+    assert openems_local.time_calibration() == (1.0, 0)
+    geo = geometry.build("w2imu", 10.368, fD=0.6)
+    for k, real in ((0.3, 30.0), (0.5, 50.0), (0.4, 40.0)):
+        jd = openems_local.create_job(geo, openems_sim.DeepConfig(cells_per_lambda=15, sphere=False), label=f"k{k}")
+        meta = json.loads((jd / "job.json").read_text())
+        assert meta["est_time_s"] > 0
+        meta["est_time_s"] = real / k
+        (jd / "job.json").write_text(json.dumps(meta))
+        (jd / "results.json").write_text("{}")
+        (jd / "status.json").write_text(json.dumps({"stage": "done", "total_s": real}))
+    k, n = openems_local.time_calibration()
+    assert n == 3 and k == pytest.approx(0.4)

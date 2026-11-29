@@ -26,7 +26,7 @@ STATE_IT = {"done": "✅ completata", "running": "⏳ in corso", "queued": "🕒
             "stopped": "⏹️ fermata", "interrotto": "⚠️ interrotta", "nuovo": "📝 solo script"}
 
 OLD_OPENEMS = ("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida circolare), "
-               "che serve ai feed tondi. Aggiorna openEMS (v0.0.37 o successiva) con «Reinstalla o aggiorna openEMS».")
+               "che serve ai feed tondi. Aggiorna openEMS all'ultima versione dalla sezione ① Installazione openEMS.")
 
 _fragment = getattr(_st, "fragment", None)
 
@@ -102,11 +102,11 @@ def _install_section(S):
         if py:
             st.success(f"Binding Python funzionanti: openEMS {py['openems']}, CSXCAD {py['csxcad']} · Python `{py['python']}`")
             if not py.get("circ_port", True):
-                st.error(OLD_OPENEMS)
+                _old_openems_box(S)
         elif inst.found:
             st.warning("I binding Python di openEMS non si importano ancora.")
         _new = openems_local.newer_release((py or {}).get("openems") or inst.version) if inst.found else None
-        if _new:
+        if _new and not (py and not py.get("circ_port", True)):
             st.info(i18n.tr("È uscita una nuova versione di openEMS: **{tag}** del {d}. [Scarica]({url}) · [note di rilascio]({page}) "
                        "— oppure aggiornala da qui con «Reinstalla o aggiorna openEMS».").format(tag=_new["tag"],
                        d=_new.get("published", "")[:10], url=_new["url"], page=_new["page"]))
@@ -138,6 +138,34 @@ def _install_section(S):
                 st.error("Installazione non riuscita: aggiorna openEMS con la procedura qui sotto (le versioni recenti "
                          "includono le wheel per Python 3.13).")
     _install_form(S, inst)
+
+
+def _latest_release_cached(S):
+    """Latest openEMS release (once per session; None offline)."""
+    if "oems_latest" not in S:
+        try:
+            S["oems_latest"] = openems_local.latest_release(timeout=8)
+        except Exception:
+            S["oems_latest"] = None
+    return S["oems_latest"]
+
+
+def _old_openems_box(S):
+    """openEMS too old for FeedLab's scripts: name the latest release and update to it with one click."""
+    rel = _latest_release_cached(S)
+    page = (rel or {}).get("page") or openems_local.RELEASES_PAGE
+    st.error(i18n.tr("Questa versione di openEMS è troppo vecchia: manca AddCircWaveGuidePort (porta in guida "
+                     "circolare), che serve ai feed tondi. FeedLab usa l'ultima versione di openEMS: {v}.").format(
+             v=f"**{rel['tag']}**" if rel else i18n.tr("vedi la pagina delle release")) + f" [{i18n.tr('Release openEMS')}]({page})")
+    if S.get("oems_install_status"):
+        return
+    if openems_local.IS_WIN:
+        if st.button(i18n.tr("⬆️ Aggiorna openEMS all'ultima versione"), type="primary", key="oems_upgrade"):
+            S["oems_install_status"] = str(openems_local.start_guided_install(openems_local.default_install_dir(), None, True))
+            st.rerun()
+    else:
+        st.info("Su Linux/macOS installa l'ultima versione dal gestore di pacchetti o compilala "
+                "(https://docs.openems.de/install/), poi indica qui sotto la cartella.")
 
 
 def _install_form(S, inst):
@@ -292,11 +320,17 @@ def _new_section(S, geo, dish):
     if not plan:
         return
     est = [openems_sim.mesh_estimate(g, cf) for _, g, cf in plan]
+    k_time, n_cal = openems_local.time_calibration()
+    for e in est:
+        e["time_min"] *= k_time
     rows = [{"Simulazione": lab or "singola", "Celle (M)": f"{e['cells'] / 1e6:.2f}", "RAM ~": f"{e['ram_mb']:.0f} MB",
              "Durata stimata": _fmt_time(e["time_min"] * 60)} for (lab, _, _), e in zip(plan, est)]
     st.dataframe(rows, hide_index=True, width="stretch")
     tot = sum(e["time_min"] for e in est) * 60
-    st.caption(f"Totale stimato ≈ {_fmt_time(tot)} su un PC desktop tipico (stima indicativa: dipende da CPU e memoria). "
+    calib = (i18n.tr("stima calibrata su {n} simulazioni già fatte su questo PC (×{k:.2f}), sempre indicativa").format(
+             n=n_cal, k=k_time) if n_cal else
+             i18n.tr("su un PC desktop tipico (stima indicativa: dipende da CPU e memoria; si calibra da sola dopo le prime simulazioni)"))
+    st.caption(f"Totale stimato ≈ {_fmt_time(tot)}, {calib}. "
                "Le simulazioni girano una dopo l'altra in background: puoi continuare a usare FeedLab o chiuderlo.")
     study = {"Singola simulazione": "", "Convergenza della mesh": "convergenza",
              "Sweep di un parametro": f"sweep {sweep[0] if sweep else ''}"}[mode]

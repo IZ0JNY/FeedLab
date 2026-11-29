@@ -593,7 +593,7 @@ def _slug(s: str) -> str:
 
 
 def create_job(geo, cfg, label: str = "", study: str = "", project: dict | None = None) -> Path:
-    from .openems_sim import make_deep_script
+    from .openems_sim import make_deep_script, mesh_estimate
     stamp = time.strftime("%Y%m%d-%H%M%S")
     name = _slug(f"{stamp}_{geo.kind}_{geo.f_ghz:g}GHz_{label}")
     jd = work_dir() / name
@@ -608,6 +608,10 @@ def create_job(geo, cfg, label: str = "", study: str = "", project: dict | None 
     meta = {"label": label or geo.kind, "study": study, "kind": geo.kind, "f_ghz": geo.f_ghz, "created": time.time(),
             "script": script.name, "params": {k: v for k, v in geo.params.items() if isinstance(v, (int, float))},
             "cells_per_lambda": cfg.cells_per_lambda, "project": project or {}}
+    try:
+        meta["est_time_s"] = 60.0 * float(mesh_estimate(geo, cfg)["time_min"])     # uncalibrated, for calibration
+    except Exception:
+        pass
     (jd / "job.json").write_text(json.dumps(meta, indent=1, default=str))
     return jd
 
@@ -741,6 +745,28 @@ def job_state(jd: str | Path) -> dict:
             "energy_db": -e_db if en else None, "speed_mcs": float(sp[-1]) if sp else None,
             "elapsed_s": elapsed, "eta_s": eta, "error": stt.get("error", ""), "summary": stt,
             "has_results": (jd / "results.json").exists(), "log_tail": log[-4000:]}
+
+
+def time_calibration(jobs: list[dict] | None = None, last: int = 10) -> tuple[float, int]:
+    """(factor, n): median of real / estimated duration of the last `last` completed simulations on this PC
+    (their folder is local), so that the estimate of new runs follows this machine. (1.0, 0) without data."""
+    jobs = list_jobs() if jobs is None else jobs
+    ratios = []
+    for j in jobs:
+        if j["state"] != "done":
+            continue
+        est = read_json(Path(j["dir"]) / "job.json").get("est_time_s")
+        real = (j.get("summary") or {}).get("total_s")
+        if est and real and est > 0 and real > 0:
+            ratios.append(float(real) / float(est))
+        if len(ratios) >= last:
+            break
+    if not ratios:
+        return 1.0, 0
+    ratios.sort()
+    m = len(ratios) // 2
+    med = ratios[m] if len(ratios) % 2 else 0.5 * (ratios[m - 1] + ratios[m])
+    return min(20.0, max(0.05, med)), len(ratios)
 
 
 def list_jobs() -> list[dict]:
