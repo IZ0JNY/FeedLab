@@ -8,6 +8,7 @@
 | 2 | **Controllo versione Python per le wheel openEMS**: troppo vecchio/recente/32 bit, cosa installare, Python adatti già sul PC | ✅ fatto |
 | 3 | **🩺 Info diagnostica e log degli errori**: pulsante nella barra laterale con versione, sistema, Python e pacchetti, openEMS (versione, ultime simulazioni ed errori), progetto corrente e ultime righe del log, da copiare o salvare; gli errori (anche quelli gestiti in silenzio e quelli dei thread) finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione; la segnalazione GitHub chiede di incollare il testo | ✅ fatto |
 | 4 | **📊 Confronta progetti** (Output di progetto): due o più file di progetto, anche il progetto aperto e quelli del repository pubblico, uno accanto all'altro senza ricalcolare: tabella (guadagno, G/T, η e fattori, livello al bordo, T antenna, S11, centro di fase, perdite) con migliore/peggiore evidenziati, differenze rispetto al primo, lobi E/H sovrapposti, fattori dell'efficienza a barre, S11 in banda, CSV | ✅ fatto |
+| 5 | **④ Lobo da CST / HFSS / GRASP** (Misure vs simulazione): lobo del feed esportato da CST (ASCII), HFSS (.csv, .ffd) o GRASP (.cut) sovrapposto alla simulazione FeedLab, con larghezza a −10 dB, livello al bordo, efficienza e fattori sulla parabola scelta, centro di fase; formato riconosciuto dal contenuto, piani scambiabili per feed polarizzato lungo y | ✅ fatto |
 
 ---
 
