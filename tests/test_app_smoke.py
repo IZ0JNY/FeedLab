@@ -225,6 +225,30 @@ def test_openems_invitation_after_some_changes(isolated):
     assert any("openEMS" in t for t in shown)
 
 
+def test_measurements_tab_overlays_simulation(isolated):
+    """Tab Misure vs simulazione: S11, pattern table and sun / cold sky Y laid over the simulation, saved in the
+    project state."""
+    import numpy as np
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    f = np.linspace(23.0, 25.0, 81)
+    th = np.arange(-90, 91, 5)
+    at.session_state["measurements"] = {"s11": {"source": "t", "name": "feed.s1p", "f_ghz": f.tolist(),
+                                                "s11_db": np.minimum(-25 + 15 * ((f - 24.1) / 0.6) ** 2, -2).tolist()}}
+    at.session_state["meas_pat_text"] = "\n".join(f"{t}; {-12 * (t / 50) ** 2:.1f}; {-12 * (t / 48) ** 2:.1f}" for t in th)
+    at.session_state["meas_y_cold"] = 3.5
+    at.session_state["meas_y_sun"] = 12.0
+    at.session_state["meas_flux"] = 600.0
+    at.run()
+    assert not at.exception, _errors(at)
+    summ = at.session_state["measurements"]["summary"]
+    assert set(summ) == {"s11", "pattern", "noise"}
+    assert {"E", "H", "amplitude_eff_meas"} <= set(summ["pattern"])
+    assert summ["noise"]["t_ant_meas"] > 0 and summ["noise"]["eta_meas"] > 0
+    assert at.session_state["measurements"]["noise"]["y_sun"] == 12.0
+
+
 @pytest.mark.parametrize("lang", ["it", "en"])
 def test_app_runs_with_diagonal_horn(isolated, monkeypatch, lang):
     """The diagonal horn (Love) goes through every tab: design, fast simulation, lab, drawing and CAD."""

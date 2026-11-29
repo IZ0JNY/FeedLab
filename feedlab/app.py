@@ -589,14 +589,14 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
-                "🖥️ Full-wave openEMS", "📦 Output di progetto", "ℹ️ Credits"])
+                "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"])
 
 
 def _project_snapshot():
     """Plain copy of what the project file needs (the build runs in a background thread)."""
     keys = ["f_ghz", "dish", "feed_kind", "material", "overrides", "wall", "base_t", "base_shape", "wr_wg", "mount_cfg",
             "mount_ui", "plate_rf", "fd_design", "ill_mode", "ill_taper", "ill_goal", "outer_mode", "outer_fillet",
-            "lab_scenario"]
+            "lab_scenario", "measurements"]
     return {k: S.get(k) for k in keys}
 
 
@@ -646,6 +646,8 @@ def _apply_project(p: dict):
         S["base_shape"] = i["base_shape"]
         S["base_shape_band"] = f
     _project.apply(S, p)             # also maps a feed type no longer in the list to its base type
+    from feedlab import app_measure as _am
+    _am.restore_widgets(S)
     S["cands"] = None
 
 # ---------------------------------------------------------------- 1 wizard
@@ -1945,6 +1947,42 @@ with tabs[10]:
             c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
         if _pl[_pick].get("step"):
             c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
+
+# ---------------------------------------------------------------- measurements vs simulation
+def _measure_sim_s11(f_lo, f_hi):
+    """Simulated S11 curves over the measured range: fast mode matching (where available) and openEMS (if loaded)."""
+    out = []
+    geo = current_geometry()
+    if not isinstance(geo, geometry.RectHornGeometry) and geo.kind in geometry.MODEMATCH_OK:
+        a, b = max(f_lo, 0.85 * S.f_ghz), min(f_hi, 1.15 * S.f_ghz)
+        if b > a:
+            mm = run_modematch(tuple(geo.staircase()), tuple(np.linspace(a, b, 31)), 16)
+            out.append(("FeedLab rapido", mm.f_ghz, mm.s11_db))
+    fw = S.get("fullwave")
+    if fw is not None and fw.get("s11") is not None:
+        out.append(("openEMS", fw["freq_ghz"], 20 * np.log10(np.abs(fw["s11"]) + 1e-15)))
+    return out
+
+
+def _measure_sim_pattern():
+    fw = S.get("fullwave")
+    if fw is not None:
+        return fw["pattern"], "openEMS"
+    geo = current_geometry()
+    is_rect = isinstance(geo, geometry.RectHornGeometry)
+    if not is_rect and geo.kind not in geometry.MODEMATCH_OK:
+        return None, ""
+    pat, _ = quick_pattern(geo.kind, tuple(geo.staircase()) if not is_rect else (), S.f_ghz,
+                           (geo.params["a"], geo.params["b"], geo.params["aperture_H"], geo.params["aperture_E"],
+                            geo.params["axial_length"]) if is_rect else None)
+    return pat, "FeedLab rapido"
+
+
+with tabs[11], contextlib.suppress(_Skip):
+    _need()
+    from feedlab import app_measure
+    app_measure.render(S, current_geometry(), S.dish or wizard.dish_from_prime(600, 0.6), S.f_ghz,
+                       _measure_sim_s11, _measure_sim_pattern)
 
 with tabs[-1]:
     from feedlab import credits as _credits
