@@ -79,6 +79,7 @@ f/D 0.4 a 24 GHz λ/80 (`corrugated_fine.py`) era simulato a 24 GHz, dove l'erro
 - Ottimo: `results/axial_corrugated_fD0.75_243cyl_best.json`, storico `…_243cyl.jsonl`, conferma `…_243cyl_fine.json`.
 - Campi lontani λ/80: `results/openems_fD0.75/axial_corrugated_{24.048,47.088}GHz_80cpl/`, confronto
   `results/openems_fD0.60/axial_corrugated_24.048GHz_80cpl/`.
+- Viste 3D con la piastrina WR (solo visualizzazione): `results/preview_andrew243/`, `python fdtd/render_243.py`.
 - Progetti FeedLab: `feeds/axial_corrugated_andrew243_fD0.75/` (anche in `results/feedlab/`, con il confronto
   `ref_corrugated_fD0.60_andrew243_24.048GHz_2.4m.feedlab.json`).
 
