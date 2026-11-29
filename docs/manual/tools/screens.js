@@ -1,48 +1,95 @@
-// Usage: node screens.js <url> <outdir> <labels.json>
+// Drives FeedLab for the manual's screenshots. node screens.js <url> <outdir> <labels.json>
 const { chromium } = require('playwright');
 const fs = require('fs');
+const [URL, OUT, LF] = process.argv.slice(2);
+const L = JSON.parse(fs.readFileSync(LF, 'utf8'));
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rx = (s) => new RegExp(esc(s));
 (async () => {
-  const [url, out, labf] = process.argv.slice(2);
-  const L = JSON.parse(fs.readFileSync(labf, 'utf8'));
-  const plain = (t) => t.replace(/^[^\p{L}\p{N}]+/u, '');
-  fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: 1440, height: 950 } });
+  const ctx = await b.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
+  const p = await ctx.newPage();
   const idle = async (extra = 1500) => {
-    await p.waitForTimeout(1200);
-    for (let i = 0; i < 300; i++) { if (!(await p.locator('[data-testid="stStatusWidget"]').count())) break; await p.waitForTimeout(1000); }
+    await p.waitForTimeout(1000);
+    for (let i = 0; i < 600; i++) {
+      const busy = (await p.locator('[data-testid="stStatusWidget"]').count()) + (await p.locator('[data-stale="true"]').count())
+        + (await p.locator('[data-testid="stSpinner"]').count());
+      if (!busy) break; await p.waitForTimeout(1000); }
     await p.waitForTimeout(extra);
   };
-  const shot = async (name, full = false) => { await p.screenshot({ path: `${out}/${name}.png`, fullPage: full }); };
-  const tab = async (i) => { await p.getByRole('tab').nth(i).click(); await idle(); await p.evaluate(() => window.scrollTo(0, 0)); };
-  await p.goto(url, { waitUntil: 'networkidle' });
-  await idle(2000);                                       // no BETA popup since 0.4.15 (no expiry)
-  await shot('01_wizard');
-  if (process.env.SHOTS_UNTIL === '01') { await b.close(); return; }
-  await p.getByRole('button', { name: L.find }).click();
-  await p.waitForSelector(`text=${L.use}`, { timeout: 240000 }); await idle();
-  await shot('02_wizard_result');
-  await p.getByRole('button', { name: L.use }).click(); await idle();
-  await tab(1);
-  await p.getByRole('combobox', { name: L.ftype }).first().click();
-  await p.getByRole('option', { name: /Pickett-Potter/ }).first().click(); await idle(3000);
-  await shot('03_design');
-  await tab(2);
-  await p.getByText(plain(L.tolhead)).first().waitFor({ timeout: 300000 }); await idle(3000);
-  await p.evaluate(() => window.scrollTo(0, 0)); await shot('04_lab');
-  const tb = p.locator('button', { hasText: plain(L.tol) }).first();
-  await tb.scrollIntoViewIfNeeded(); await tb.click(); await p.getByText(plain(L.crit)).first().waitFor({ timeout: 300000 }); await idle(3000);
-  await p.waitForTimeout(1000); await p.getByText(plain(L.tolhead)).first().scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, -60));
-  await shot('05_tolerances');
-  await tab(3); await idle(3000); await shot('06_simulation');
-  await tab(4); await idle(3000); await shot('07_lobe3d');
-  await tab(5); await idle(3000); await shot('08_model3d');
-  await tab(6); await shot('09_drawing');
-  await tab(7);
-  const hc = p.getByText(L.holes).first(); if (await hc.count()) { await hc.click(); await idle(6000); }
-  await shot('10_plate');
-  await tab(8); await shot('11_openems');
-  const sub = p.getByRole('tab', { name: /⑤/ }); if (await sub.count()) { await sub.click(); await idle(); await shot('12_spacemap'); }
-  await tab(9); await shot('13_credits');
+  const css = async () => p.addStyleTag({ content: '[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stHeader"]{display:none!important} [data-testid="stToast"]{display:none!important}' });
+  const scroller = `(() => { const m=document.querySelector('[data-testid="stMain"]')||document.querySelector('section.main'); let e=m; while(e && e.scrollHeight<=e.clientHeight+5) e=e.parentElement; return e||document.scrollingElement; })()`;
+  const scrollTo = async (y) => { await p.evaluate(`(${scroller}).scrollTo(0, ${y})`); await p.waitForTimeout(800); };
+  const scrollBy = async (y) => { await p.evaluate(`(${scroller}).scrollBy(0, ${y})`); await p.waitForTimeout(800); };
+  const shot = async (n) => { await p.mouse.move(2, 2); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
+  const safe = async (name, fn) => { try { await fn(); } catch (e) { console.log('skip', name, String(e).slice(0, 200)); } };
+  const pick = async (label, opt, typed) => { const c = p.getByRole('combobox', { name: label }).first(); await c.click(); if (typed) { await p.keyboard.type(typed); await p.waitForTimeout(500); } await p.getByRole('option', { name: opt }).first().click(); await idle(); };
+  const tab = async (i) => { await p.getByRole('tab', { name: L.tabs[i], exact: true }).first().click(); await idle(3000); await scrollTo(0); };
+  const into = async (text) => { await p.getByText(text, { exact: false }).first().scrollIntoViewIfNeeded(); await p.waitForTimeout(600); };
+  const click = async (name) => { await p.getByRole('button', { name: rx(name) }).first().click(); await idle(); };
+  const sub = async (name) => { await p.getByRole('tab', { name: rx(name) }).first().click(); await idle(2000); };
+
+  await p.goto(URL, { waitUntil: 'networkidle' }); await idle(2500); await css();
+  await shot('s01_start');
+  await pick(L.band, /24\.048/);
+  await pick(L.material, rx(L.mat_opt), L.mat_opt.slice(0, 8));
+  await safe('matinfo', async () => { await click(L.matinfo); await idle(1500); await shot('s03_materials'); await p.keyboard.press('Escape'); await idle(); });
+  await pick(L.maker, /Channel Master/, 'Channel');
+  await pick(L.model, /243/, '243');
+  await shot('s04_wizard');
+  await safe('illum', async () => { const e = p.locator('summary', { hasText: L.illum }).first(); await idle(1500); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s05_illumination'); });
+  await scrollTo(0);
+  await click(L.find);
+  await p.waitForSelector(`text=${L.use.replace('➡️ ', '')}`, { timeout: 300000 }); await idle();
+  await p.getByRole('combobox', { name: L.pick }).first().scrollIntoViewIfNeeded(); await scrollBy(120); await shot('s06_ranking');
+  await pick(L.pick, /Dual-Flare/, 'Dual-Flare');
+  await click(L.use); await idle(2000);
+  await scrollTo(0); await shot('s02_sidebar');
+  await safe('diag', async () => { await click(L.diag); await p.getByRole('dialog').first().waitFor(); await idle(2000); await shot('s40_diagnostics'); await p.keyboard.press('Escape'); await idle(); });
+
+  await tab(1); await shot('s07_design');
+  await safe('cnc', async () => { const e = p.locator('summary', { hasText: L.cnc.slice(0, 20) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s08_cnc'); });
+
+  await tab(2); await idle(8000); await shot('s09_lab');
+  await scrollBy(820); await shot('s10_lab_result');
+  await safe('advice', async () => { await into(L.advice); await shot('s11_lab_advice'); });
+  await safe('sens', async () => { const s = p.getByRole('button', { name: rx(L.sens) }).first(); await s.scrollIntoViewIfNeeded(); await s.click(); await idle(4000); await s.scrollIntoViewIfNeeded(); await scrollBy(250); await shot('s12_lab_sens'); });
+  await safe('opt', async () => { await into(L.opt); await shot('s13_lab_opt'); });
+  await safe('tol', async () => { const t = p.getByRole('button', { name: rx(L.tol) }).first(); await t.scrollIntoViewIfNeeded(); await t.click(); await idle(4000); await p.getByText(L.crit).first().waitFor({ timeout: 300000 }); await idle(1500); await into(L.tolhead); await shot('s14_lab_tol'); await scrollBy(700); await shot('s15_lab_tol2'); });
+
+  await tab(3); await idle(3000); await shot('s16_sim');
+  await scrollBy(820); await shot('s17_sim_pattern');
+  await scrollBy(820); await shot('s18_sim_eff');
+  await tab(4); await idle(3000); await shot('s19_lobe3d');
+  await tab(5); await idle(4000); await shot('s20_model3d');
+
+  await tab(6); await idle(4000); await shot('s21_mount');
+  await safe('mount_plate', async () => { await p.getByText(L.plate_scheme.slice(0, 28), { exact: false }).first().click(); await idle(5000); await scrollTo(0); await shot('s22_mount_plate'); });
+  await safe('adv', async () => { const e = p.locator('summary', { hasText: L.adv.slice(0, 12) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s23_mount_adv'); await scrollBy(700); await shot('s24_mount_adv2'); await scrollBy(900); await shot('s25_mount_3d'); });
+
+  await tab(7); await idle(3000); await shot('s26_plate');
+  await safe('platepdf', async () => { await click(L.platepdf); await idle(4000); await scrollBy(650); await shot('s27_plate_views'); });
+
+  await tab(8); await safe('pdf', async () => { await click(L.pdf); await idle(4000); }); await scrollTo(0); await shot('s28_drawing');
+  await safe('scripts', async () => { await into(L.scripts); await shot('s29_scripts'); });
+
+  await tab(9); await idle(2000); await shot('s30_openems');
+  await safe('new', async () => { await sub(L.new); await shot('s31_openems_new'); await scrollBy(600); await shot('s32_openems_new2'); });
+  await safe('sm', async () => { await scrollTo(0); await sub(L.sm); await shot('s33_spacemap'); });
+
+  await tab(10); await safe('gen', async () => { await click(L.gen); await p.waitForSelector(`text=${L.dlall.replace('⬇️ ', '')}`, { timeout: 300000 }); await idle(2000); }); await scrollTo(0); await shot('s34_output');
+  await scrollBy(820); await shot('s35_output2');
+  await safe('cmp', async () => {
+    await p.locator('[data-testid="stFileUploader"]', { hasText: L.cmp_up }).first().locator('input[type=file]').setInputFiles(L.cmp_files);
+    await idle(3000); await into(L.cmp); await scrollBy(660); await shot('s41_compare'); await scrollBy(1050); await shot('s42_compare2'); });
+
+  await tab(11); await idle(2000); await shot('s36_measure');
+  await safe('m2', async () => { await sub(L.m2); await shot('s37_measure_pattern'); });
+  await safe('m3', async () => { await sub(L.m3); await shot('s38_measure_sun'); });
+  await safe('m4', async () => { await scrollTo(0); await sub(L.m4);
+    await p.locator('[data-testid="stFileUploader"]', { hasText: L.cut_up.slice(0, 14) }).first().locator('input[type=file]').setInputFiles(L.cut_file);
+    await idle(3000); await shot('s43_measure_cst'); await scrollBy(600); await shot('s44_measure_cst2'); });
+
+  await tab(12); await idle(2000); await shot('s39_credits');
   await b.close();
 })();

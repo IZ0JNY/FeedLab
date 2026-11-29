@@ -89,3 +89,13 @@ def test_only_italian_and_english_with_manuals():
     for lang, src in (("it", "manuale_it.md"), ("en", "user_manual_en.md")):
         imgs = re.findall(r"\{IMG\}/([\w.]+)", (man / src).read_text(encoding="utf-8"))
         assert len(imgs) >= 13 and all((man / "img" / lang / f).exists() for f in imgs), lang
+
+
+def test_manual_cover_and_pdfs():
+    """The manual cover uses FeedLab's own 3D renders (docs/manual/tools/make_cover.py) and both PDFs exist."""
+    from pathlib import Path
+    man = Path(__file__).resolve().parent.parent / "docs" / "manual"
+    for f in ("hero_w2imu", "corrugated", "ve4ma", "chaparral", "diagonal", "pickett", "plate_drawing"):
+        assert (man / "img" / "cover" / f"{f}.png").exists(), f
+    for pdf in i18n.MANUALS.values():
+        assert (man / pdf).stat().st_size > 100_000, pdf
