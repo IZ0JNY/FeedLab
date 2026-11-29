@@ -1,3 +1,27 @@
+## FeedLab 0.4.31 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.31.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.31-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.31-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Tromba diagonale, Love** nella lista dei feed: tromba quadrata alimentata dalla sua guida quadrata d'ingresso (campo lungo la diagonale), lato = 101λ / ampiezza a −10 dB (A.W. Love, W1GHZ 6.5.3). Lobi E/H quasi uguali, circa 70 % di efficienza, lobi cross-polari a −15…−20 dB nei piani dei lati. Laboratorio, procedura guidata, disegno PDF e STEP/STL; lamiera o stampa 3D.
+- **Nuova scheda 🧪 Misure vs simulazione:** le misure fatte sul feed e in stazione sovrapposte alla simulazione dello stesso feed sulla stessa parabola.
+  - **S11** da file Touchstone (.s1p/.s2p) o CSV, con correzione della perdita di cavo e adattatore, scarto RMS e medio, spostamento della risonanza e banda sotto −15 dB.
+  - **Diagramma di radiazione** misurato nei piani E e H: larghezza a −10 dB, asimmetria, livello al bordo, spillover × illuminazione.
+  - **Sun noise e Y cielo freddo / terreno:** T antenna dalla misura, η dal sun noise, flusso solare interpolato dai valori RSTN a 8.8 e 15.4 GHz.
+  - Guida pratica a ogni misura, cause probabili degli scarti; le misure si salvano nel file di progetto.
+
+### 🇬🇧 What's new
+- **Diagonal horn, Love** in the feed list: square horn fed by its square input guide (field along the diagonal), side = 101λ / width at −10 dB (A.W. Love, W1GHZ 6.5.3). Nearly equal E/H patterns, about 70 % efficiency, cross-polar lobes at −15…−20 dB in the planes of the sides. Laboratory, guided procedure, PDF drawing and STEP/STL; sheet metal or 3D print.
+- **New 🧪 Measurements vs simulation tab:** the measurements made on the feed and at the station laid over the simulation of the same feed on the same dish.
+  - **S11** from a Touchstone (.s1p/.s2p) or CSV file, with cable and adapter loss correction, RMS and mean difference, resonance shift and band below −15 dB.
+  - **Radiation pattern** measured in the E and H planes: width at −10 dB, asymmetry, edge level, spillover × illumination.
+  - **Sun noise and cold sky / ground Y-factor:** antenna temperature from the measurement, η from the sun noise, solar flux interpolated from the RSTN values at 8.8 and 15.4 GHz.
+  - Practical guide for each measurement and likely causes of the differences; the measurements are saved in the project file.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 0.4.30 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.30.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.30-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.30-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click; da questa versione niente pacchetto .deb / no .deb package from this version on). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
