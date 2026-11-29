@@ -4,6 +4,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Feedback utenti 0.4.30 (openEMS)**: «Convergenza della mesh» a 10 GHz non dà più errore (le celle preimpostate sono sempre tra le opzioni: 60/120/150); una simulazione viene detta «interrotta» solo se il log è fermo da 3 minuti, pulsante «Aggiorna lo stato»; avviso e avvio bloccato se openEMS è troppo vecchio (manca AddCircWaveGuidePort, serve v0.0.37+); l'anteprima geometria mostra l'errore e il log se fallisce; etichetta facoltativa per le simulazioni, celle/λ nel nome, pulsante «Vedi i risultati» su ogni simulazione completata | ✅ fatto |
 
 ---
 
