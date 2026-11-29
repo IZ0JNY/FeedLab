@@ -38,8 +38,9 @@ COVER_TXT = {
                lead="Dalla parabola al pezzo finito: scelta del feed, progetto, simulazione, tolleranze, "
                     "piastrina λ/4, montaggio, disegni PDF, STEP e STL, verifica full-wave con openEMS e confronto "
                     "con le misure.",
-               hero="Dual-Flare, IZ0JNY · 10.368 GHz · sezione a quarto dal modello 3D di FeedLab",
-               names=["Axial Corrugated", "W2IMU dual-mode", "Chaparral", "Tromba diagonale", "Pickett-Potter"],
+               hero="W2IMU dual-mode · 10.368 GHz · sezione a quarto dal modello 3D di FeedLab",
+               plate="Piastrina λ/4 WR-90 del W2IMU: quote in mm dal disegno PDF di FeedLab",
+               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Tromba diagonale", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
                license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab",
                toc="Indice", page="pag."),
@@ -48,8 +49,9 @@ COVER_TXT = {
                lead="From the dish to the finished part: feed choice, design, simulation, tolerances, λ/4 matching "
                     "plate, assembly, PDF drawings, STEP and STL, full-wave check with openEMS and comparison with "
                     "measurements.",
-               hero="Dual-Flare, IZ0JNY · 10.368 GHz · quarter section from FeedLab's 3D model",
-               names=["Axial Corrugated", "W2IMU dual-mode", "Chaparral", "Diagonal horn", "Pickett-Potter"],
+               hero="W2IMU dual-mode · 10.368 GHz · quarter section from FeedLab's 3D model",
+               plate="W2IMU λ/4 WR-90 plate: dimensions in mm from FeedLab's PDF drawing",
+               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Diagonal horn", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
                license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab",
                toc="Contents", page="p."),
@@ -93,7 +95,7 @@ def cover_html(lang: str) -> str:
     t = COVER_TXT[lang]
     img = (HERE / "img" / "cover").as_uri()
     thumbs = "".join(f'<figure><div class="tb"><img src="{img}/{f}.png"></div><figcaption>{n}</figcaption></figure>'
-                     for f, n in zip(["corrugated", "w2imu", "chaparral", "diagonal", "pickett"], t["names"]))
+                     for f, n in zip(["corrugated", "ve4ma", "chaparral", "diagonal", "pickett"], t["names"]))
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>
 @page {{ size: A4; margin: 0; }}
 * {{ box-sizing: border-box; }}
@@ -114,10 +116,14 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 .hero {{ position: absolute; right: 12mm; top: 56mm; height: 136mm; width: 98mm; display: flex; justify-content: center; }}
 .hero img {{ height: 100%; filter: drop-shadow(0 6mm 7mm rgba(0,0,0,.55)); }}
 .herocap {{ position: absolute; right: 12mm; top: 194mm; width: 98mm; text-align: center; font-size: 8pt; color: {STEEL}; }}
-.ver {{ position: absolute; left: 16mm; top: 150mm; }}
+.ver {{ position: absolute; left: 16mm; top: 122mm; }}
 .ver .pill {{ display: inline-block; border: 1px solid {GOLD}; color: {GOLD}; padding: 1.6mm 4mm; border-radius: 10mm;
   font-size: 11pt; font-weight: 600; }}
-.strip {{ position: absolute; left: 12mm; right: 12mm; top: 206mm; display: flex; gap: 3.5mm; }}
+.plate {{ position: absolute; left: 16mm; top: 134mm; width: 70mm; height: 63mm; background: #fff; border-radius: 2mm;
+  border-top: 1.2mm solid {GOLD}; padding: 2.5mm; transform: rotate(-2deg); box-shadow: 0 3mm 6mm rgba(0,0,0,.5); }}
+.plate img {{ width: 100%; height: 100%; object-fit: contain; }}
+.platecap {{ position: absolute; left: 16mm; top: 199mm; width: 74mm; font-size: 7.5pt; color: {STEEL}; }}
+.strip {{ position: absolute; left: 12mm; right: 12mm; top: 210mm; display: flex; gap: 3.5mm; }}
 .strip figure {{ margin: 0; flex: 1; }}
 .strip .tb {{ height: 40mm; border-radius: 3mm; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
   display: flex; align-items: center; justify-content: center; padding: 3mm; }}
@@ -135,8 +141,10 @@ body {{ width: 210mm; height: 297mm; overflow: hidden; font-family: "Segoe UI", 
 <div class="rule"></div>
 <div class="title"><h1>{t['title']}</h1><div class="band">{t['band']}</div><p>{t['lead']}</p></div>
 <div class="ver"><span class="pill">{t['version']} {__version__}</span></div>
-<div class="hero"><img src="{img}/hero_dualflare.png"></div>
+<div class="hero"><img src="{img}/hero_w2imu.png"></div>
 <div class="herocap">{t['hero']}</div>
+<div class="plate"><img src="{img}/plate_drawing.png"></div>
+<div class="platecap">{t['plate']}</div>
 <div class="strip">{thumbs}</div>
 <div class="foot"><div><div class="a">{t['author']}</div><div class="b">{t['license']}</div></div>
 <div class="r"><div class="a">FeedLab {__version__}</div><div class="b">© 2026 IZ0JNY</div></div></div>
