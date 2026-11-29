@@ -1,0 +1,100 @@
+"""3D renders of FeedLab feeds for the manual cover: docs/manual/img/cover/*.png
+
+    python docs/manual/tools/make_cover.py
+
+Builds each feed with FeedLab's own geometry and CAD (the same solids as the STEP/STL export), cuts a quarter
+away to show the inside and renders it with Plotly in headless Chromium (Playwright for Node), transparent
+background.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import plotly.graph_objects as go
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+from feedlab import cad, geometry  # noqa: E402
+
+OUT = ROOT / "docs" / "manual" / "img" / "cover"
+
+BRASS, SILVER, COPPER, ALU = "#d4a82a", "#d9dde3", "#c8734a", "#b9c2cc"
+# name, kind, f GHz, f/D, colour, camera eye, cut
+FEEDS = [
+    ("hero_dualflare", "iz0jny", 10.368, 0.70, BRASS, (1.25, 1.45, 0.55), True, 2200, 2200),
+    ("corrugated", "axial_corrugated", 10.368, 0.60, COPPER, (1.2, 1.5, 0.75), True, 1200, 1200),
+    ("w2imu", "w2imu_oe2igl", 10.368, 0.70, SILVER, (1.2, 1.5, 0.75), True, 1200, 1200),
+    ("chaparral", "chaparral", 10.368, 0.32, ALU, (1.0, 1.3, 1.5), True, 1200, 1200),
+    ("diagonal", "diagonal_horn", 10.368, 0.70, BRASS, (1.5, -1.3, 0.8), False, 1200, 1200),
+    ("pickett", "pickett_potter", 24.048, 0.70, SILVER, (1.2, 1.5, 0.75), True, 1200, 1200),
+]
+
+JS = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const jobs = JSON.parse(require('fs').readFileSync(process.argv[2]));
+  const b = await chromium.launch();
+  for (const j of jobs) {
+    const p = await b.newPage({ viewport: { width: j.w, height: j.h }, deviceScaleFactor: 1 });
+    await p.goto('file://' + j.html, { waitUntil: 'load' });
+    await p.waitForTimeout(2500);
+    await p.screenshot({ path: j.png, omitBackground: true });
+    await p.close();
+  }
+  await b.close();
+})();
+"""
+
+
+def figure(kind, f, fD, colour, eye, cut, w, h):
+    if kind == "diagonal_horn":
+        geo = geometry.build_diagonal(f, fD)
+    else:
+        geo = geometry.build(kind, f, fD=fD)
+    v, t = cad.mesh(geo, cut=cut and kind != "diagonal_horn")
+    v = v - v.mean(axis=0)
+    fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=t[:, 0], j=t[:, 1], k=t[:, 2], color=colour,
+                              flatshading=False,
+                              lighting=dict(ambient=0.38, diffuse=0.85, specular=0.9, roughness=0.25, fresnel=0.4,
+                                            facenormalsepsilon=0, vertexnormalsepsilon=0),
+                              lightposition=dict(x=1500, y=2500, z=3000)))
+    n = (eye[0] ** 2 + eye[1] ** 2 + eye[2] ** 2) ** 0.5
+    eye = tuple(e * 2.9 / n for e in eye)            # whole feed in frame
+    ax = dict(visible=False, showbackground=False)
+    fig.update_layout(width=w, height=h, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="rgba(0,0,0,0)",
+                      scene=dict(aspectmode="data", xaxis=ax, yaxis=ax, zaxis=ax, bgcolor="rgba(0,0,0,0)",
+                                 camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]), up=dict(x=0, y=0, z=1))),
+                      showlegend=False)
+    return fig
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix="feedlab_cover_"))
+    jobs = []
+    for name, kind, f, fD, col, eye, cut, w, h in FEEDS:
+        html = tmp / f"{name}.html"
+        figure(kind, f, fD, col, eye, cut, w, h).write_html(str(html), include_plotlyjs=True, full_html=True,
+                                                             config={"displayModeBar": False})
+        jobs.append({"html": str(html), "png": str(OUT / f"{name}.png"), "w": w, "h": h})
+    jf = tmp / "jobs.json"
+    jf.write_text(json.dumps(jobs))
+    js = tmp / "render.js"
+    js.write_text(JS)
+    npm_root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True).stdout.strip()
+    subprocess.run(["node", str(js), str(jf)], check=True, env={**os.environ, "NODE_PATH": npm_root})
+    from PIL import Image                               # trim the transparent margin
+    for j in jobs:
+        im = Image.open(j["png"])
+        im.crop(im.getbbox()).save(j["png"])
+        print(j["png"], im.getbbox())
+
+
+if __name__ == "__main__":
+    main()
