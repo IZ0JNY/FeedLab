@@ -1858,6 +1858,99 @@ with tabs[7], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- credits
 # ---------------------------------------------------------------- project outputs
+def _compare_section():
+    """📊 Several project files side by side: table, E/H patterns, S11 and efficiency factors (no recalculation)."""
+    from feedlab import compare as _cmp
+    st.subheader("📊 Confronta progetti")
+    st.caption("Metti a confronto due o più file di progetto (.json), anche fatti con f/D, frequenze o parabole diverse: "
+               "FeedLab usa i risultati salvati nei file, senza ricalcolare.")
+    ups = st.file_uploader("File di progetto da confrontare", type=["json"], accept_multiple_files=True, key="cmp_up")
+    use_cur = st.checkbox("Includi il progetto aperto", value=True, key="cmp_cur", disabled=bool(_missing()))
+    entries, errs = [], []
+    if use_cur and not _missing():
+        try:
+            from feedlab import project as _project
+            _sig = repr(_project_snapshot())
+            if S.get("cmp_cur_sig") != _sig:          # the open design is computed again only when it changed
+                S["cmp_cur_data"] = _project.build(_project_snapshot(), current_geometry(), _fd_design())
+                S["cmp_cur_sig"] = _sig
+            entries.append(_cmp.entry(S["cmp_cur_data"], i18n.tr("Progetto aperto")))
+        except Exception as e:
+            _diag.log_exc("open project for the comparison")
+            errs.append(f"{i18n.tr('Progetto aperto')}: {e}")
+    for u in ups or []:
+        try:
+            entries.append(_cmp.entry(u.getvalue(), u.name))
+        except Exception as e:
+            errs.append(f"{u.name}: {e}")
+    for name, data in (S.get("cmp_extra") or {}).items():
+        try:
+            entries.append(_cmp.entry(data, name))
+        except Exception as e:
+            errs.append(f"{name}: {e}")
+    if S.get("cmp_extra"):
+        if st.button(_T("🗑️ Togli dal confronto i {n} progetti del repository", n=len(S["cmp_extra"])), key="cmp_clr"):
+            S["cmp_extra"] = {}
+            st.rerun()
+    for e in errs:
+        st.warning(i18n.tr("File non valido") + f": {e}")
+    if len(entries) < 2:
+        st.info("Carica almeno due progetti (o uno più il progetto aperto) per vederli a confronto.")
+        return
+    entries = _cmp.unique_names(entries)
+    head, rows, marks = _cmp.table(entries)
+    import html as _h
+    _col = {1: "background:#c8f0c8;color:#000", -1: "background:#f6d0d0;color:#000", 0: ""}
+    body = "".join("<tr>" + "".join(
+        f'<td style="{_col[marks[r][c - 2]] if c >= 2 else ""}">{_h.escape(i18n.tr(v) if c < 2 or r < 5 else v)}</td>'
+        for c, v in enumerate(row)) + "</tr>" for r, row in enumerate(rows))
+    _st.html('<style>.cmpt{border-collapse:collapse;font-size:13px;overflow-x:auto;display:block}'
+             '.cmpt th{background:#2e5c8a;color:#fff;padding:5px 8px;text-align:left}'
+             '.cmpt td{padding:4px 8px;border-top:1px solid #ccc5;white-space:nowrap}</style>'
+             '<table class="cmpt"><tr>' + "".join(f"<th>{_h.escape(i18n.tr(h))}</th>" for h in head) + "</tr>"
+             + body + "</table>")
+    st.caption("🟩 il valore migliore · 🟥 il peggiore, sulle righe dove più alto (o più basso) è meglio.")
+    for line in _cmp.deltas(entries):
+        st.markdown("• " + line)
+    _palette = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b", "#e377c2", "#17becf"]
+    c1, c2 = st.columns(2)
+    fig = go.Figure()
+    for k, e in enumerate(entries):
+        pt = _cmp.pattern(e)
+        if pt is None:
+            continue
+        th, E, H = pt
+        col = _palette[k % len(_palette)]
+        fig.add_trace(go.Scatter(x=th, y=E, name=f"{e.name} · E", line=dict(color=col)))
+        fig.add_trace(go.Scatter(x=th, y=H, name=f"{e.name} · H", line=dict(color=col, dash="dash")))
+    fig.update_layout(title=i18n.tr("Lobo del feed: piano E (continuo) e H (tratteggio)"), height=420,
+                      xaxis_title="θ (°)", yaxis_title="dB", yaxis=dict(range=[-40, 1]), xaxis=dict(range=[0, 180]),
+                      legend=dict(orientation="h", y=-0.25), margin=dict(t=40, b=10))
+    c1.plotly_chart(fig, width="stretch")
+    fig2 = go.Figure()
+    for k, e in enumerate(entries):
+        fac = _cmp.efficiency_factors(e)
+        if fac:
+            fig2.add_trace(go.Bar(x=[i18n.tr(x) for x in fac], y=list(fac.values()), name=e.name,
+                                  marker_color=_palette[k % len(_palette)]))
+    fig2.update_layout(title=i18n.tr("Fattori dell'efficienza (%)"), barmode="group", height=420,
+                       yaxis=dict(range=[min([70.0] + [v for t in fig2.data for v in t.y]) - 2, 100.5]),
+                       legend=dict(orientation="h", y=-0.25), margin=dict(t=40, b=10))
+    c2.plotly_chart(fig2, width="stretch")
+    curves = [(e, _cmp.s11_curve(e)) for e in entries]
+    curves = [(e, c) for e, c in curves if c is not None]
+    if curves:
+        fig3 = go.Figure()
+        for k, (e, (f, d)) in enumerate(curves):
+            fig3.add_trace(go.Scatter(x=f, y=d, name=e.name, line=dict(color=_palette[entries.index(e) % len(_palette)])))
+        fig3.add_hline(y=-15, line=dict(dash="dot", color="gray"))
+        fig3.update_layout(title=i18n.tr("S11 in banda (simulatore rapido)"), height=360, xaxis_title="f (GHz)",
+                           yaxis_title="S11 (dB)", margin=dict(t=40, b=10))
+        st.plotly_chart(fig3, width="stretch")
+    st.download_button("⬇️ Tabella del confronto (CSV)", _cmp.csv_text(entries).encode("utf-8"),
+                       file_name="FeedLab_confronto.csv", mime="text/csv", key="cmp_csv")
+
+
 with tabs[10]:
     st.header("📦 Output di progetto")
     st.caption("Scegli quali documenti generare: PDF delle simulazioni e dei disegni, tabella di tutte le quote e i dati, "
@@ -1984,6 +2077,16 @@ with tabs[10]:
             c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
         if _pl[_pick].get("step"):
             c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
+        if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+            try:
+                _it = S["pub_list"][S["pub_pick"]]
+                S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+            except Exception as e:
+                _diag.log_exc("adding a public project to the comparison")
+                st.warning(str(e))
+
+    st.divider()
+    _compare_section()
 
 # ---------------------------------------------------------------- measurements vs simulation
 def _measure_sim_s11(f_lo, f_hi):
