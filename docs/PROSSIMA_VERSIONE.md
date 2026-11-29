@@ -1,10 +1,18 @@
-# Modifiche per la prossima versione (0.4.31)
+# Modifiche per la prossima versione (0.4.32)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+
+---
+
+# Versione 0.4.31 (pubblicata, BETA TEST)
+
+| # | Richiesta | Stato |
+|---|---|---|
 | 1 | **Tromba diagonale, Love** nella lista feed: tromba quadrata dalla guida quadrata d'ingresso, lato = 101λ / ampiezza a −10 dB (A.W. Love, W1GHZ 6.5.3); lobo con modello d'apertura TE10 + TE01 (la potenza fuori dall'armonica m = 1 conta come cross-pol), laboratorio, procedura guidata, disegno PDF e STEP/STL; manuali IT/EN | ✅ fatto |
+| 2 | **Scheda 🧪 Misure vs simulazione**: S11 da .s1p/.s2p o CSV (correzione cavo, scarto RMS/medio, spostamento risonanza, banda < −15 dB), diagramma misurato nei piani E/H (larghezza −10 dB, asimmetria, livello al bordo, spillover × illuminazione), Sun noise e Y cielo freddo/terreno (T antenna, η, flusso RSTN 8.8/15.4 GHz), guida alle misure IT/EN, misure salvate nel progetto | ✅ fatto |
 
 ---
 
