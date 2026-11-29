@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as _st
 
 from feedlab import filenames as _filenames
+from feedlab import diagnostics as _diag
 from feedlab import i18n
 from feedlab import deep_analysis, explore, geometry, materials, openems_local, openems_sim, spacemap, wizard
 from feedlab.waveguide import wavelength_mm
@@ -84,7 +85,13 @@ def _env_state(S, refresh=False):
         inst = openems_local.find_install()
         py = openems_local.find_working_python(inst) if inst.found else None
         own = openems_local.own_python()
-        S["oems_env"] = {"inst": inst, "py": py, "own_tag": openems_local.py_tag(own) if own else ""}
+        info = openems_local.py_info(own) if own else {}
+        env = {"inst": inst, "py": py, "own_tag": info.get("tag", ""), "own_support": None, "others": []}
+        if inst.found and not py and own:
+            env["own_support"] = openems_local.python_support(info, inst)
+            if not env["own_support"]["ok"]:
+                env["others"] = [p for p in openems_local.supported_pythons(inst) if p != own]
+        S["oems_env"] = env
     return S["oems_env"]
 
 
@@ -126,6 +133,7 @@ def _install_section(S):
     if inst.found and not py:
         st.markdown(f"Wheel Python incluse in openEMS: **{', '.join(inst.wheel_tags()) or 'nessuna'}** · "
                     f"Python di FeedLab: **{env['own_tag'] or '—'}**")
+        _python_support_box(env, inst)
         if st.button("Installa i binding Python in FeedLab", type="primary"):
             log = []
             with st.spinner("pip install delle wheel di openEMS…"):
@@ -138,6 +146,21 @@ def _install_section(S):
                 st.error("Installazione non riuscita: aggiorna openEMS con la procedura qui sotto (le versioni recenti "
                          "includono le wheel per Python 3.13).")
     _install_form(S, inst)
+
+
+def _python_support_box(env, inst):
+    """Is FeedLab's Python one openEMS' wheels can go into? If not: why (too old / too new / 32 bit) and what to do."""
+    sup = env.get("own_support")
+    if not sup or sup["status"] == "no_wheels":
+        return
+    msg = openems_local.support_message(sup, inst.version)
+    if sup["ok"]:
+        st.success("✅ " + msg)
+        return
+    st.error("⚠️ " + msg)
+    if env.get("others"):
+        st.info(i18n.tr("Python adatti già presenti su questo PC (la procedura guidata li usa da sola):") + " "
+                + ", ".join(f"`{p}`" for p in env["others"]))
 
 
 def _latest_release_cached(S):
@@ -204,6 +227,7 @@ def _install_form(S, inst):
             rel = openems_local.latest_release()
             st.info(f"**{rel['tag']}** — `{rel['name']}` ({rel['size'] / 1e6:.0f} MB), pubblicata {rel['published'][:10]}")
         except Exception as e:
+            _diag.log_exc("latest openEMS release")
             st.error(f"GitHub non raggiungibile: {e}. Scarica lo zip a mano da {openems_local.RELEASES_PAGE}")
     if st.button("⬇️ Installa openEMS", type="primary", disabled=bool(mode == "Zip già scaricato" and not zip_path)):
         S["oems_install_status"] = str(openems_local.start_guided_install(target, zip_path or None, test))
@@ -483,6 +507,7 @@ def _results_section(S, geo, dish, polar_fig):
     try:
         results = [(opts[k], deep_analysis.load(k)) for k in sel]
     except Exception as e:
+        _diag.log_exc("reading openEMS results")
         st.error(f"Risultati non leggibili: {e}")
         return
     if len(results) > 1:

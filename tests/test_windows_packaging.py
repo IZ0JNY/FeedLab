@@ -37,3 +37,15 @@ def test_installer_does_not_download_openems():
     """openEMS is installed from inside the app (tab Full-wave openEMS), never by the setup."""
     iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
     assert "openems" not in iss.lower()
+
+
+def test_signing_is_optional():
+    """SignPath signing runs only with its secret, never blocks the release, and checksums follow the signed file."""
+    wf = (ROOT / ".github" / "workflows" / "windows.yml").read_text(encoding="utf-8")
+    assert "signpath/github-action-submit-signing-request@v1" in wf
+    assert "if: env.SIGNPATH_API_TOKEN != ''" in wf and "continue-on-error: true" in wf
+    i_sign, i_sums, i_install = wf.index("Sign the installer"), wf.index("Use the signed installer"), \
+        wf.index("Silent install")
+    assert i_sign < i_sums < i_install
+    assert (ROOT / "windows" / "signpath" / "artifact-configuration.xml").exists()
+    assert "SignPath Foundation" in (ROOT / "docs" / "CODE_SIGNING.md").read_text(encoding="utf-8")

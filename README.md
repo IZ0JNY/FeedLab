@@ -34,6 +34,8 @@ Scarica **`FeedLab-Setup-<versione>.exe`** dalla pagina [Releases](https://githu
 - **③ Simulazioni**: girano in background una dopo l'altra, con avanzamento (energia residua, tempo stimato), e continuano anche se chiudi FeedLab. Si trovano in `Documenti\FeedLab\openEMS`.
 - **④ Risultati (deep analysis)**: S11, VSWR, banda a −15/−20 dB, impedenza; lobi co/cross-polari (Ludwig-3) a più frequenze; direttività dalla sfera completa e verifica dell'ipotesi BOR1; potenza irradiata/accettata come controllo di convergenza; **centro di fase** (metodo PHASEPAT e formula W1GHZ) e sua deriva in banda; **efficienza vs f/D** scomposta; guadagno, T antenna e **G/T** sulla tua parabola; confronto con il modello rapido; confronto fra simulazioni; report HTML, CSV e file `.dat` W1GHZ. Il lobo full-wave si può usare anche nelle altre schede.
 
+- **Firma digitale**: l'installer è predisposto per la firma gratuita di SignPath Foundation (policy e attivazione in [`docs/CODE_SIGNING.md`](docs/CODE_SIGNING.md)); finché non è attiva, SmartScreen può chiedere *Ulteriori informazioni → Esegui comunque*.
+
 Compilazione: GitHub Actions (`.github/workflows/windows.yml`) esegue i test su Windows e crea installer e zip; in locale `windows\build.ps1` (Python embedded + pacchetti + Inno Setup).
 
 ## FeedLab per Linux
@@ -129,6 +131,7 @@ Nella barra laterale: **ℹ️ Credits** (autore, versione, fonti), **📖 Manua
 
 ## Documentazione
 - `docs/KNOWLEDGE_BASE.md`: sintesi strutturata di formule, regole e dati.
+- `docs/VALIDATION.md`: quanto il simulatore rapido si discosta da openEMS sui feed pubblicati, e le misure reali.
 - `docs/notes/`: appunti dettagliati per capitolo e articolo (W1GHZ, OE2IGL).
 
 ## Altri riferimenti usati

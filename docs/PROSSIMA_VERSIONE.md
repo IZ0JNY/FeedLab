@@ -4,6 +4,14 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Kathrein CAS 120 / 120/G / 120/R**: riflettore 1234 × 1335 mm dal datasheet (prima 1200 × 1200); focale ≈ 747 mm e offset 22.4° stimati dagli assi (bordo inferiore sull'asse). CAS 90: diametro 987 mm e guadagni dal datasheet. CAS 60/90/180: asse lungo stimato col rapporto della CAS 120 invece del riflettore quadrato | ✅ fatto |
+| 2 | **Controllo versione Python per le wheel openEMS**: troppo vecchio/recente/32 bit, cosa installare, Python adatti già sul PC | ✅ fatto |
+| 3 | **🩺 Info diagnostica e log degli errori**: pulsante nella barra laterale con versione, sistema, Python e pacchetti, openEMS (versione, ultime simulazioni ed errori), progetto corrente e ultime righe del log, da copiare o salvare; gli errori (anche quelli gestiti in silenzio e quelli dei thread) finiscono in `FeedLab/logs/feedlab.log` nella cartella di configurazione; la segnalazione GitHub chiede di incollare il testo | ✅ fatto |
+| 4 | **📊 Confronta progetti** (Output di progetto): due o più file di progetto, anche il progetto aperto e quelli del repository pubblico, uno accanto all'altro senza ricalcolare: tabella (guadagno, G/T, η e fattori, livello al bordo, T antenna, S11, centro di fase, perdite) con migliore/peggiore evidenziati, differenze rispetto al primo, lobi E/H sovrapposti, fattori dell'efficienza a barre, S11 in banda, CSV | ✅ fatto |
+| 5 | **④ Lobo da CST / HFSS / GRASP** (Misure vs simulazione): lobo del feed esportato da CST (ASCII), HFSS (.csv, .ffd) o GRASP (.cut) sovrapposto alla simulazione FeedLab, con larghezza a −10 dB, livello al bordo, efficienza e fattori sulla parabola scelta, centro di fase; formato riconosciuto dal contenuto, piani scambiabili per feed polarizzato lungo y | ✅ fatto |
+| 6 | **Interfaccia più reattiva**: i modelli 3D OpenCascade (feed, base forata, piastrina) non si ricalcolano a ogni clic se la geometria non cambia; le traduzioni inglesi sono in cache; Laboratorio (sensibilità, ottimizzazione, tolleranze, ottimizzazione robusta), Lobo 3D, Modello 3D, script per simulatori, Confronta progetti e Misure vs simulazione si aggiornano da soli senza rieseguire tutta la pagina | ✅ fatto |
+| 7 | **Pagina di validazione** `docs/VALIDATION.md`: simulatore rapido contro openEMS sui feed pubblicati (benchmark f/D 0.6 e 0.4, progetti f/D 0.4 a 10 e 24 GHz), tabella delle misure da riempire (`docs/VALIDATION_MISURE.json`), generata da `tools/build_validation.py`; un test controlla che sia aggiornata | ✅ fatto |
+| 8 | **Firma dell'installer Windows (SignPath Foundation)**: la build manda l'installer a SignPath, controlla la firma e ricalcola SHA256SUMS; si attiva con il secret `SIGNPATH_API_TOKEN` e la variabile `SIGNPATH_ORGANIZATION_ID` (passi in `docs/CODE_SIGNING.md`); senza, la release esce non firmata | ✅ fatto (in attesa dell'approvazione SignPath) |
 
 ---
 
