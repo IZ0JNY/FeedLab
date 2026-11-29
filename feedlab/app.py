@@ -36,6 +36,13 @@ from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, mat
 from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
+
+
+def _fragment(fn):
+    """st.fragment where available: widgets inside rerun only that function, not the whole page (13 tabs)."""
+    frag = getattr(_st, "fragment", None)
+    return frag(fn) if frag else fn
+
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
@@ -1117,6 +1124,18 @@ with tabs[3], contextlib.suppress(_Skip):
                           d=-10 * math.log10((ta + noise.receiver_temp(nf + 1)) / (ta + noise.receiver_temp(nf)))))
 
 # ---------------------------------------------------------------- 4 lobe 3D
+@_fragment
+def _lobe3d_view(pat):
+    floor = st.slider("Dinamica (dB)", -60, -15, -35)
+    st.plotly_chart(lobe3d_fig(pat, floor), width="stretch")
+
+
+@_fragment
+def _model3d_view(geo):
+    cut = st.checkbox("Sezione a quarto (vedi l'interno)", True)
+    st.plotly_chart(model3d_fig(geo, cut), width="stretch")
+
+
 with tabs[4], contextlib.suppress(_Skip):
     _need()
     st.header("Lobo di irradiazione 3D")
@@ -1124,18 +1143,16 @@ with tabs[4], contextlib.suppress(_Skip):
     if pat is None:
         st.info("Esegui prima la simulazione nella scheda 'Simulazione & S11'.")
     else:
-        floor = st.slider("Dinamica (dB)", -60, -15, -35)
-        st.plotly_chart(lobe3d_fig(pat, floor), width="stretch")
+        _lobe3d_view(pat)
 
 # ---------------------------------------------------------------- 5 model 3D
 with tabs[5], contextlib.suppress(_Skip):
     _need()
     st.header("Modello 3D del feed")
-    geo = current_geometry()
-    cut = st.checkbox("Sezione a quarto (vedi l'interno)", True)
-    st.plotly_chart(model3d_fig(geo, cut), width="stretch")
+    _model3d_view(current_geometry())
 
 # ---------------------------------------------------------------- 6 export
+@_fragment
 def _sim_export_section(geo, fname):
     """Scripts for other full-wave programs: openEMS (Python) and CST Studio Suite (VBA macro)."""
     st.subheader("🧪 Script per simulatori full-wave (openEMS, CST)")
@@ -1242,6 +1259,145 @@ def _apply_lab_overrides(kind, over, base_vals):
         del S[k]
     for k in ("pdf", "step", "stl"):
         S.pop(k, None)
+    S["_full_rerun"] = True               # called from a fragment: the other tabs must follow the new dimensions
+
+
+@_fragment
+def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
+    """Sensitivity, automatic optimisation, tolerances and robust optimisation of the Laboratory. A fragment: their
+    buttons and sliders rerun only this part of the page; applying an optimum reruns the whole page."""
+    if S.pop("_full_rerun", False):
+        _st.rerun()
+    st.divider()
+    st.subheader("🔬 Sensibilità: cosa succede variando ogni quota")
+    if st.button("Calcola sensibilità (≈ 7 punti per quota)"):
+        with st.spinner("Scansione…"):
+            S["sens"] = (objective, explore.sensitivity(kind, S.f_ghz, sc, lab_over, objective, 7, S.wall, _fdd))
+    if S.get("sens") and S["sens"][0] == objective:
+        sens = S["sens"][1]
+        cols = st.columns(len(sens))
+        for col, (key, d) in zip(cols, sens.items()):
+            R = d["rows"]
+            fig = go.Figure()
+            ylab = {"tx": "G (dBi)", "rx": "G/T (dB/K)", "eme": "G + G/T"}[objective]
+            fig.add_trace(go.Scatter(x=R[:, 0], y=R[:, 1] - np.nanmax(R[:, 1]), name=ylab, mode="lines+markers"))
+            if not np.all(np.isnan(R[:, 5])):
+                fig.add_trace(go.Scatter(x=R[:, 0], y=R[:, 5], name="S11 dB", yaxis="y2", line=dict(dash="dot")))
+            fig.add_vline(x=d["x0"], line_dash="dot")
+            fig.update_layout(height=300, title=d["label"], xaxis_title="mm" if key != "alpha" else "°",
+                              yaxis_title="dB dal max", yaxis2=dict(overlaying="y", side="right", title="S11"),
+                              showlegend=False, margin=dict(t=40, b=30))
+            col.plotly_chart(fig, width="stretch")
+            ib = int(np.nanargmax(R[:, 1]))
+            gain = R[ib, 1] - R[len(R) // 2, 1]
+            col.caption(f"Migliore a {R[ib, 0]:.3f} ({100 * (R[ib, 0] / d['x0'] - 1):+.0f}%): {gain:+.2f} dB. "
+                        f"Pendenza ≈ {np.nanmax(np.abs(np.diff(R[:, 1]) / np.diff(R[:, 0]))):.2f} dB/{'mm' if key != 'alpha' else '°'} "
+                        f"→ tolleranza utile.")
+    st.divider()
+    st.subheader("🤖 Ottimizzazione automatica")
+    keys = st.multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
+                          default=[k for k, _, _ in explore.TUNABLE[kind]][:2],
+                          format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
+    c1, c2 = st.columns(2)
+    nev = c1.slider("Valutazioni massime", 10, 120, 40)
+    s11lim = c2.slider("S11 massimo accettato (dB)", -30, -10, -18)
+    if st.button(f"Ottimizza per: {explore.OBJECTIVES[objective]}") and keys:
+        bar = st.progress(0.0, "ottimizzazione…")
+        over, res = explore.optimize(kind, S.f_ghz, sc, lab_over, objective, keys, nev, S.wall, _fdd,
+                                     s11_limit_db=s11lim,
+                                     progress=lambda i, n, v: bar.progress(min(i / n, 1.0), f"valutazione {i}/{n}"))
+        S["opt"] = (over, res)
+    if S.get("opt"):
+        over, res = S["opt"]
+        st.success(f"Ottimo trovato: Δ S/N {res.snr_delta(base, objective):+.2f} dB · η {100 * res.eta:.1f}% · "
+                   f"G {res.gain_dbi:.2f} dBi · G/T {res.g_over_t:.2f} dB/K · S11 {res.s11_db if res.s11_db is None else round(res.s11_db, 1)} dB")
+        st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over.items()})
+        st.button("Applica l'ottimo al progetto", on_click=_apply_lab_overrides, args=(kind, over, base_vals))
+
+    # ------------------------------------------------ fabrication tolerances
+    st.divider()
+    st.subheader("🎯 Tolleranze di lavorazione e resa")
+    if kind not in tolerance.TOL_KEYS:
+        st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolare e diagonale.")
+    else:
+        st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
+                   "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
+                   "serve davvero a ciascuna. Si analizza il progetto con le quote attuali del laboratorio.")
+        c = st.columns(4)
+        tol_in = c[0].number_input("Tolleranza di lavorazione ± (mm)", 0.001, 0.5, float(drawing.tolerance_mm(S.f_ghz)),
+                                   0.005, format="%.3f", key="tol_mm")
+        dist = c[1].selectbox("Distribuzione delle quote", ["uniform", "normal"], key="tol_dist",
+                              format_func=lambda d: {"uniform": "Uniforme in ±t (prudente)",
+                                                     "normal": "Normale, ±t = 3σ (CNC capace)"}[d])
+        budget = c[2].number_input("Perdita ammessa (dB)", 0.01, 1.0, 0.1, 0.01, key="tol_budget",
+                                   help="un pezzo è 'buono' se perde al massimo questo rispetto al nominale")
+        s11t = c[3].slider("S11 massimo (dB)", -30, -10, -18, key="tol_s11")
+        if st.button("🎲 Analizza tolleranze (≈ 20 simulazioni rapide)", key="tol_go"):
+            bar = st.progress(0.0, "modello delle tolleranze…")
+            rep = tolerance.analyse(kind, S.f_ghz, sc, lab_over, objective, tol_in, dist, 5000, 6, budget, s11t, S.wall, _fdd,
+                                    progress=lambda i, n: bar.progress(min(i / n, 1.0), f"simulazione {i}/{n}"))
+            bar.empty()
+            S["tol"] = (kind, objective, rep)
+        if S.get("tol") and S["tol"][0] == kind:
+            rep = S["tol"][2]
+            ylab = {"tx": "G", "rx": "G/T", "eme": "G + G/T"}[S["tol"][1]]
+            so, se, ss = rep.stats["objective"], rep.stats["eta"], rep.stats["s11_db"]
+            m = st.columns(4)
+            m[0].metric("Resa", f"{100 * rep.yield_frac:.1f} %",
+                        help=_T("pezzi con perdita ≤ {a} dB e S11 ≤ {b} dB", a=rep.spec['loss_budget_db'],
+                                b=rep.spec['s11_limit_db']))
+            m[1].metric(_T("Perdita media di {y}", y=ylab), f"{rep.nominal['objective'] - so['mean']:.3f} dB",
+                        help=_T("dispersione σ = {s} dB", s=f"{so['std']:.3f}"))
+            m[2].metric("Efficienza (5–95%)", f"{100 * se['p05']:.1f}–{100 * se['p95']:.1f} %")
+            if not math.isnan(ss["p95"]):
+                m[3].metric("S11 peggiore (95%)", f"{ss['p95']:.1f} dB")
+            fig = go.Figure()
+            fig.add_trace(go.Histogram(x=rep.samples["objective"] - rep.nominal["objective"], nbinsx=60,
+                                       name=f"Δ {ylab} (dB)"))
+            fig.add_vline(x=-rep.spec["loss_budget_db"], line_dash="dot")
+            fig.update_layout(height=260, xaxis_title=_T("Δ {y} rispetto al nominale (dB)", y=ylab), yaxis_title=i18n.tr("pezzi"),
+                              margin=dict(t=20, b=30), showlegend=False)
+            st.plotly_chart(fig, width="stretch")
+            st.markdown("**Quote critiche** (in ordine di importanza)")
+            st.dataframe([{"Quota": cr["label"], "Nominale": f"{cr['nominal']:.3f} {cr['unit']}",
+                           "Tolleranza analizzata": f"±{cr['tol_now']:.3f} {cr['unit']}",
+                           "Quota di varianza": f"{100 * cr['share']:.0f} %",
+                           f"Perdita a ±t (dB)": f"{cr['d_obj']:.3f}",
+                           "ΔS11 a ±t (dB)": "" if math.isnan(cr["d_s11"]) else f"{cr['d_s11']:+.2f}",
+                           "Tolleranza consigliata": f"±{cr['tol_ok']:g} {cr['unit']}"} for cr in rep.critical],
+                         hide_index=True, width="stretch")
+            ver = ", ".join(f"{m_} {v:.3g}" for m_, v in rep.verify)
+            st.caption(f"{rep.n_runs} simulazioni rapide (modello quadratico + verifica diretta: scarto massimo {ver}). "
+                       "Tolleranza consigliata: la più larga classe d'officina che mantiene la perdita di quella quota "
+                       f"entro la sua parte del budget di {rep.spec['loss_budget_db']} dB. Il modello rapido non vede "
+                       "parete esterna e bordo: per le quote critiche verifica con openEMS.")
+            if st.button("📄 Usa queste tolleranze nel disegno PDF", key="tol_pdf"):
+                S["tol_table"] = (kind, rep.critical)
+                st.success("Le trovi nella tabella delle tolleranze del disegno (scheda Disegno & STEP).")
+        st.markdown("**Ottimizzazione robusta**: cerca le quote che danno il miglior risultato *medio meno k·σ* dentro "
+                    "le tolleranze, invece del picco nominale più stretto.")
+        c = st.columns(3)
+        rkeys = c[0].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
+                                 default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="rob_keys",
+                                 format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
+        ks = c[1].slider("k (σ)", 0.0, 3.0, 2.0, 0.5, key="rob_k", help="2 ≈ il 97% dei pezzi fa almeno così")
+        rnev = c[2].slider("Valutazioni robuste", 6, 40, 16, key="rob_nev",
+                           help="ognuna costa 2N+1 simulazioni rapide (≈ 0.5 s l'una)")
+        if st.button("🛡️ Ottimizzazione robusta", key="rob_go") and rkeys:
+            bar = st.progress(0.0, "ottimo nominale, poi ricerca robusta…")
+            over_r, info = tolerance.robust_optimize(kind, S.f_ghz, sc, lab_over, objective, rkeys, tol_in, ks, rnev,
+                                                     s11t, S.wall, _fdd,
+                                                     progress=lambda i, n, v: bar.progress(min(i / n, 1.0), f"valutazione {i}/{n}"))
+            bar.empty()
+            S["ropt"] = (kind, over_r, info)
+        if S.get("ropt") and S["ropt"][0] == kind:
+            _, over_r, info = S["ropt"]
+            ylab_r = {"tx": "G", "rx": "G/T", "eme": "G + G/T"}[objective]
+            st.success(f"Progetto robusto: {ylab_r} nominale {info['objective']:.2f} · medio {info['mean']:.2f} ± {info['sd']:.3f} dB · "
+                       f"garantito (media − k·σ) {info['score']:.2f} · η {100 * info['eta']:.1f}% · S11 {info['s11_db']:.1f} dB")
+            st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over_r.items() if k in base_vals})
+            st.button("Applica il progetto robusto", key="rob_apply", on_click=_apply_lab_overrides,
+                      args=(kind, over_r, base_vals))
 
 
 with tabs[2], contextlib.suppress(_Skip):
@@ -1367,136 +1523,7 @@ with tabs[2], contextlib.suppress(_Skip):
         if b1.button("✅ Applica queste quote al progetto", type="primary"):
             S.overrides[kind] = {**lab_over}
             st.success("Quote applicate: disegno, STEP e openEMS useranno la variante.")
-        st.divider()
-        st.subheader("🔬 Sensibilità: cosa succede variando ogni quota")
-        if st.button("Calcola sensibilità (≈ 7 punti per quota)"):
-            with st.spinner("Scansione…"):
-                S["sens"] = (objective, explore.sensitivity(kind, S.f_ghz, sc, lab_over, objective, 7, S.wall, _fdd))
-        if S.get("sens") and S["sens"][0] == objective:
-            sens = S["sens"][1]
-            cols = st.columns(len(sens))
-            for col, (key, d) in zip(cols, sens.items()):
-                R = d["rows"]
-                fig = go.Figure()
-                ylab = {"tx": "G (dBi)", "rx": "G/T (dB/K)", "eme": "G + G/T"}[objective]
-                fig.add_trace(go.Scatter(x=R[:, 0], y=R[:, 1] - np.nanmax(R[:, 1]), name=ylab, mode="lines+markers"))
-                if not np.all(np.isnan(R[:, 5])):
-                    fig.add_trace(go.Scatter(x=R[:, 0], y=R[:, 5], name="S11 dB", yaxis="y2", line=dict(dash="dot")))
-                fig.add_vline(x=d["x0"], line_dash="dot")
-                fig.update_layout(height=300, title=d["label"], xaxis_title="mm" if key != "alpha" else "°",
-                                  yaxis_title="dB dal max", yaxis2=dict(overlaying="y", side="right", title="S11"),
-                                  showlegend=False, margin=dict(t=40, b=30))
-                col.plotly_chart(fig, width="stretch")
-                ib = int(np.nanargmax(R[:, 1]))
-                gain = R[ib, 1] - R[len(R) // 2, 1]
-                col.caption(f"Migliore a {R[ib, 0]:.3f} ({100 * (R[ib, 0] / d['x0'] - 1):+.0f}%): {gain:+.2f} dB. "
-                            f"Pendenza ≈ {np.nanmax(np.abs(np.diff(R[:, 1]) / np.diff(R[:, 0]))):.2f} dB/{'mm' if key != 'alpha' else '°'} "
-                            f"→ tolleranza utile.")
-        st.divider()
-        st.subheader("🤖 Ottimizzazione automatica")
-        keys = st.multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
-                              default=[k for k, _, _ in explore.TUNABLE[kind]][:2],
-                              format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-        c1, c2 = st.columns(2)
-        nev = c1.slider("Valutazioni massime", 10, 120, 40)
-        s11lim = c2.slider("S11 massimo accettato (dB)", -30, -10, -18)
-        if st.button(f"Ottimizza per: {explore.OBJECTIVES[objective]}") and keys:
-            bar = st.progress(0.0, "ottimizzazione…")
-            over, res = explore.optimize(kind, S.f_ghz, sc, lab_over, objective, keys, nev, S.wall, _fdd,
-                                         s11_limit_db=s11lim,
-                                         progress=lambda i, n, v: bar.progress(min(i / n, 1.0), f"valutazione {i}/{n}"))
-            S["opt"] = (over, res)
-        if S.get("opt"):
-            over, res = S["opt"]
-            st.success(f"Ottimo trovato: Δ S/N {res.snr_delta(base, objective):+.2f} dB · η {100 * res.eta:.1f}% · "
-                       f"G {res.gain_dbi:.2f} dBi · G/T {res.g_over_t:.2f} dB/K · S11 {res.s11_db if res.s11_db is None else round(res.s11_db, 1)} dB")
-            st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over.items()})
-            st.button("Applica l'ottimo al progetto", on_click=_apply_lab_overrides, args=(kind, over, base_vals))
-
-        # ------------------------------------------------ fabrication tolerances
-        st.divider()
-        st.subheader("🎯 Tolleranze di lavorazione e resa")
-        if kind not in tolerance.TOL_KEYS:
-            st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolare e diagonale.")
-        else:
-            st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
-                       "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
-                       "serve davvero a ciascuna. Si analizza il progetto con le quote attuali del laboratorio.")
-            c = st.columns(4)
-            tol_in = c[0].number_input("Tolleranza di lavorazione ± (mm)", 0.001, 0.5, float(drawing.tolerance_mm(S.f_ghz)),
-                                       0.005, format="%.3f", key="tol_mm")
-            dist = c[1].selectbox("Distribuzione delle quote", ["uniform", "normal"], key="tol_dist",
-                                  format_func=lambda d: {"uniform": "Uniforme in ±t (prudente)",
-                                                         "normal": "Normale, ±t = 3σ (CNC capace)"}[d])
-            budget = c[2].number_input("Perdita ammessa (dB)", 0.01, 1.0, 0.1, 0.01, key="tol_budget",
-                                       help="un pezzo è 'buono' se perde al massimo questo rispetto al nominale")
-            s11t = c[3].slider("S11 massimo (dB)", -30, -10, -18, key="tol_s11")
-            if st.button("🎲 Analizza tolleranze (≈ 20 simulazioni rapide)", key="tol_go"):
-                bar = st.progress(0.0, "modello delle tolleranze…")
-                rep = tolerance.analyse(kind, S.f_ghz, sc, lab_over, objective, tol_in, dist, 5000, 6, budget, s11t, S.wall, _fdd,
-                                        progress=lambda i, n: bar.progress(min(i / n, 1.0), f"simulazione {i}/{n}"))
-                bar.empty()
-                S["tol"] = (kind, objective, rep)
-            if S.get("tol") and S["tol"][0] == kind:
-                rep = S["tol"][2]
-                ylab = {"tx": "G", "rx": "G/T", "eme": "G + G/T"}[S["tol"][1]]
-                so, se, ss = rep.stats["objective"], rep.stats["eta"], rep.stats["s11_db"]
-                m = st.columns(4)
-                m[0].metric("Resa", f"{100 * rep.yield_frac:.1f} %",
-                            help=_T("pezzi con perdita ≤ {a} dB e S11 ≤ {b} dB", a=rep.spec['loss_budget_db'],
-                                    b=rep.spec['s11_limit_db']))
-                m[1].metric(_T("Perdita media di {y}", y=ylab), f"{rep.nominal['objective'] - so['mean']:.3f} dB",
-                            help=_T("dispersione σ = {s} dB", s=f"{so['std']:.3f}"))
-                m[2].metric("Efficienza (5–95%)", f"{100 * se['p05']:.1f}–{100 * se['p95']:.1f} %")
-                if not math.isnan(ss["p95"]):
-                    m[3].metric("S11 peggiore (95%)", f"{ss['p95']:.1f} dB")
-                fig = go.Figure()
-                fig.add_trace(go.Histogram(x=rep.samples["objective"] - rep.nominal["objective"], nbinsx=60,
-                                           name=f"Δ {ylab} (dB)"))
-                fig.add_vline(x=-rep.spec["loss_budget_db"], line_dash="dot")
-                fig.update_layout(height=260, xaxis_title=_T("Δ {y} rispetto al nominale (dB)", y=ylab), yaxis_title=i18n.tr("pezzi"),
-                                  margin=dict(t=20, b=30), showlegend=False)
-                st.plotly_chart(fig, width="stretch")
-                st.markdown("**Quote critiche** (in ordine di importanza)")
-                st.dataframe([{"Quota": cr["label"], "Nominale": f"{cr['nominal']:.3f} {cr['unit']}",
-                               "Tolleranza analizzata": f"±{cr['tol_now']:.3f} {cr['unit']}",
-                               "Quota di varianza": f"{100 * cr['share']:.0f} %",
-                               f"Perdita a ±t (dB)": f"{cr['d_obj']:.3f}",
-                               "ΔS11 a ±t (dB)": "" if math.isnan(cr["d_s11"]) else f"{cr['d_s11']:+.2f}",
-                               "Tolleranza consigliata": f"±{cr['tol_ok']:g} {cr['unit']}"} for cr in rep.critical],
-                             hide_index=True, width="stretch")
-                ver = ", ".join(f"{m_} {v:.3g}" for m_, v in rep.verify)
-                st.caption(f"{rep.n_runs} simulazioni rapide (modello quadratico + verifica diretta: scarto massimo {ver}). "
-                           "Tolleranza consigliata: la più larga classe d'officina che mantiene la perdita di quella quota "
-                           f"entro la sua parte del budget di {rep.spec['loss_budget_db']} dB. Il modello rapido non vede "
-                           "parete esterna e bordo: per le quote critiche verifica con openEMS.")
-                if st.button("📄 Usa queste tolleranze nel disegno PDF", key="tol_pdf"):
-                    S["tol_table"] = (kind, rep.critical)
-                    st.success("Le trovi nella tabella delle tolleranze del disegno (scheda Disegno & STEP).")
-            st.markdown("**Ottimizzazione robusta**: cerca le quote che danno il miglior risultato *medio meno k·σ* dentro "
-                        "le tolleranze, invece del picco nominale più stretto.")
-            c = st.columns(3)
-            rkeys = c[0].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
-                                     default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="rob_keys",
-                                     format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-            ks = c[1].slider("k (σ)", 0.0, 3.0, 2.0, 0.5, key="rob_k", help="2 ≈ il 97% dei pezzi fa almeno così")
-            rnev = c[2].slider("Valutazioni robuste", 6, 40, 16, key="rob_nev",
-                               help="ognuna costa 2N+1 simulazioni rapide (≈ 0.5 s l'una)")
-            if st.button("🛡️ Ottimizzazione robusta", key="rob_go") and rkeys:
-                bar = st.progress(0.0, "ottimo nominale, poi ricerca robusta…")
-                over_r, info = tolerance.robust_optimize(kind, S.f_ghz, sc, lab_over, objective, rkeys, tol_in, ks, rnev,
-                                                         s11t, S.wall, _fdd,
-                                                         progress=lambda i, n, v: bar.progress(min(i / n, 1.0), f"valutazione {i}/{n}"))
-                bar.empty()
-                S["ropt"] = (kind, over_r, info)
-            if S.get("ropt") and S["ropt"][0] == kind:
-                _, over_r, info = S["ropt"]
-                ylab_r = {"tx": "G", "rx": "G/T", "eme": "G + G/T"}[objective]
-                st.success(f"Progetto robusto: {ylab_r} nominale {info['objective']:.2f} · medio {info['mean']:.2f} ± {info['sd']:.3f} dB · "
-                           f"garantito (media − k·σ) {info['score']:.2f} · η {100 * info['eta']:.1f}% · S11 {info['s11_db']:.1f} dB")
-                st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over_r.items() if k in base_vals})
-                st.button("Applica il progetto robusto", key="rob_apply", on_click=_apply_lab_overrides,
-                          args=(kind, over_r, base_vals))
+        _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals)
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
@@ -1858,6 +1885,100 @@ with tabs[7], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- credits
 # ---------------------------------------------------------------- project outputs
+@_fragment
+def _compare_section():
+    """📊 Several project files side by side: table, E/H patterns, S11 and efficiency factors (no recalculation)."""
+    from feedlab import compare as _cmp
+    st.subheader("📊 Confronta progetti")
+    st.caption("Metti a confronto due o più file di progetto (.json), anche fatti con f/D, frequenze o parabole diverse: "
+               "FeedLab usa i risultati salvati nei file, senza ricalcolare.")
+    ups = st.file_uploader("File di progetto da confrontare", type=["json"], accept_multiple_files=True, key="cmp_up")
+    use_cur = st.checkbox("Includi il progetto aperto", value=True, key="cmp_cur", disabled=bool(_missing()))
+    entries, errs = [], []
+    if use_cur and not _missing():
+        try:
+            from feedlab import project as _project
+            _sig = repr(_project_snapshot())
+            if S.get("cmp_cur_sig") != _sig:          # the open design is computed again only when it changed
+                S["cmp_cur_data"] = _project.build(_project_snapshot(), current_geometry(), _fd_design())
+                S["cmp_cur_sig"] = _sig
+            entries.append(_cmp.entry(S["cmp_cur_data"], i18n.tr("Progetto aperto")))
+        except Exception as e:
+            _diag.log_exc("open project for the comparison")
+            errs.append(f"{i18n.tr('Progetto aperto')}: {e}")
+    for u in ups or []:
+        try:
+            entries.append(_cmp.entry(u.getvalue(), u.name))
+        except Exception as e:
+            errs.append(f"{u.name}: {e}")
+    for name, data in (S.get("cmp_extra") or {}).items():
+        try:
+            entries.append(_cmp.entry(data, name))
+        except Exception as e:
+            errs.append(f"{name}: {e}")
+    if S.get("cmp_extra"):
+        if st.button(_T("🗑️ Togli dal confronto i {n} progetti del repository", n=len(S["cmp_extra"])), key="cmp_clr"):
+            S["cmp_extra"] = {}
+            st.rerun()
+    for e in errs:
+        st.warning(i18n.tr("File non valido") + f": {e}")
+    if len(entries) < 2:
+        st.info("Carica almeno due progetti (o uno più il progetto aperto) per vederli a confronto.")
+        return
+    entries = _cmp.unique_names(entries)
+    head, rows, marks = _cmp.table(entries)
+    import html as _h
+    _col = {1: "background:#c8f0c8;color:#000", -1: "background:#f6d0d0;color:#000", 0: ""}
+    body = "".join("<tr>" + "".join(
+        f'<td style="{_col[marks[r][c - 2]] if c >= 2 else ""}">{_h.escape(i18n.tr(v) if c < 2 or r < 5 else v)}</td>'
+        for c, v in enumerate(row)) + "</tr>" for r, row in enumerate(rows))
+    _st.html('<style>.cmpt{border-collapse:collapse;font-size:13px;overflow-x:auto;display:block}'
+             '.cmpt th{background:#2e5c8a;color:#fff;padding:5px 8px;text-align:left}'
+             '.cmpt td{padding:4px 8px;border-top:1px solid #ccc5;white-space:nowrap}</style>'
+             '<table class="cmpt"><tr>' + "".join(f"<th>{_h.escape(i18n.tr(h))}</th>" for h in head) + "</tr>"
+             + body + "</table>")
+    st.caption("🟩 il valore migliore · 🟥 il peggiore, sulle righe dove più alto (o più basso) è meglio.")
+    for line in _cmp.deltas(entries):
+        st.markdown("• " + line)
+    _palette = ["#1f77b4", "#d62728", "#2ca02c", "#ff7f0e", "#9467bd", "#8c564b", "#e377c2", "#17becf"]
+    c1, c2 = st.columns(2)
+    fig = go.Figure()
+    for k, e in enumerate(entries):
+        pt = _cmp.pattern(e)
+        if pt is None:
+            continue
+        th, E, H = pt
+        col = _palette[k % len(_palette)]
+        fig.add_trace(go.Scatter(x=th, y=E, name=f"{e.name} · E", line=dict(color=col)))
+        fig.add_trace(go.Scatter(x=th, y=H, name=f"{e.name} · H", line=dict(color=col, dash="dash")))
+    fig.update_layout(title=i18n.tr("Lobo del feed: piano E (continuo) e H (tratteggio)"), height=420,
+                      xaxis_title="θ (°)", yaxis_title="dB", yaxis=dict(range=[-40, 1]), xaxis=dict(range=[0, 180]),
+                      legend=dict(orientation="h", y=-0.25), margin=dict(t=40, b=10))
+    c1.plotly_chart(fig, width="stretch")
+    fig2 = go.Figure()
+    for k, e in enumerate(entries):
+        fac = _cmp.efficiency_factors(e)
+        if fac:
+            fig2.add_trace(go.Bar(x=[i18n.tr(x) for x in fac], y=list(fac.values()), name=e.name,
+                                  marker_color=_palette[k % len(_palette)]))
+    fig2.update_layout(title=i18n.tr("Fattori dell'efficienza (%)"), barmode="group", height=420,
+                       yaxis=dict(range=[min([70.0] + [v for t in fig2.data for v in t.y]) - 2, 100.5]),
+                       legend=dict(orientation="h", y=-0.25), margin=dict(t=40, b=10))
+    c2.plotly_chart(fig2, width="stretch")
+    curves = [(e, _cmp.s11_curve(e)) for e in entries]
+    curves = [(e, c) for e, c in curves if c is not None]
+    if curves:
+        fig3 = go.Figure()
+        for k, (e, (f, d)) in enumerate(curves):
+            fig3.add_trace(go.Scatter(x=f, y=d, name=e.name, line=dict(color=_palette[entries.index(e) % len(_palette)])))
+        fig3.add_hline(y=-15, line=dict(dash="dot", color="gray"))
+        fig3.update_layout(title=i18n.tr("S11 in banda (simulatore rapido)"), height=360, xaxis_title="f (GHz)",
+                           yaxis_title="S11 (dB)", margin=dict(t=40, b=10))
+        st.plotly_chart(fig3, width="stretch")
+    st.download_button("⬇️ Tabella del confronto (CSV)", _cmp.csv_text(entries).encode("utf-8"),
+                       file_name="FeedLab_confronto.csv", mime="text/csv", key="cmp_csv")
+
+
 with tabs[10]:
     st.header("📦 Output di progetto")
     st.caption("Scegli quali documenti generare: PDF delle simulazioni e dei disegni, tabella di tutte le quote e i dati, "
@@ -1984,6 +2105,16 @@ with tabs[10]:
             c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
         if _pl[_pick].get("step"):
             c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
+        if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+            try:
+                _it = S["pub_list"][S["pub_pick"]]
+                S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+            except Exception as e:
+                _diag.log_exc("adding a public project to the comparison")
+                st.warning(str(e))
+
+    st.divider()
+    _compare_section()
 
 # ---------------------------------------------------------------- measurements vs simulation
 def _measure_sim_s11(f_lo, f_hi):
@@ -2015,11 +2146,16 @@ def _measure_sim_pattern():
     return pat, "FeedLab rapido"
 
 
+@_fragment
+def _measure_tab(geo, dish, f0):
+    """Measurements are only shown here: their widgets rerun this tab only (saved in the project at the next full run)."""
+    from feedlab import app_measure
+    app_measure.render(S, geo, dish, f0, _measure_sim_s11, _measure_sim_pattern)
+
+
 with tabs[11], contextlib.suppress(_Skip):
     _need()
-    from feedlab import app_measure
-    app_measure.render(S, current_geometry(), S.dish or wizard.dish_from_prime(600, 0.6), S.f_ghz,
-                       _measure_sim_s11, _measure_sim_pattern)
+    _measure_tab(current_geometry(), S.dish or wizard.dish_from_prime(600, 0.6), S.f_ghz)
 
 with tabs[-1]:
     from feedlab import credits as _credits

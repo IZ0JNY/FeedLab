@@ -216,6 +216,85 @@ def _pattern_section(S, geo, dish, f0, sim_pattern):
     return out
 
 
+# ---------------------------------------------------------------- 4. pattern from another simulator
+def _external_section(S, geo, dish, f0, sim_pattern):
+    """Feed pattern exported by CST, HFSS or GRASP against FeedLab's simulation: lobes, widths, efficiency."""
+    from feedlab import farfield
+    st.markdown("Carica il lobo del feed esportato da un altro simulatore: FeedLab lo confronta con la propria "
+                "simulazione dello stesso feed e calcola l'efficienza sulla tua parabola con le stesse formule.")
+    with st.expander("📘 Formati accettati"):
+        st.markdown("- **CST Studio**: Farfield → *Export → ASCII* (.txt), con Abs/Phase di Theta e Phi oppure Copol\n"
+                    "- **HFSS**: report del diagramma esportato in .csv (dB(rETheta), dB(rEPhi), anche con ang_deg per la fase; "
+                    "una colonna per ogni φ oppure colonne Phi e Theta) o file far field .ffd\n"
+                    "- **TICRA GRASP**: file .cut con i tagli polari a φ = 0° e 90°\n\n"
+                    "Il feed si considera polarizzato lungo x: piano E = taglio a φ = 0°, piano H = taglio a φ = 90°. "
+                    "Senza la fase, l'efficienza di fase è considerata del 100 % e il centro di fase non si calcola.")
+    c1, c2 = st.columns([3, 1])
+    up = c1.file_uploader("File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", type=["txt", "csv", "ffd", "cut", "dat"],
+                          key="ext_ff_file")
+    swap = c2.checkbox("Feed polarizzato lungo y (scambia i piani E e H)", key="ext_ff_swap")
+    if up is None:
+        st.info("Carica un file esportato da CST, HFSS o GRASP per confrontarlo con FeedLab.")
+        return None
+    try:
+        ext = farfield.read(up.getvalue(), up.name)
+    except farfield.FarFieldError as e:
+        st.error(i18n.tr(str(e)))
+        return None
+    if swap:
+        ext = farfield.swap_planes(ext)
+    meta = ext.meta
+    st.caption(_T("Letto come {f}; angoli fino a {t:.0f}°; fase: {p}.", f=farfield.FORMATS[meta["format"]],
+                  t=meta["theta_max_deg"], p=i18n.tr("sì" if meta.get("phase") else "no")))
+    pat, src = sim_pattern()
+    psi0 = reflector.half_angle_from_fD(dish.fD)
+    lam = wavelength_mm(f0)
+    fig = go.Figure()
+    ee, eh = ext.db()
+    fig.add_trace(go.Scatter(x=ext.theta_deg, y=ee, name=_T("{n} · piano E", n=up.name), line=dict(color="#d62728", width=3)))
+    fig.add_trace(go.Scatter(x=ext.theta_deg, y=eh, name=_T("{n} · piano H", n=up.name), line=dict(color="#1f77b4", width=3)))
+    if pat is not None:
+        se, sh = pat.db()
+        fig.add_trace(go.Scatter(x=pat.theta_deg, y=se, name=_T("{n} · piano E", n=i18n.tr(src)),
+                                 line=dict(color="#d62728", dash="dash")))
+        fig.add_trace(go.Scatter(x=pat.theta_deg, y=sh, name=_T("{n} · piano H", n=i18n.tr(src)),
+                                 line=dict(color="#1f77b4", dash="dash")))
+    fig.add_vline(x=psi0, line_dash="dot", line_color="gray")
+    fig.add_hline(y=-10, line_dash="dot", line_color="gray")
+    fig.update_layout(title=_T("Lobo importato e simulazione FeedLab (bordo parabola {a:.0f}°)", a=psi0), height=420,
+                      xaxis_title="θ (°)", yaxis_title="dB", yaxis_range=[-40, 1], xaxis_range=[0, 180],
+                      legend=dict(orientation="h", y=-0.25))
+    st.plotly_chart(fig, width="stretch")
+    blk = geo.blockage_diameter() / dish.D_mm if dish.kind == "prime" and hasattr(geo, "blockage_diameter") else 0.0
+
+    def metrics(p):
+        e = efficiency.dish_efficiency(p, dish.fD, blk)
+        w = farfield.width_at(p, -10.0)
+        d = p.db()
+        pc = efficiency.phase_center_by_efficiency(p, dish.fD, 2.0, 0.01, blk)[0] * lam if (p is pat or meta.get("phase")) else None
+        return {"w10E": w[0], "w10H": w[1], "rimE": float(np.interp(psi0, p.theta_deg, d[0])),
+                "rimH": float(np.interp(psi0, p.theta_deg, d[1])), "eta": e.total, "spill": e.spillover,
+                "illum": e.illumination, "phase": e.phase, "pol": e.polarization, "pc_mm": pc}
+    me = metrics(ext)
+    ms = metrics(pat) if pat is not None else None
+    lab = [("Larghezza −10 dB piano E (°)", "w10E", "{:.1f}", 1), ("Larghezza −10 dB piano H (°)", "w10H", "{:.1f}", 1),
+           ("Livello al bordo piano E (dB)", "rimE", "{:.1f}", 1), ("Livello al bordo piano H (dB)", "rimH", "{:.1f}", 1),
+           ("Efficienza d'apertura (%)", "eta", "{:.1f}", 100), ("Spillover (%)", "spill", "{:.1f}", 100),
+           ("Illuminazione (%)", "illum", "{:.1f}", 100), ("Fase (%)", "phase", "{:.1f}", 100),
+           ("Cross-pol (%)", "pol", "{:.1f}", 100), ("Centro di fase (mm, + verso la parabola)", "pc_mm", "{:+.1f}", 1)]
+    rows = []
+    for name, k, f, sc in lab:
+        a_ = me[k] * sc if me[k] is not None else None
+        b_ = ms[k] * sc if ms and ms[k] is not None else None
+        rows.append({"Grandezza": name, i18n.tr("File importato"): _fmt(a_, f),
+                     i18n.tr("FeedLab") + f" ({i18n.tr(src)})" if src else "FeedLab": _fmt(b_, f),
+                     "Differenza": _fmt(None if a_ is None or b_ is None else a_ - b_, "{:+.1f}")})
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption(_T("Efficienza calcolata sulla parabola scelta: f/D {fd:.3f}, semi-angolo {a:.1f}°.", fd=dish.fD, a=psi0))
+    return {"file": up.name, "format": meta["format"], "eta": me["eta"], "eta_feedlab": ms["eta"] if ms else None,
+            "w10E": me["w10E"], "w10H": me["w10H"]}
+
+
 # ---------------------------------------------------------------- 3. sun and cold sky
 def _num(label, key, lo, hi, step, fmt="%.2f", help=None):
     return st.number_input(label, lo, hi, step=step, format=fmt, key=f"meas_{key}", help=help)
@@ -323,7 +402,7 @@ def render(S, geo, dish, f0, sim_s11, sim_pattern):
     st.header("Misure reali e simulazione a confronto")
     st.caption("Carica le misure fatte sul feed e sulla stazione: FeedLab le sovrappone alla simulazione dello "
                "stesso feed sulla stessa parabola. Le misure vengono salvate nel file di progetto (.json).")
-    t = st.tabs(["① S11 / ROS", "② Diagramma di radiazione", "③ Sole e cielo freddo"])
+    t = st.tabs(["① S11 / ROS", "② Diagramma di radiazione", "③ Sole e cielo freddo", "④ Lobo da CST / HFSS / GRASP"])
     summary = {}
     with t[0]:
         summary["s11"] = _s11_section(S, f0, sim_s11)
@@ -331,4 +410,6 @@ def render(S, geo, dish, f0, sim_s11, sim_pattern):
         summary["pattern"] = _pattern_section(S, geo, dish, f0, sim_pattern)
     with t[2]:
         summary["noise"] = _noise_section(S, geo, dish, f0, sim_pattern)
+    with t[3]:
+        summary["external"] = _external_section(S, geo, dish, f0, sim_pattern)
     _meas(S)["summary"] = {k: v for k, v in summary.items() if v}
