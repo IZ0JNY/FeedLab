@@ -141,7 +141,7 @@ def main(argv=None):
                 continue
             fam = op.FAMILIES[name]
             best = json.loads(bf.read_text())
-            todo.append((label, name, fd, True, lambda fam=fam, best=best: fam.build([best["x"][k] for k in fam.keys], f_build, 0.6)))
+            todo.append((label, name, fd, True, lambda fam=fam, best=best, fb=f_build: fam.build([best["x"][k] for k in fam.keys], fb, 0.6)))
     if a.set in ("all", "pub"):
         for label, kind, fd in PUBLISHED:
             if kind == "rect_horn":         # G3RPE straight-line design from the WR of the band
