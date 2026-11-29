@@ -1,3 +1,34 @@
+## FeedLab 0.4.33 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.33.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.33-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.33-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **📊 Confronta progetti** (Output di progetto): due o più file di progetto, il progetto aperto e quelli del repository pubblico uno accanto all'altro: tabella con il migliore e il peggiore evidenziati, lobi E/H sovrapposti, fattori dell'efficienza, S11 in banda, CSV.
+- **④ Lobo da CST / HFSS / GRASP** (Misure vs simulazione): il lobo esportato da CST (ASCII), HFSS (.csv, .ffd) o GRASP (.cut) sovrapposto alla simulazione FeedLab, con larghezza a −10 dB, livello al bordo, efficienza sulla tua parabola e centro di fase.
+- **🩺 Info diagnostica** nella barra laterale: versione, sistema, openEMS, ultime simulazioni ed errori in un testo da incollare nella segnalazione; gli errori finiscono anche in un file di log.
+- **Interfaccia più reattiva**: i modelli 3D non si ricalcolano a ogni clic; Laboratorio, Lobo 3D, Modello 3D, Confronta progetti e Misure si aggiornano senza rieseguire tutta la pagina.
+- **Controllo della versione di Python** per i binding di openEMS: troppo vecchia, troppo recente o a 32 bit, cosa installare e quali Python adatti ci sono già sul PC.
+- **Kathrein CAS 120**: dimensioni reali del riflettore dal datasheet (1234 × 1335 mm) e focale stimata; CAS 60/90/180 corrette di conseguenza.
+- **Manuale** italiano e inglese rifatto, con copertina e tutte le funzioni.
+- **Validazione**: nuova pagina [docs/VALIDATION.md](https://github.com/IZ0JNY/FeedLab/blob/main/docs/VALIDATION.md) con il confronto fra simulatore rapido e openEMS sui feed pubblicati (per VE4MA e Chaparral fa fede openEMS) e una tabella per le misure reali.
+- L'installer è predisposto per la firma digitale gratuita di SignPath Foundation ([docs/CODE_SIGNING.md](https://github.com/IZ0JNY/FeedLab/blob/main/docs/CODE_SIGNING.md)).
+
+### 🇬🇧 What's new
+- **📊 Compare projects** (Project outputs): two or more project files, the open project and the public repository projects side by side: table with best and worst highlighted, overlaid E/H patterns, efficiency factors, S11 in band, CSV.
+- **④ Pattern from CST / HFSS / GRASP** (Measurements vs simulation): the pattern exported by CST (ASCII), HFSS (.csv, .ffd) or GRASP (.cut) overlaid on FeedLab's simulation, with −10 dB width, edge level, efficiency on your dish and phase centre.
+- **🩺 Diagnostic info** in the sidebar: version, system, openEMS, latest simulations and errors in one text to paste into a bug report; errors are also written to a log file.
+- **More responsive interface**: 3D models are not recomputed at every click; Laboratory, 3D pattern, 3D model, Compare projects and Measurements update without rerunning the whole page.
+- **Python version check** for the openEMS bindings: too old, too new or 32-bit, what to install and which suitable Pythons are already on the PC.
+- **Kathrein CAS 120**: real reflector size from the datasheet (1234 × 1335 mm) and estimated focal length; CAS 60/90/180 corrected accordingly.
+- **Manual** in Italian and English rewritten, with a cover and every function.
+- **Validation**: new page [docs/VALIDATION.md](https://github.com/IZ0JNY/FeedLab/blob/main/docs/VALIDATION.md) comparing the fast simulator with openEMS on the published feeds (for VE4MA and Chaparral rely on openEMS) and a table for real measurements.
+- The installer is ready for free code signing by SignPath Foundation ([docs/CODE_SIGNING.md](https://github.com/IZ0JNY/FeedLab/blob/main/docs/CODE_SIGNING.md)).
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
+
 ## FeedLab 0.4.32 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.32.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.32-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.32-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

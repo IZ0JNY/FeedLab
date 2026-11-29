@@ -1,6 +1,13 @@
-# Modifiche per la prossima versione (0.4.33)
+# Modifiche per la prossima versione (0.4.34)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 0.4.33 (pubblicata, BETA TEST)
 
 | # | Richiesta | Stato |
 |---|---|---|
@@ -11,7 +18,7 @@
 | 5 | **④ Lobo da CST / HFSS / GRASP** (Misure vs simulazione): lobo del feed esportato da CST (ASCII), HFSS (.csv, .ffd) o GRASP (.cut) sovrapposto alla simulazione FeedLab, con larghezza a −10 dB, livello al bordo, efficienza e fattori sulla parabola scelta, centro di fase; formato riconosciuto dal contenuto, piani scambiabili per feed polarizzato lungo y | ✅ fatto |
 | 6 | **Interfaccia più reattiva**: i modelli 3D OpenCascade (feed, base forata, piastrina) non si ricalcolano a ogni clic se la geometria non cambia; le traduzioni inglesi sono in cache; Laboratorio (sensibilità, ottimizzazione, tolleranze, ottimizzazione robusta), Lobo 3D, Modello 3D, script per simulatori, Confronta progetti e Misure vs simulazione si aggiornano da soli senza rieseguire tutta la pagina | ✅ fatto |
 | 7 | **Pagina di validazione** `docs/VALIDATION.md`: simulatore rapido contro openEMS sui feed pubblicati (benchmark f/D 0.6 e 0.4, progetti f/D 0.4 a 10 e 24 GHz), tabella delle misure da riempire (`docs/VALIDATION_MISURE.json`), generata da `tools/build_validation.py`; un test controlla che sia aggiornata | ✅ fatto |
-| 8 | **Firma dell'installer Windows (SignPath Foundation)**: la build manda l'installer a SignPath, controlla la firma e ricalcola SHA256SUMS; si attiva con il secret `SIGNPATH_API_TOKEN` e la variabile `SIGNPATH_ORGANIZATION_ID` (passi in `docs/CODE_SIGNING.md`); senza, la release esce non firmata | ✅ fatto (in attesa dell'approvazione SignPath) |
+| 8 | **Firma dell'installer Windows (SignPath Foundation)**: la build manda l'installer a SignPath, controlla la firma e ricalcola SHA256SUMS; si attiva con il secret `SIGNPATH_API_TOKEN` e la variabile `SIGNPATH_ORGANIZATION_ID` (passi in `docs/CODE_SIGNING.md`); senza, la release esce non firmata | ✅ fatto (firma attiva quando SignPath approva il progetto) |
 
 ---
 
