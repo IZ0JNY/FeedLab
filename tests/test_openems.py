@@ -276,3 +276,70 @@ def test_time_estimate_calibration(fake_env):
         (jd / "status.json").write_text(json.dumps({"stage": "done", "total_s": real}))
     k, n = openems_local.time_calibration()
     assert n == 3 and k == pytest.approx(0.4)
+
+
+def _inst_with(tmp_path, tags, plat="win_amd64"):
+    root = tmp_path / "oems_py" / "openEMS"
+    (root / "python").mkdir(parents=True)
+    (root / openems_local.EXE).write_text("")
+    for t in tags:
+        (root / "python" / f"openEMS-0.0.37-{t}-{t}-{plat}.whl").write_text("")
+    return openems_local.find_install(tmp_path / "oems_py")
+
+
+@pytest.mark.parametrize("tag,status", [("cp312", "ok"), ("cp310", "too_old"), ("cp314", "too_new"),
+                                        ("cp312x", "unknown"), ("", "unknown"), ("cp39", "feedlab_old")])
+def test_python_support_range(tmp_path, tag, status):
+    inst = _inst_with(tmp_path, ["cp311", "cp313", "cp312"])
+    sup = openems_local.python_support(tag, inst)
+    assert sup["status"] == status, sup
+    assert sup["ok"] == (status == "ok")
+    assert sup["available"] == ["3.11", "3.12", "3.13"]
+    if status in ("too_old", "too_new"):
+        assert sup["need"] == "3.13"
+
+
+def test_python_support_gap_32bit_and_no_wheels(tmp_path):
+    inst = _inst_with(tmp_path, ["cp311", "cp313"])
+    assert openems_local.python_support("cp312", inst)["status"] == "missing"
+    assert openems_local.python_support({"tag": "cp313", "bits": 32}, inst)["status"] == "bits32"
+    assert openems_local.python_support({"tag": "cp313", "bits": 64}, inst)["ok"]
+    linux = openems_local.OpenEMSInstall(root="/opt/openEMS", exe="/opt/openEMS/bin/openEMS")
+    sup = openems_local.python_support("cp312", linux)
+    assert sup["status"] == "no_wheels" and sup["ok"]
+
+
+def test_py_info_and_support_of_this_python(tmp_path):
+    info = openems_local.py_info(sys.executable)
+    assert info["tag"] == "cp%d%d" % sys.version_info[:2] and info["bits"] in (32, 64)
+    assert openems_local.py_info(str(tmp_path / "nope")) == {}
+    inst = _inst_with(tmp_path, [info["tag"]], plat="linux_x86_64")
+    assert openems_local.python_support(info, inst)["status"] in ("ok", "bits32")
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_support_messages(tmp_path, lang):
+    from feedlab import i18n
+    inst = _inst_with(tmp_path, ["cp311", "cp312", "cp313"])
+    i18n.set_lang(lang)
+    try:
+        for st_ in openems_local.SUPPORT_TEXTS:
+            sup = {"status": st_, "python": "3.14", "need": "3.13", "available": ["3.11", "3.12", "3.13"]}
+            m = openems_local.support_message(sup, "v0.0.37")
+            assert m and "{" not in m
+            if lang == "en":
+                assert m != openems_local.SUPPORT_TEXTS[st_]
+                assert not any(w in m for w in (" troppo ", " wheel di ", " da python", "Installa "))
+        m = openems_local.support_message(openems_local.python_support("cp314", inst), "v0.0.37")
+        assert "3.14" in m and "3.13" in m and "openEMS v0.0.37" in m
+        assert ("too new" if lang == "en" else "troppo recente") in m
+    finally:
+        i18n.set_lang("it")
+
+
+def test_install_bindings_refuses_wrong_python(tmp_path, monkeypatch):
+    inst = _inst_with(tmp_path, ["cp311"])
+    monkeypatch.setattr(openems_local, "py_info", lambda p: {"tag": "cp314", "version": "3.14.0", "bits": 64})
+    log = []
+    assert openems_local.install_bindings(sys.executable, inst, log.append) is False
+    assert "troppo recente" in log[0] and "3.11" in log[0]
