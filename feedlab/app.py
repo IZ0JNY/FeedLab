@@ -2074,15 +2074,39 @@ with tabs[10]:
         st.info(_T("Per iniziare seleziona: {m}.", m=", ".join(i18n.tr(x) for x in _missing())))
     else:
         from feedlab import project as _project, report as _report
-        OUT = [("full", "📄 Report completo di progetto (PDF)", True), ("sims", "📈 Simulazioni veloci (PDF)", False),
-               ("feed", "📐 Feed: disegno e simulazioni (PDF)", False), ("dish", "📡 Parabola (PDF)", False),
-               ("plate", "🔲 Piastrina λ/4 (PDF + STEP)", False), ("assembly", "🔩 Feed + piastrina, montaggio (PDF)", False),
-               ("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
-               ("openems", "🖥️ Simulazioni openEMS (PDF)", False), ("json", "💾 File di progetto (.json)", True),
-               ("cad", "🧊 Modelli 3D del feed (STEP + STL)", False),
-               ("simx", "🧪 Script per simulatori: openEMS + macro CST", False)]
-        cols = st.columns(2)
-        pick = {k: cols[n % 2].checkbox(lab, value=dflt, key=f"out_{k}") for n, (k, lab, dflt) in enumerate(OUT)}
+        # Grouped by kind: report, simulations, drawings, fabrication files, data (same order in every language).
+        OUT_GROUPS = [
+            (None, [("full", "📄 Report completo di progetto (PDF)", True)]),
+            ("Simulazioni", [("sims", "📈 Simulazioni veloci del feed (PDF)", False),
+                             ("openems", "🖥️ Simulazioni openEMS del feed (PDF)", False),
+                             ("dish", "📡 Parabola: dati ed efficienza (PDF)", False),
+                             ("simx", "🧪 Script per simulatori: openEMS + macro CST", False)]),
+            ("Disegni meccanici", [("feed", "📐 Disegno del feed (PDF)", False),
+                                   ("plate", "🔲 Disegno della piastrina λ/4 (PDF)", False),
+                                   ("assembly", "🔩 Montaggio feed + piastrina (PDF)", False)]),
+            ("File di produzione", [("cad", "🧊 Modello 3D del feed (STEP + STL)", False),
+                                    ("plate3d", "🧊 Modello 3D della piastrina (STEP + STL)", False)]),
+            ("Dati", [("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
+                      ("json", "💾 File di progetto (.json)", True)]),
+        ]
+        OUT = [it for _g, items in OUT_GROUPS for it in items]
+        for k, _lab, dflt in OUT:
+            S.setdefault(f"out_{k}", dflt)
+        S["out_all"] = all(S.get(f"out_{k}") for k, _l, _d in OUT)
+
+        def _out_all_cb():
+            for k, _l, _d in OUT:
+                S[f"out_{k}"] = S["out_all"]
+        st.checkbox("✅ Seleziona tutto (pacchetto completo)", key="out_all", on_change=_out_all_cb)
+        pick = {}
+        for k, lab, _d in OUT_GROUPS[0][1]:
+            pick[k] = st.checkbox(lab, key=f"out_{k}")
+        _groups = OUT_GROUPS[1:]
+        _gcols = [c for _r in range(0, len(_groups), 2) for c in st.columns(2)]      # 2 x 2, read row by row
+        for col, (g, items) in zip(_gcols, _groups):
+            col.markdown(f"**{i18n.tr(g)}**")
+            for k, lab, _d in items:
+                pick[k] = col.checkbox(lab, key=f"out_{k}")
         if not S.get("wr_wg") or not S.get("plate_rf"):
             st.caption(i18n.tr("La piastrina si progetta nella scheda 🔲 Piastrina WR: aprila una volta per includerla."))
         base_name = f"FeedLab_{S.feed_kind}_{S.f_ghz:.3f}GHz"
@@ -2110,14 +2134,17 @@ with tabs[10]:
                         except Exception as e:
                             _diag.log_exc(f"project output {k}")
                             st.warning(f"{i18n.tr(dict((a, b) for a, b, _ in OUT)[k])}: {e}")
-                if pick.get("plate"):
+                if pick.get("plate3d"):
                     try:
                         b = _report.plate_step(S, proj, wdir)
                         if b:
                             files[f"{base_name}_piastrina.stp"] = b
+                        b = _report.plate_stl(S, proj, wdir)
+                        if b:
+                            files[f"{base_name}_piastrina.stl"] = b
                     except Exception as e:
-                        _diag.log_exc("project output plate STEP")
-                        st.warning(f"STEP: {e}")
+                        _diag.log_exc("project output plate STEP/STL")
+                        st.warning(f"STEP/STL: {e}")
                 if pick.get("data"):
                     files[f"{base_name}_dati.csv"] = _report.data_csv(proj)
                 if pick.get("json"):

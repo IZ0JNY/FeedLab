@@ -958,21 +958,26 @@ Available for open waveguide, W2IMU, Skobelev, Pickett-Potter and conical horn. 
 
 ### 17.1 The documents
 
-Choose which documents to generate, press **⚙️ Generate** and download the files one by one or all together with **⬇️ Download all (ZIP)**. Every document shows feed, band, dish and material at the top, and the FeedLab version and UTC date at the bottom.
+Choose which documents to generate (**✅ Select all** at the top ticks them all for the complete package), press **⚙️ Generate** and download the files one by one or all together with **⬇️ Download all (ZIP)**. Every document shows feed, band, dish and material at the top, and the FeedLab version and UTC date at the bottom.
 
 | Document | Content |
 |---|---|
 | **📄 Complete project report (PDF)** | cover with the main results, fast simulations, dish, feed drawing, plate, assembly, openEMS and table of all data |
-| **📈 Fast simulations (PDF)** | gain, G/T, efficiencies, taper, S11, phase centre, Tsys and the use case; S11 over ±5 % of the band; E- and H-plane pattern with the dish rim |
-| **📐 Feed: drawing and simulations (PDF)** | the dimensioned drawing of Drawing & STEP followed by the simulations |
-| **📡 Dish (PDF)** | dish data, opening angle, design f/D of the feed, illumination and efficiency breakdown |
-| **🔲 λ/4 plate (PDF + STEP)** | the plate drawing and its 3D .stp model (included once you have opened the 🔲 WR plate tab) |
-| **🔩 Feed + plate, mounting (PDF)** | assembly scheme, screws, thicknesses and section |
-| **📋 Table of all dimensions and data (PDF + CSV)** | every value entered or computed: design data, feed dimensions, plate, results, openEMS; the CSV opens in Excel or LibreOffice |
-| **🖥️ openEMS simulations (PDF)** | for every completed simulation of this feed and band: gain, G/T, efficiency, phase centre, beam, S11 and full-wave pattern |
-| **💾 Project file (.json)** | the whole project: data entered and results computed |
-| **🧊 3D models of the feed (STEP + STL)** | as in Drawing & STEP |
+| *Simulations* | |
+| **📈 Fast simulations of the feed (PDF)** | gain, G/T, efficiencies, taper, S11, phase centre, Tsys and the use case; S11 over ±5 % of the band; E- and H-plane pattern with the dish rim |
+| **🖥️ openEMS simulations of the feed (PDF)** | for every completed simulation of this feed and band: gain, G/T, efficiency, phase centre, beam, S11 and full-wave pattern |
+| **📡 Dish: data and efficiency (PDF)** | dish data, opening angle, design f/D of the feed, illumination and efficiency breakdown |
 | **🧪 Simulator scripts: openEMS + CST macro** | as in Drawing & STEP (§15.2) |
+| *Mechanical drawings* | |
+| **📐 Drawing of the feed (PDF)** | the dimensioned drawing of Drawing & STEP |
+| **🔲 Drawing of the λ/4 plate (PDF)** | the dimensioned drawing of the plate (included once you have opened the 🔲 WR plate tab) |
+| **🔩 Mounting of feed + plate (PDF)** | assembly scheme, screws, thicknesses and section |
+| *Fabrication files* | |
+| **🧊 3D model of the feed (STEP + STL)** | as in Drawing & STEP |
+| **🧊 3D model of the plate (STEP + STL)** | the 3D .stp and .stl models of the plate (like the drawing, once you have opened the 🔲 WR plate tab) |
+| *Data* | |
+| **📋 Table of all dimensions and data (PDF + CSV)** | every value entered or computed: design data, feed dimensions, plate, results, openEMS; the CSV opens in Excel or LibreOffice |
+| **💾 Project file (.json)** | the whole project: data entered and results computed |
 
 The use case of the simulations (elevation, NF, losses, surface, attenuation) is the one of the **Laboratory**; if you have not opened it, its default values apply.
 

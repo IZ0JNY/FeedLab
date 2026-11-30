@@ -51,6 +51,8 @@ def test_all_outputs_are_valid_pdfs(proj_state, tmp_path):
     assert pages["full"] >= pages["sims"] + pages["dish"] + pages["plate"] + pages["data"]
     csv = report.data_csv(p)
     assert "D_aperture" in csv and "gain_dbi" in csv
+    stp, stl = report.plate_step(S, p, tmp_path), report.plate_stl(S, p, tmp_path)
+    assert stp.startswith(b"ISO-10303-21") and len(stl) > 1000
     z = zipfile.ZipFile(io.BytesIO(report.zip_all({"a.pdf": docs["sims"], "b.json": project.to_json(p)})))
     assert sorted(z.namelist()) == ["a.pdf", "b.json"]
 

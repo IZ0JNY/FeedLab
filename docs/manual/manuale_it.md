@@ -958,21 +958,26 @@ Disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter e horn conico. Ogn
 
 ### 17.1 I documenti
 
-Scegli quali documenti generare, premi **⚙️ Genera** e scarica i file uno per uno oppure tutti insieme con **⬇️ Scarica tutto (ZIP)**. Ogni documento riporta in testa feed, banda, parabola e materiale, e in fondo la versione di FeedLab e la data UTC.
+Scegli quali documenti generare (**✅ Seleziona tutto** in cima li spunta tutti per il pacchetto completo), premi **⚙️ Genera** e scarica i file uno per uno oppure tutti insieme con **⬇️ Scarica tutto (ZIP)**. Ogni documento riporta in testa feed, banda, parabola e materiale, e in fondo la versione di FeedLab e la data UTC.
 
 | Documento | Contenuto |
 |---|---|
 | **📄 Report completo di progetto (PDF)** | copertina con i risultati principali, simulazioni veloci, parabola, disegno del feed, piastrina, montaggio, openEMS e tabella di tutti i dati |
-| **📈 Simulazioni veloci (PDF)** | guadagno, G/T, efficienze, taper, S11, centro di fase, Tsys e lo scenario usato; S11 su ±5 % della banda; lobo nei piani E e H con il bordo della parabola |
-| **📐 Feed: disegno e simulazioni (PDF)** | il disegno quotato di Disegno & STEP seguito dalle simulazioni |
-| **📡 Parabola (PDF)** | dati della parabola, angolo di apertura, f/D di progetto del feed, illuminazione e scomposizione dell'efficienza |
-| **🔲 Piastrina λ/4 (PDF + STEP)** | il disegno della piastrina e il suo modello 3D .stp (si includono dopo aver aperto una volta la scheda 🔲 Piastrina WR) |
-| **🔩 Feed + piastrina, montaggio (PDF)** | schema di montaggio, viti, spessori e sezione |
-| **📋 Tabella di tutte le quote e i dati (PDF + CSV)** | ogni valore inserito o calcolato: dati di progetto, quote del feed, piastrina, risultati, openEMS; il CSV si apre con Excel o LibreOffice |
-| **🖥️ Simulazioni openEMS (PDF)** | per ogni simulazione completata di questo feed e banda: guadagno, G/T, efficienza, centro di fase, fascio, S11 e lobo full-wave |
-| **💾 File di progetto (.json)** | tutto il progetto: dati inseriti e risultati calcolati |
-| **🧊 Modelli 3D del feed (STEP + STL)** | come in Disegno & STEP |
+| *Simulazioni* | |
+| **📈 Simulazioni veloci del feed (PDF)** | guadagno, G/T, efficienze, taper, S11, centro di fase, Tsys e lo scenario usato; S11 su ±5 % della banda; lobo nei piani E e H con il bordo della parabola |
+| **🖥️ Simulazioni openEMS del feed (PDF)** | per ogni simulazione completata di questo feed e banda: guadagno, G/T, efficienza, centro di fase, fascio, S11 e lobo full-wave |
+| **📡 Parabola: dati ed efficienza (PDF)** | dati della parabola, angolo di apertura, f/D di progetto del feed, illuminazione e scomposizione dell'efficienza |
 | **🧪 Script per simulatori: openEMS + macro CST** | come in Disegno & STEP (§15.2) |
+| *Disegni meccanici* | |
+| **📐 Disegno del feed (PDF)** | il disegno quotato di Disegno & STEP |
+| **🔲 Disegno della piastrina λ/4 (PDF)** | il disegno quotato della piastrina (si include dopo aver aperto una volta la scheda 🔲 Piastrina WR) |
+| **🔩 Montaggio feed + piastrina (PDF)** | schema di montaggio, viti, spessori e sezione |
+| *File di produzione* | |
+| **🧊 Modello 3D del feed (STEP + STL)** | come in Disegno & STEP |
+| **🧊 Modello 3D della piastrina (STEP + STL)** | i modelli 3D .stp e .stl della piastrina (come per il disegno, dopo aver aperto la scheda 🔲 Piastrina WR) |
+| *Dati* | |
+| **📋 Tabella di tutte le quote e i dati (PDF + CSV)** | ogni valore inserito o calcolato: dati di progetto, quote del feed, piastrina, risultati, openEMS; il CSV si apre con Excel o LibreOffice |
+| **💾 File di progetto (.json)** | tutto il progetto: dati inseriti e risultati calcolati |
 
 Lo scenario delle simulazioni (elevazione, NF, perdite, superficie, attenuazione) è quello del **Laboratorio**; se non l'hai aperto valgono i suoi valori predefiniti.
 
