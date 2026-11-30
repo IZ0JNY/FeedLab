@@ -59,3 +59,37 @@ def test_autosave_keeps_the_open_design(proj_state):
     S, geo, p = proj_state
     project.save_auto(p)
     assert project.load_auto()["inputs"]["feed_kind"] == "iz0jny"
+
+
+def test_project_apply_starts_from_a_clean_session(proj_state):
+    """Opening a project after another one: nothing of the previous design survives (inputs missing or empty in
+    the new file, dimension fields, mounting/plate/laboratory widgets, cached drawings)."""
+    S, geo, p = proj_state
+    T = {"wall": 1.5, "base_t": 5.0, "outer_fillet": 2.0, "fd_design": 0.33, "mount_cfg": {"wg": "WR-90", "pins": False},
+         "mount_ui": {"scheme": "feed_side", "system": "imperial"}, "lab_scenario": {"elev_deg": 5.0},
+         "overrides": {"skobelev": {"Dap": 40.0}}, "in_iz0jny_Lp": 3.0, "wall_in": 1.5, "base_t_in": 5.0,
+         "adv_bdia_feed_side_WR-90_imperial": 3.2, "lab_iz0jny_Dap": 21.0, "plate_w_pol": "Orizzontale",
+         "dish_maker": "Channel Master", "dish_model_Channel Master": "x", "pdf": b"old", "lang": "it"}
+    project.apply(T, project.load(project.to_json(p)))
+    assert T["wall"] is None and "base_t" not in T and "outer_fillet" not in T and "fd_design" not in T
+    assert "mount_cfg" not in T and "mount_ui" not in T and "lab_scenario" not in T
+    assert T["overrides"] == {"iz0jny": {}} and T["plate_rf"] == ("V", 9.48, 0.0, True)
+    assert T["plate_w_pol"] == "Verticale" and T["plate_w_dcirc"] == 9.48
+    for k in ("in_iz0jny_Lp", "wall_in", "base_t_in", "adv_bdia_feed_side_WR-90_imperial", "lab_iz0jny_Dap",
+              "dish_maker", "dish_model_Channel Master", "pdf"):
+        assert k not in T, k
+    assert T["lang"] == "it"                                   # app settings are kept
+
+
+def test_project_apply_puts_mounting_back_in_its_widgets(proj_state):
+    S, geo, p = proj_state
+    p = project.load(project.to_json(p))
+    p["inputs"]["mount_ui"] = {"scheme": "feed_side", "system": "metric", "hole_dia": 2.7, "cbore": True, "pins": False,
+                               "plate_t": 3.0}
+    p["inputs"]["lab_scenario"] = {"elev_deg": 12.0, "nf_db": 0.6, "line_loss_db": 0.2, "rms_mm": 0.3, "zenith_db": 0.2}
+    T = {}
+    project.apply(T, p)
+    k_ = "feed_side_WR-42_metric"
+    assert T["mount_sys"] == "metric" and T[f"adv_bdia_{k_}"] == 2.7 and T[f"adv_cb_{k_}"] is True
+    assert T[f"adv_pins_{k_}"] is False and T["adv_pt_WR-42"] == 3.0
+    assert T["lab_sc_elev"] == 12 and T["lab_sc_nf"] == 0.6

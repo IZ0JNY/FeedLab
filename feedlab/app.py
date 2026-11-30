@@ -523,7 +523,9 @@ with st.sidebar:
         st.caption(f"σ = {m_.sigma / 1e7:.2f}·10⁷ S/m" +
                    (f" · δ = {materials.skin_depth_um(m_.sigma, S.f_ghz):.3f} µm" if S.f_ghz else "") + f" · {m_.notes}")
     geometry.COLLAR["diam"] = None                   # LNB collar option removed from the interface (0.4.9)
-    geometry.MOUNT.update(S.get("mount_cfg") or {"wg": None})
+    geometry.MOUNT.clear()                           # nothing of a previous design's drilling may survive
+    geometry.MOUNT.update({"wg": None, "system": "metric", "pol": "V", "plate_screw": None, "plate_t": None},
+                          **(S.get("mount_cfg") or {}))
     # base of the feed: round disc or square like the waveguide flange (WR-90, WR-75, WR-42… have square flanges)
     from feedlab import flanges as _fl
     from feedlab.waveguide import suggest_rect_wg as _sug
@@ -668,6 +670,7 @@ def _apply_project(p: dict):
     """Open a project file: restore dish, band, feed, dimensions, material, illumination and mounting."""
     from feedlab import project as _project
     from feedlab.waveguide import suggest_rect_wg as _sug
+    _project.apply(S, p)             # clean session first; also maps a feed type no longer in the list to its base type
     i = p["inputs"]
     f = float(i["f_ghz"])
     lab = next((k for k, v in BANDS.items() if abs(v - f) < 1e-6), None)
@@ -680,7 +683,6 @@ def _apply_project(p: dict):
     if i.get("base_shape"):
         S["base_shape"] = i["base_shape"]
         S["base_shape_band"] = f
-    _project.apply(S, p)             # also maps a feed type no longer in the list to its base type
     from feedlab import app_measure as _am
     _am.restore_widgets(S)
     S["cands"] = None
@@ -690,7 +692,8 @@ with tabs[0]:
     st.header("Scegli il feed migliore per la tua parabola")
     c1, c2, c3 = st.columns(3)
     with c1:
-        src = st.radio("Parabola", ["Catalogo commerciale (datasheet)", "Parabola custom"], horizontal=True)
+        src = st.radio("Parabola", ["Catalogo commerciale (datasheet)", "Parabola custom"], horizontal=True,
+                       key="dish_src")
         dish = None
         if src.startswith("Catalogo"):
             cat = dishes.by_label()
@@ -1311,7 +1314,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
         over, res = S["opt"]
         st.success(f"Ottimo trovato: Δ S/N {res.snr_delta(base, objective):+.2f} dB · η {100 * res.eta:.1f}% · "
                    f"G {res.gain_dbi:.2f} dBi · G/T {res.g_over_t:.2f} dB/K · S11 {res.s11_db if res.s11_db is None else round(res.s11_db, 1)} dB")
-        st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over.items()})
+        st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1) if base_vals[k] else 0:+.1f}%)" for k, v in over.items()})
         st.button("Applica l'ottimo al progetto", on_click=_apply_lab_overrides, args=(kind, over, base_vals))
 
     # ------------------------------------------------ fabrication tolerances
@@ -1395,7 +1398,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
             ylab_r = {"tx": "G", "rx": "G/T", "eme": "G + G/T"}[objective]
             st.success(f"Progetto robusto: {ylab_r} nominale {info['objective']:.2f} · medio {info['mean']:.2f} ± {info['sd']:.3f} dB · "
                        f"garantito (media − k·σ) {info['score']:.2f} · η {100 * info['eta']:.1f}% · S11 {info['s11_db']:.1f} dB")
-            st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1):+.1f}%)" for k, v in over_r.items() if k in base_vals})
+            st.write({k: f"{v:.3f} ({100 * (v / base_vals[k] - 1) if base_vals[k] else 0:+.1f}%)" for k, v in over_r.items() if k in base_vals})
             st.button("Applica il progetto robusto", key="rob_apply", on_click=_apply_lab_overrides,
                       args=(kind, over_r, base_vals))
 
@@ -1425,11 +1428,14 @@ with tabs[2], contextlib.suppress(_Skip):
             c = st.columns(6)
             objective = c[0].selectbox("Obiettivo", list(explore.OBJECTIVES), format_func=lambda k: explore.OBJECTIVES[k],
                                        index=1)
-            elev = c[1].slider("Elevazione °", 0, 90, 30 if objective != "tx" else 5)
-            nf = c[2].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if S.f_ghz < 30 else 3.0 if S.f_ghz < 80 else 8.0, 0.1)
-            line = c[3].number_input("Perdita linea feed→LNA/PA (dB)", 0.0, 10.0, 0.1, 0.05)
-            rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01)
-            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05)
+            # keyed widgets: opening a project puts its scenario back here (project.apply)
+            elev = c[1].slider("Elevazione °", 0, 90, 30 if objective != "tx" else 5, key="lab_sc_elev")
+            nf = c[2].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if S.f_ghz < 30 else 3.0 if S.f_ghz < 80 else 8.0, 0.1,
+                                   key="lab_sc_nf")
+            line = c[3].number_input("Perdita linea feed→LNA/PA (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line")
+            rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
+            azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05,
+                                     key="lab_sc_azen")
         sc = explore.Scenario(dish.kind, dish.D_mm, dish.fD, max(elev, 1), noise.receiver_temp(nf), azen, 290.0, rms, line,
                               material=S.material)
         S["lab_scenario"] = {"elev_deg": float(max(elev, 1)), "nf_db": float(nf), "line_loss_db": float(line),
@@ -1445,11 +1451,13 @@ with tabs[2], contextlib.suppress(_Skip):
         for col, (key, label, span) in zip(cols, explore.TUNABLE[kind]):
             x0 = base_vals[key]
             unit = "°" if key in ("alpha", "a1", "a2") else "mm"
-            v = col.slider(f"{label} ({unit})", float(x0 * (1 - span)), float(x0 * (1 + span)),
-                           float(np.clip(start[key], x0 * (1 - span), x0 * (1 + span))), float(x0 * span / 50),
+            # a dimension that is 0 in the design (e.g. IZ0JNY second cone angle a2 = 0°): range 0…5 instead of 0…0
+            lo, hi = (float(x0 * (1 - span)), float(x0 * (1 + span))) if abs(x0) > 1e-9 else (0.0, 5.0)
+            v = col.slider(f"{label} ({unit})", lo, hi, float(np.clip(start[key], lo, hi)), (hi - lo) / 100,
                            format="%.3f", key=f"lab_{kind}_{key}",
                            help=f"progetto: {x0:.3f} {unit} = {x0 / lam:.3f} λ" if unit == "mm" else f"progetto: {x0:.2f}°")
-            col.caption(f"{v / lam:.3f} λ · {100 * (v / x0 - 1):+.1f}%" if unit == "mm" else f"{100 * (v / x0 - 1):+.1f}%")
+            _pct = f"{100 * (v / x0 - 1):+.1f}%" if abs(x0) > 1e-9 else f"{v - x0:+.3f} {unit}"
+            col.caption(f"{v / lam:.3f} λ · {_pct}" if unit == "mm" else _pct)
             if abs(v - x0) > 1e-9:
                 lab_over[key] = v
         if kind == "iz0jny":
@@ -1702,12 +1710,13 @@ with tabs[7], contextlib.suppress(_Skip):
             c1.caption("si cambia nella barra laterale")
         else:
             wg = c1.selectbox("Guida rettangolare", list(RECT_WG))
-        pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True)
+        # keyed widgets: opening a project puts its plate back here (project.apply), never the previous one
+        pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True, key="plate_w_pol")
         dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, float(round(2 * geo.r_input, 3)), 0.001,
-                                format="%.3f")
+                                format="%.3f", key="plate_w_dcirc")
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, float(round(min(2.0, 0.08 * RECT_WG[wg].a_mm), 2)), 0.05,
-                             help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
-        opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True)
+                             key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
+        opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
         from feedlab import flanges
         S["plate_rf"] = ("V" if pol_ == "Verticale" else "H", float(dcirc), float(rr), bool(opt))
         _mu = S.get("mount_ui") or {}
@@ -2077,7 +2086,7 @@ with tabs[10]:
     st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
                   "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
                   url=_pub.PAGE))
-    if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list"):
+    if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list_btn"):
         try:
             S["pub_list"] = _pub.list_projects()
             S.pop("pub_err", None)
