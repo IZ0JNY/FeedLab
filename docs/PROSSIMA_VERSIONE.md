@@ -4,6 +4,8 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** (scheda 🔩 Montaggio feed + piastrina): flangia della guida, piastrina e base del feed montate e tagliate attraverso i fori (spaccato flangia + viti piastrina→feed/pin, sezioni semplici, esploso), viti e fori filettati col passo vero, arancione = fissaggio alla guida esterna, magenta/viola = piastrina → feed, assi dei fori; tabella foro per foro che verifica che i fori coincidano e che ogni vite passi | ✅ fatto |
+| 2 | **Output di progetto**: con «Piastrina λ/4» esce anche il modello .stp della piastrina, oltre al PDF | ✅ fatto |
 
 ---
 
