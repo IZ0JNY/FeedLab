@@ -4,11 +4,6 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **Sezione a quarto nel Modello 3D anche per tromba rettangolare e diagonale** (feedback di Barry VE4MA): la casella c'era ma il taglio veniva saltato per queste trombe | ✅ fatto |
-| 2 | **W2IMU e corrugato assiale OE2IGL**: al posto di «usa l'angolo di apertura completo, non l'f/D» la nota dice per quale angolo di apertura completo è progettato il feed (l'app lo ricava già dall'f/D: con una prime focus f/D e angolo sono la stessa cosa). Con una parabola offset compare un avviso: l'angolo viene dalla geometria offset, non dall'F/D del datasheet (VE4MA, CT1DMK) | ✅ fatto |
-| 3 | **Flangia vera sulla tromba rettangolare**: la base è la flangia standard della guida scelta nella barra laterale (quadrata UBR/UG o rotonda MIL UG-383/385/387 da WR-22) con i fori della flangia e, sulle rotonde, i fori dei pin; anche nello STEP e nel disegno PDF (VE4MA) | ✅ fatto |
-| 4 | **Tromba diagonale con guida WR**: base = flangia della guida WR ruotata di 45°, apertura WR passante nella base che entra a gradino nella guida quadrata (transizione WR → quadra, campo E lungo la diagonale); spiegato nella barra laterale e nelle schede Piastrina e Disegno (VE4MA) | ✅ fatto |
-| 5 | **Crediti**: Barry VE4MA per il feedback sulla 0.4.34 | ✅ fatto |
 
 ---
 
