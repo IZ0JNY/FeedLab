@@ -712,6 +712,8 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths.
 
+Below the 3D views of plate and feed there is the **🔍 3D detail of the plate – feed coupling**: waveguide flange, plate and feed base assembled and cut through the holes (cut-away, plain section or whole parts), with the screws and the **threads drawn with their true pitch**. In **orange** (grey screws) the threads fixing feed and plate to the external waveguide, in **magenta** (purple screws) the ones holding the plate on the feed; the dashed hole axes cross every part. Screws and flange can be hidden and the parts pulled apart (exploded view). The table below compares the holes of flange, plate and base one by one: position, kind of hole, screw and a result saying whether they line up and whether every screw fits its through holes.
+
 ### 13.2 Advanced: every detail
 
 Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. Each scheme keeps its own settings: you can switch between them without losing them.
@@ -901,7 +903,7 @@ Choose which documents to generate, press **⚙️ Generate** and download the f
 | **📈 Fast simulations (PDF)** | gain, G/T, efficiencies, taper, S11, phase centre, Tsys and the use case; S11 over ±5 % of the band; E- and H-plane pattern with the dish rim |
 | **📐 Feed: drawing and simulations (PDF)** | the dimensioned drawing of Drawing & STEP followed by the simulations |
 | **📡 Dish (PDF)** | dish data, opening angle, design f/D of the feed, illumination and efficiency breakdown |
-| **🔲 λ/4 plate (PDF)** | the plate drawing (included once you have opened the 🔲 WR plate tab) |
+| **🔲 λ/4 plate (PDF + STEP)** | the plate drawing and its 3D .stp model (included once you have opened the 🔲 WR plate tab) |
 | **🔩 Feed + plate, mounting (PDF)** | assembly scheme, screws, thicknesses and section |
 | **📋 Table of all dimensions and data (PDF + CSV)** | every value entered or computed: design data, feed dimensions, plate, results, openEMS; the CSV opens in Excel or LibreOffice |
 | **🖥️ openEMS simulations (PDF)** | for every completed simulation of this feed and band: gain, G/T, efficiency, phase centre, beam, S11 and full-wave pattern |

@@ -1,0 +1,80 @@
+"""3D detail of the plate – feed coupling: stack, threads by role, hole check, figure."""
+import pytest
+
+from feedlab import assembly3d as A, geometry, mounting, plate
+
+CASES = [("w2imu", 24.048, "WR-42", s) for s in ("feed_side", "guide_side", "plate_screwed")] + \
+        [("pickett_potter", 47.088, "WR-22", s) for s in ("round_feed_side", "round_guide_side")]
+
+
+@pytest.fixture(autouse=True)
+def _no_mount():
+    yield
+    geometry.MOUNT.clear()
+    geometry.MOUNT.update(wg=None, system="metric", pol="V", plate_screw=None, plate_t=None)
+
+
+def _build(kind, f, wg, scheme, pol="V"):
+    d = mounting.defaults(scheme, wg, f, "metric")
+    geometry.MOUNT.clear()
+    g0 = geometry.build(kind, f, fD=0.7)
+    plv = plate.design_plate(f, wg, 2 * g0.r_input, pol, None, True, holes="metric", plate_screw=d["plate_screw"],
+                             base_holes=d["base_holes"], thread=d["thread"], cbore=d["cbore"], pins=d["pins"],
+                             plate_tap=d["plate_tap"], plate_head=d["plate_head"])
+    geometry.MOUNT.update({"wg": wg, "system": "metric", "pol": pol, "plate_screw": d["plate_screw"],
+                           "plate_t": plv.body_t, "base_holes": d["base_holes"], "thread": d["thread"],
+                           "cbore": d["cbore"], "pins": d["pins"], "plate_head": d["plate_head"],
+                           "plate_tap": d["plate_tap"]})
+    return plv, geometry.build(kind, f, fD=0.7)
+
+
+@pytest.mark.parametrize("kind,f,wg,scheme", CASES)
+def test_holes_line_up_and_threads_by_role(kind, f, wg, scheme):
+    plv, g = _build(kind, f, wg, scheme)
+    rows, worst, problems = A.hole_check(plv, g)
+    assert rows and not problems and worst < 1e-6
+    assert all(r["Esito"].startswith("✓") for r in rows)
+    st = A.stack(plv, g)
+    assert st["threads"] and st["screws"]
+    parts = {t.part for t in st["threads"] if t.role == "flange"}
+    expected = {"feed_side": "guide", "round_feed_side": "guide", "guide_side": "feed", "round_guide_side": "feed",
+                "plate_screwed": "plate"}[scheme]
+    assert parts == {expected}                       # where the waveguide screws are threaded
+    if scheme == "plate_screwed":                    # plate → feed screws: blind threads in the feed, other colour
+        pt = [t for t in st["threads"] if t.role == "plate"]
+        assert len(pt) == 4 and all(t.part == "feed" for t in pt)
+        c = A.cut_angles(plv)
+        assert c[A.CUT_AWAY] != c[A.CUT_FLANGE] != c[A.CUT_OTHER]
+    for sc in st["screws"]:                          # waveguide screws cross the plate, plate screws reach the feed
+        lo, hi = sorted((sc.z_bear, sc.z_tip))
+        z = -st["T"] if sc.role == "flange" else 0.0
+        assert lo < z + 1e-6 and hi > z
+
+
+def test_misaligned_hole_is_reported():
+    plv, g = _build("w2imu", 24.048, "WR-42", "guide_side")
+    g.mount.feed_holes[0].x += 0.3
+    rows, worst, problems = A.hole_check(plv, g)
+    assert worst == pytest.approx(0.3, abs=1e-6) and problems
+    assert sum(not r["Esito"].startswith("✓") for r in rows) == 1
+
+
+def test_small_through_hole_is_reported():
+    plv, g = _build("w2imu", 24.048, "WR-42", "guide_side")
+    for h in plv.mount.plate_holes:
+        h.dia = 2.5                                  # M3 screws cannot pass
+    _, _, problems = A.hole_check(plv, g)
+    assert problems and "troppo piccolo" in problems[0]
+
+
+@pytest.mark.parametrize("pol", ["V", "H"])
+def test_figure_every_cut(pol):
+    plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed", pol)
+    names = set()
+    for cut in list(A.cut_angles(plv).values()) + [None]:
+        fig = A.assembly_fig(plv, g, cut=cut, explode=5.0)
+        names |= {d.name for d in fig.data}
+    assert {"Base del feed", "Piastrina λ/4", "Flangia della guida", "Filetti feed → guida esterna",
+            "Filetti piastrina → feed", "Viti piastrina → feed", "Assi dei fori"} <= names
+    fig = A.assembly_fig(plv, g, cut=None, screws=False, guide=False)
+    assert "Flangia della guida" not in {d.name for d in fig.data}
