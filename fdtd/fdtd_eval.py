@@ -46,6 +46,11 @@ class EvalConfig:
     pad_lambda: float = 0.4
     cyl: bool = False                  # BOR feeds: cylindrical mesh (fdtd/bor_cyl_sim.py), fine r/z, n_alpha lines in α
     n_alpha: int = 32
+    # --cyl: simulate the geometry scaled to this frequency (PEC: exact), results scaled back. The cylindrical
+    # script loses accuracy at high bands (axial corrugated f/D 0.75, λ/24: 81.5 % at 10.368, 81.7 % at 24.048,
+    # 79.2 % at 35, 74.6 % at 47.088 GHz, while 3D λ/20 gives 81.9 / 81.7 % at 24 / 47 GHz and the 47 GHz
+    # geometry scaled to 24.048 GHz gives 82.1 %). 0 = simulate at the band itself.
+    cyl_sim_ghz: float = 0.0
     threads: int = 0
     timeout_s: float = 3 * 3600
 
@@ -71,7 +76,8 @@ def _key(geo, cfg: EvalConfig) -> str:
     s = json.dumps({"polys": g["polys"], "r_in": g["r_input"], "f0": g["f0_ghz"],
                     "sim": [cfg.band, cfg.cells_per_lambda, cfg.end_db, cfg.pad_lambda]
                     + ([cfg.exc_band, cfg.min_cell_frac] if (cfg.exc_band, cfg.min_cell_frac) != (0.0, 0.0) else [])
-                    + (["cyl", cfg.n_alpha] if cfg.cyl else [])}, sort_keys=True)
+                    + (["cyl", cfg.n_alpha] if cfg.cyl else [])
+                    + (["fsim", round(cfg.cyl_sim_ghz, 6)] if cfg.cyl and cfg.cyl_sim_ghz else [])}, sort_keys=True)
     return hashlib.sha1(s.encode()).hexdigest()[:16]
 
 
@@ -99,6 +105,8 @@ def run_openems(geo, cfg: EvalConfig, label: str = "") -> Path:
         openems_sim.make_deep_script(geo, d, dc, name="sim_cartesian.py")         # writes feed.json
         fj = json.loads((d / "feed.json").read_text())
         fj["config"]["n_alpha"] = cfg.n_alpha
+        if cfg.cyl_sim_ghz:
+            _scale_feed(fj, f0 / cfg.cyl_sim_ghz)
         (d / "feed.json").write_text(json.dumps(fj, indent=1))
         cmd = [PY, "-u", str(Path(__file__).resolve().parent / "bor_cyl_sim.py"), str(d)]
     else:
@@ -108,10 +116,55 @@ def run_openems(geo, cfg: EvalConfig, label: str = "") -> Path:
         p = subprocess.run(cmd, cwd=str(d), stdout=fh, stderr=subprocess.STDOUT, timeout=cfg.timeout_s)
     if p.returncode != 0 or not res.exists():
         raise RuntimeError(f"openEMS failed, see {d / 'sim.log'}")
+    if cfg.cyl and cfg.cyl_sim_ghz:
+        _unscale_results(d, f0 / cfg.cyl_sim_ghz)
     # the raw field data is large and not needed after the far field: keep only json + log
     import shutil
     shutil.rmtree(d / "sim_data", ignore_errors=True)
     return d
+
+
+def _scale_feed(fj: dict, s: float) -> None:
+    """feed.json of a cylindrical run: lengths × s, frequencies / s (same problem in λ)."""
+    g, c = fj["geometry"], fj["config"]
+    g["polys"] = [[[v * s for v in row] for row in p] for p in g["polys"]]
+    for k in ("r_input", "z_aperture", "outer_radius", "r_aperture"):
+        g[k] = g[k] * s
+    g["f0_ghz"] = g["f0_ghz"] / s
+    for k in ("f_lo", "f_hi"):
+        c[k] = c[k] / s
+    c["ff_freqs"] = [f / s for f in c["ff_freqs"]]
+    c["scaled_from"] = {"factor": s, "note": "geometry × factor, frequencies / factor; results.json scaled back"}
+
+
+def _unscale_results(d: Path, s: float) -> None:
+    """Back to the real band: frequencies × s, mesh lengths / s; geometry and meta from the real-band feed."""
+    r = json.loads((d / "results.json").read_text())
+    r["freq_ghz"] = [f * s for f in r["freq_ghz"]]
+    for ff in r["ff"]:
+        ff["f_ghz"] = ff["f_ghz"] * s
+    c = r["config"]
+    for k in ("f_lo", "f_hi"):
+        c[k] = c[k] * s
+    c["ff_freqs"] = [f * s for f in c["ff_freqs"]]
+    m = r.get("mesh") or {}
+    for k in ("res_mm", "r_nf"):
+        if k in m:
+            m[k] = m[k] / s
+    if "z_nf" in m:
+        m["z_nf"] = [z / s for z in m["z_nf"]]
+    for k in ("geometry", "meta"):
+        if k in r and isinstance(r[k], dict):
+            if "f0_ghz" in r[k]:
+                r[k]["f0_ghz"] = r[k]["f0_ghz"] * s
+    if "geometry" in r and "polys" in r["geometry"]:
+        g = r["geometry"]
+        g["polys"] = [[[v / s for v in row] for row in p] for p in g["polys"]]
+        for k in ("r_input", "z_aperture", "outer_radius", "r_aperture"):
+            if k in g:
+                g[k] = g[k] / s
+    r["sim_scaled"] = {"factor": s, "f_sim_ghz": r["meta"]["f0_ghz"] / s, "note": "simulated scaled, PEC exact"}
+    (d / "results.json").write_text(json.dumps(r))
 
 
 def energy_decay_db(folder: Path) -> float:

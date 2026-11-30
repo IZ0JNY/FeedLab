@@ -129,6 +129,42 @@ class AxialCorrugated(Family):
         return geometry.build("axial_corrugated", f0, fD=fD, **kw)
 
 
+class AxialCorrugatedP4(AxialCorrugated):
+    """Axial Corrugated with the slot pitch fixed at λ/4 (Ivan, 2026-11-29): the other 7 quotes free."""
+    name = "axial_corrugated_p4"
+    PITCH = 0.25
+    keys = AxialCorrugated.keys[1:]
+    bounds = AxialCorrugated.bounds[1:]
+
+    def full(self, x):
+        return [self.PITCH, *x]
+
+    def seed(self, fD):
+        return super().seed(fD)[1:]
+
+    def build(self, x, f0, fD):
+        return super().build(self.full(x), f0, fD)
+
+
+class AxialCorrugatedCNC47(AxialCorrugated):
+    """Axial Corrugated for 47.088 GHz with lathe-friendly slots (Ivan, 2026-11-29): slot width w ≥ 1.0 mm and tooth
+    t ≥ 0.8 mm at 47.088 GHz (λ 6.367 mm), pitch = w + t free. Quotes in λ; meant for 47 GHz only."""
+    name = "axial_corrugated_cnc47"
+    keys = ["w", "t"] + AxialCorrugated.keys[2:]
+    bounds = [(0.157, 0.40), (0.1257, 0.25)] + AxialCorrugated.bounds[2:]
+
+    def full(self, x):
+        w, t, *rest = x
+        return [w + t, w / (w + t), *rest]
+
+    def seed(self, fD):
+        pitch, wf, *rest = super().seed(fD)
+        return [max(wf * pitch, 0.157), max((1 - wf) * pitch, 0.1257), *rest]
+
+    def build(self, x, f0, fD):
+        return super().build(self.full(x), f0, fD)
+
+
 class ChokeFamily(Family):
     """Smooth circular horn with coaxial choke ring(s): VE4MA/Kumar (1 ring) or Chaparral (equal rings), for deep
     prime-focus dishes (f/D 0.3-0.45). Horn Ø, ring width, ring depth, ring setback behind the rim (negative =
@@ -251,7 +287,7 @@ class SquareHorn(RectHorn):
         return RectHorn.build(self, [x[0], x[0], x[1]], f0, fD)
 
 
-FAMILIES = {f.name: f for f in (W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), VE4MA, CHAPARRAL,
+FAMILIES = {f.name: f for f in (W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 
@@ -310,11 +346,14 @@ def main(argv=None):
     ap.add_argument("--dish-lambda", type=float, default=0.0,
                     help="prime focus: dish Ø in λ at f0, adds the central blocking of the feed Ø (0 = none)")
     ap.add_argument("--tag", default="", help="suffix of the result files (e.g. a dish size)")
+    ap.add_argument("--cyl", action="store_true", help="BOR feeds: cylindrical mesh (bor_cyl_sim.py) for search and confirm")
+    ap.add_argument("--n-alpha", type=int, default=32, help="--cyl: mesh lines in α")
+    ap.add_argument("--cyl-sim", type=float, default=0.0, help="--cyl: simulate scaled to this frequency, GHz")
     a = ap.parse_args(argv)
 
     fam = FAMILIES[a.family]
     cfg = fe.EvalConfig(fD=a.fD, band=a.band, cells_per_lambda=a.cpl, s11_max_db=a.s11_max, max_len_lambda=a.max_len,
-                        dish_diam_lambda=a.dish_lambda)
+                        dish_diam_lambda=a.dish_lambda, cyl=a.cyl, n_alpha=a.n_alpha, cyl_sim_ghz=a.cyl_sim)
     RESULTS.mkdir(parents=True, exist_ok=True)
     tag = f"{fam.name}_fD{a.fD:.2f}" + (f"_{a.tag}" if a.tag else "")
     log = RESULTS / f"{tag}.jsonl"

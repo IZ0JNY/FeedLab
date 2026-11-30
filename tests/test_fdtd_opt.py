@@ -97,3 +97,30 @@ def test_rect_horn_family_and_export(name):
         assert fe._key(a, fe.EvalConfig()).startswith("r")
     if name == "square_horn":
         assert a.params["aperture_H"] == a.params["aperture_E"]
+
+
+def test_cyl_scaled_simulation_roundtrip(tmp_path):
+    """--cyl at a high band is simulated scaled to cyl_sim_ghz: feed.json scaled, results.json back to the band;
+    the cache key differs from the unscaled run."""
+    from feedlab import geometry
+    from feedlab import openems_sim
+    geo = geometry.build("axial_corrugated", 47.088, fD=0.75)
+    a = fe.EvalConfig(cyl=True)
+    b = fe.EvalConfig(cyl=True, cyl_sim_ghz=10.368)
+    assert fe._key(geo, a) != fe._key(geo, b)
+    dc = openems_sim.DeepConfig(f_lo=42.0, f_hi=52.0, ff_freqs=[46.0, 47.088, 48.0])
+    openems_sim.make_deep_script(geo, tmp_path, dc, name="sim_cartesian.py")
+    fj = json.loads((tmp_path / "feed.json").read_text())
+    r_in = fj["geometry"]["r_input"]
+    s = 47.088 / 10.368
+    fe._scale_feed(fj, s)
+    assert fj["geometry"]["f0_ghz"] == pytest.approx(10.368) and fj["geometry"]["r_input"] == pytest.approx(r_in * s)
+    res = {"meta": {"f0_ghz": 10.368}, "geometry": fj["geometry"], "config": fj["config"],
+           "freq_ghz": [42.0 / s, 52.0 / s], "ff": [{"f_ghz": f / s} for f in (46.0, 47.088, 48.0)],
+           "mesh": {"res_mm": 0.1 * s, "r_nf": 10.0 * s, "z_nf": [-s, s]}}
+    (tmp_path / "results.json").write_text(json.dumps(res))
+    fe._unscale_results(tmp_path, s)
+    back = json.loads((tmp_path / "results.json").read_text())
+    assert back["meta"]["f0_ghz"] == pytest.approx(47.088) and back["geometry"]["r_input"] == pytest.approx(r_in)
+    assert [x["f_ghz"] for x in back["ff"]] == pytest.approx([46.0, 47.088, 48.0])
+    assert back["config"]["f_hi"] == pytest.approx(52.0) and back["mesh"]["res_mm"] == pytest.approx(0.1)
