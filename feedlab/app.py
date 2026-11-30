@@ -93,11 +93,15 @@ BANDS = {f"{v:g} GHz ({k})": v for k, v in HAM_BANDS_GHZ.items() if v <= 140}
 
 
 # ---------------------------------------------------------------- helpers
+DEFAULT_MATERIAL = "Alluminio 6082/6061 T6"
+
+
 def _defaults():
     S.setdefault("f_ghz", None)                       # start blank: the user picks frequency, dish, feed, material
     S.setdefault("dish", None)
     S.setdefault("feed_kind", None)
-    S.setdefault("material", None)
+    S.setdefault("material_sel", DEFAULT_MATERIAL)    # feed material preset at start (a loaded project overrides it)
+    S.setdefault("material", S["material_sel"])
     S.setdefault("overrides", {})
     S.setdefault("wall", None)
     S.setdefault("cands", None)
@@ -674,7 +678,7 @@ def _apply_project(p: dict):
     S["band_sel"] = lab or "Altra frequenza…"
     if lab is None:
         S["f_other"] = f
-    S["material_sel"] = i.get("material")
+    S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
         S[f"wr_wg_{'_'.join(_sug(f))}"] = i["wr_wg"]
     if i.get("base_shape"):
