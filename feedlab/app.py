@@ -188,6 +188,29 @@ _DIAG_INPUT = ("La tromba diagonale si alimenta dalla sua guida quadrata d'ingre
                "(sonda a 45° o transizione da guida WR ruotata di 45°): piastrina non necessaria.")
 
 
+def _rect_input_info(geo) -> str:
+    """How a pyramidal / diagonal horn connects to the waveguide (Plate and Drawing tabs, sidebar)."""
+    wg = geo.params.get("wg")
+    fl = None
+    if wg:
+        from feedlab import flanges as _fl
+        fl = _fl.FLANGES.get(wg)
+    if geo.kind == "rect_horn":
+        if fl is None:
+            return i18n.tr("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria.")
+        return _T("La tromba rettangolare si collega direttamente alla guida {wg}: la base è la sua flangia {name} "
+                  "({shape}, con i fori standard). Piastrina non necessaria.", wg=wg, name=fl.name,
+                  shape=i18n.tr("flangia rotonda" if fl.shape == "round" else "flangia quadrata"))
+    if fl is None:
+        return i18n.tr(_DIAG_INPUT)
+    return _T("La tromba diagonale si alimenta dalla sua guida quadrata d'ingresso, eccitata lungo la diagonale. "
+              "La base è la flangia {name} della {wg} ({shape}) ruotata di 45°: l'apertura della {wg} attraversa la "
+              "base ed entra a gradino nella guida quadrata (transizione WR → guida quadrata a 45°, così il campo E "
+              "della {wg} cade lungo la diagonale). Il gradino non è adattato: verificalo con una misura. "
+              "Piastrina non necessaria.", wg=wg, name=fl.name,
+              shape=i18n.tr("flangia rotonda" if fl.shape == "round" else "flangia quadrata"))
+
+
 def current_geometry():
     dish = S.dish or wizard.dish_from_prime(600, 0.6)
     kind = S.feed_kind
@@ -281,7 +304,7 @@ def model3d_fig(geo, cut: bool):
     v = None
     if detailed:                                  # real solid (OpenCascade): holes, counterbores, square base
         try:
-            v, f = cad.mesh(geo, cut=cut and not isinstance(geo, geometry.RectHornGeometry))
+            v, f = cad.mesh(geo, cut=cut)
         except Exception:
             _diag.log_exc("3D model (OpenCascade), simple model shown")
             v = None
@@ -547,7 +570,13 @@ with st.sidebar:
         geometry.MOUNT.update(S["mount_cfg"])
     _bwg = None
     _fl_wr = _fl.FLANGES.get(_wr) if _wr else None
-    if _fl_wr is not None and _fl_wr.shape == "square":
+    if _fl_wr is not None and S.get("feed_kind") in geometry.RECT_KINDS:
+        _shape = "round"                              # unused: the horn's base is the guide's own flange
+        st.caption(_T("Tromba rettangolare: la base è la flangia {name} della {wg}", name=_fl_wr.name, wg=_wr)
+                   if S.get("feed_kind") == "rect_horn" else
+                   _T("Tromba diagonale: la base è la flangia {name} della {wg} ruotata di 45°, con transizione a "
+                      "gradino verso la guida quadrata", name=_fl_wr.name, wg=_wr))
+    elif _fl_wr is not None and _fl_wr.shape == "square":
         if S.get("base_shape_band") != S.f_ghz:       # new band: square like the flange (10, 24 GHz); round from 47 GHz
             S["base_shape"] = "square"
             S["base_shape_band"] = S.f_ghz
@@ -1022,6 +1051,10 @@ with tabs[1], contextlib.suppress(_Skip):
                  f"tolleranza consigliata **±{drawing.tolerance_mm(S.f_ghz)} mm**")
         for n in getattr(geo, "notes", []) or []:
             st.caption("• " + n)
+        if S.feed_kind in ("w2imu_oe2igl", "axial_corrugated") and S.dish and S.dish.kind == "offset":
+            st.caption("• " + i18n.tr("parabola offset: l'angolo di apertura viene dalla geometria offset (f/D equivalente "
+                                      "visto dal feed), non dall'F/D del datasheet, che usa un'altra convenzione "
+                                      "(OE2IGL, CT1DMK)"))
         if getattr(geo, "design", None) is not None:
             with st.expander("Dati della regola di progetto"):
                 st.text(str(geo.design))
@@ -1598,8 +1631,7 @@ with tabs[6], contextlib.suppress(_Skip):
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
-        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria."
-                if geo.kind == "rect_horn" else _DIAG_INPUT)
+        st.info(_rect_input_info(geo))
     elif wg not in flanges.FLANGES:
         st.info("Scegli la guida d'onda rettangolare nella barra laterale.")
     else:
@@ -1746,8 +1778,7 @@ with tabs[7], contextlib.suppress(_Skip):
     geo = current_geometry()
     from feedlab.waveguide import RECT_WG, suggest_rect_wg
     if isinstance(geo, geometry.RectHornGeometry):
-        st.info("La tromba rettangolare si collega direttamente alla guida WR: piastrina non necessaria."
-                if geo.kind == "rect_horn" else _DIAG_INPUT)
+        st.info(_rect_input_info(geo))
     else:
         c1, c2, c3, c4 = st.columns(4)
         if S.get("wr_wg"):                       # chosen once, in the sidebar (plate, drilling, square base)
