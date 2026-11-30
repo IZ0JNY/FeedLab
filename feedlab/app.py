@@ -1560,7 +1560,7 @@ def _assembly_detail(plv, gfeed):
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
                "Ruota e ingrandisci col mouse.")
     cuts = assembly3d.cut_angles(plv)
-    c1, c2, c3, c4 = st.columns([2.2, 1, 1.2, 1.6])
+    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6])
     cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
     screws = c2.toggle("Viti e pin", True, key="asm_screws",
                        help="spegnile per vedere le filettature interne dei fori")
