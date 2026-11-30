@@ -76,7 +76,7 @@ def start(at, band, feed, maker="Channel Master", model="243"):
     return at
 
 kinds = list(geometry.FEED_TYPES)
-runs = [("24.048", k) for k in kinds] + [("10.368", "w2imu"), ("10.368", "rect_horn"), ("47.088", "w2imu"), ("47.088", "iz0jny")]
+runs = [("24.048", k) for k in kinds] + [("10.368", "w2imu"), ("10.368", "rect_horn"), ("47.088", "w2imu"), ("47.088", "iz0jny"), ("47.088", "diagonal_horn"), ("47.088", "rect_horn")]
 for band, fk in runs:
     if True:
         at = AppTest.from_file(str(ROOT/"feedlab_main.py"), default_timeout=900); at.run()

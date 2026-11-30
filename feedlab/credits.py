@@ -18,6 +18,8 @@ CONTRIBUTORS: list[tuple[str, str]] = [
     ("HB9DRI", "feedback dettagliato sulla 0.4.30: flusso Skobelev 10.368 GHz con openEMS, convergenza della mesh, "
                "stato delle simulazioni, versione di openEMS, stima dei tempi (0.4.32)"),
     ("Luis CT1DMK", "feedback e prove di FeedLab (0.4.32)"),
+    ("Barry VE4MA", "feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole "
+                    "prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)"),
 ]
 
 TECH_SOURCES = [
