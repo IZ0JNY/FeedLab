@@ -45,7 +45,18 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in version 0.4.34
+### 1.4 What's new in version 0.4.35
+
+| New | Where | Section |
+|---|---|---|
+| **Quarter cut** also for the **rectangular horn** and the **diagonal horn** | 🧊 3D model | §12 |
+| **Real flange on the rectangular horn**: the base is the standard flange of the chosen waveguide (square UBR/UG, round MIL UG-383/385/387 from WR-22) with its holes; also in STEP, STL and drawing | sidebar · 🧊 3D model · 📄 Drawing & STEP | §12, §14 |
+| **Diagonal horn with a WR waveguide**: base = the waveguide's flange rotated by 45°, WR aperture through the base stepping into the square guide | sidebar · 🧊 3D model · 🔲 WR plate | §12, §14 |
+| **OE2IGL W2IMU and axial corrugated**: the note gives the full opening angle the feed is designed for; with an offset dish a warning about the datasheet F/D | 📐 Feed design | §2.2, §8.2 |
+| **📦 Project outputs** reordered, with **Select all** at the top; 3D model of the plate as STEP + STL | 📦 Project outputs | §17.1 |
+| **Credits**: Barry VE4MA for his feedback on 0.4.34 | ℹ️ Credits | §19 |
+
+### 1.5 What's new in version 0.4.34
 
 | New | Where | Section |
 |---|---|---|
@@ -55,19 +66,6 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | **Version next to the name** at the top of the sidebar (📡 FeedLab 0.4.34) | sidebar | §6.1 |
 | **Default material**: at start-up the feed is **Aluminium 6082/6061 T6** (an opened project keeps its own material) | sidebar | §5.2, §6.1 |
 | **Opening a project with nothing left from the previous one**: dimensions, thicknesses, plate, mounting, Lab use case and dish start again from the file | 📦 Project outputs | §17.3 |
-
-### 1.5 What's new in version 0.4.33
-
-| New | Where | Section |
-|---|---|---|
-| **🩺 Diagnostic info** and error log on file | sidebar | §6.4, §24.2 |
-| **Python version check** for the openEMS wheels | 🖥️ Full-wave openEMS → ① Installation | §16.2 |
-| **Kathrein CAS 120**: real reflector size (1234 × 1335 mm) and estimated focal length; CAS 60/90/180 corrected | 🧭 Guided procedure → catalogue | §7.1 |
-| **📊 Compare projects** | 📦 Project outputs | §17.5 |
-| **④ Pattern from CST / HFSS / GRASP** | 🧪 Measurements vs simulation | §18.5 |
-| **More responsive interface** | every tab | §5.4 |
-| **Validation page**: fast simulator compared with openEMS | repository, `docs/VALIDATION.md` | §23 |
-| **Digital signature of the installer** prepared (active when the certificate arrives) | installation | §4.1 |
 
 ## 2. Feed theory in brief
 
@@ -110,6 +108,8 @@ The **f/D** ratio (focal length divided by diameter) sets the angle at which the
 The rim of the dish is farther from the focus than the vertex: the signal reaches it weaker even with an isotropic feed. This is the **space attenuation**, 40·log₁₀(1/cos(θ₀/2)) dB. The **edge taper** FeedLab shows is the sum of this and of the feed pattern level at θ₀.
 
 An **offset** dish is a piece of a larger paraboloid: the feed sees it under a smaller angle and FeedLab uses the **equivalent f/D** of that piece (§7.2). That is why feeds for offset dishes are narrower and longer than prime-focus ones.
+
+The **OE2IGL** design guides (W2IMU and axial corrugated) start from the **full opening angle** 2·θ₀ instead of the f/D. For a prime-focus dish it is the same information: FeedLab converts it by itself and writes the angle it used in the feed notes (f/D 0.6 gives 90.5°). With an offset dish the angle comes from the dish geometry (equivalent f/D), not from the "F/D" of TV dish datasheets, which uses another convention: in that case the notes remind you of it.
 
 ### 2.3 Efficiency and the spillover / illumination trade-off
 
@@ -703,6 +703,15 @@ The normalised **3D radiation pattern** of the feed, coloured in dB. The **Dynam
 
 The **real solid** of the feed, the same as in the STEP and STL: inner and outer profile, circular or square base with holes, threads (at the tap-drill diameter) and counterbores. The colour follows the material. **Quarter cut (see inside)** removes a quarter of the part to show steps, cones and slots. Axis z = 0 at the input flange.
 
+![Quarter cut of the diagonal horn (left, UG-383/U flange rotated by 45°) and of the rectangular horn (right) at 47 GHz with a WR-22 waveguide]({IMG}/s49_rect_flange.jpg)
+
+Since 0.4.35 the quarter cut also works with the **rectangular horn** and the **diagonal horn**, and their base is the **real flange** of the WR waveguide chosen in the sidebar:
+
+- **rectangular horn**: the standard flange of the waveguide (square UBR/UG up to WR-28, round MIL UG-383/385/387 from WR-22) with the 4 through holes of the flange and, on the round ones, the 4 alignment-pin holes;
+- **diagonal horn**: the same flange **rotated by 45°**. The WR aperture goes through the base and steps into the square input guide, so the E field of the WR lies along the diagonal of the square. The step is not matched, so check it with an S11 measurement.
+
+With no waveguide chosen the diagonal horn has a plain square plate without holes. The same flange goes into the STEP, the STL and, described in one line, the PDF drawing.
+
 ## 13. 🔩 Feed + matching plate assembly
 
 This tab decides **how the feed and the λ/4 plate are fixed to the external waveguide stub**: the WR-90, WR-75 or WR-42 flange of your relay or LNA, or a round MIL flange from 47 GHz up. The plate and the feed base always have **the same hole pattern as the standard flange**, in the same position.
@@ -791,6 +800,8 @@ Below, the **hole table** compares flange, plate and base **hole by hole**: posi
 ![λ/4 plate: aperture, thickness and tolerance]({IMG}/s26_plate.jpg)
 
 The **λ/4 plate** connects the feed's circular waveguide to the rectangular WR waveguide (OE2IGL design guide, HB9PZK optimisation). The orientation of the WR sets the polarisation: the E field is parallel to the short side *b*.
+
+With the **rectangular horn** and the **diagonal horn** no plate is needed: the tab explains how the horn connects to the waveguide (the waveguide's flange on the base; for the diagonal horn rotated by 45° with a step into the square guide, §12).
 
 | Field | Meaning |
 |---|---|

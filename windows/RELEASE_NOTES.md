@@ -1,3 +1,29 @@
+## FeedLab 0.4.35 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.35.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.35-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.35-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Correzioni dal feedback di Barry VE4MA:**
+  - **🧊 Modello 3D**: la **sezione a quarto** funziona anche con tromba rettangolare e tromba diagonale.
+  - **Tromba rettangolare con la flangia vera**: la base è la flangia standard della guida scelta nella barra laterale (quadrata UBR/UG, rotonda MIL UG-383/385/387 dalla WR-22), con i fori della flangia e, sulle rotonde, i fori dei pin. Anche in STEP, STL e disegno PDF.
+  - **Tromba diagonale con guida WR**: la base è la flangia della guida ruotata di 45°; l'apertura WR attraversa la base ed entra a gradino nella guida quadrata, così il campo E cade lungo la diagonale. Spiegato nella barra laterale e nelle schede Piastrina e Disegno.
+  - **W2IMU e corrugato assiale OE2IGL**: la nota indica l'angolo di apertura completo per cui il feed è progettato (FeedLab lo ricava già dall'f/D). Con una parabola offset compare un avviso sull'F/D dei datasheet.
+- **📦 Output di progetto riordinato**: **Seleziona tutto (pacchetto completo)** in cima, voci raggruppate (simulazioni, disegni meccanici, file di produzione, dati); il modello 3D della piastrina esce in STEP + STL; il PDF del feed contiene solo il disegno.
+- **Manuale** italiano e inglese aggiornato. **Crediti**: Barry VE4MA per il feedback.
+
+### 🇬🇧 What's new
+- **Fixes from Barry VE4MA's feedback:**
+  - **🧊 3D model**: the **quarter cut** also works with the rectangular horn and the diagonal horn.
+  - **Rectangular horn with its real flange**: the base is the standard flange of the waveguide chosen in the sidebar (square UBR/UG, round MIL UG-383/385/387 from WR-22), with the flange holes and, on the round ones, the pin holes. Also in STEP, STL and the PDF drawing.
+  - **Diagonal horn with a WR waveguide**: the base is the waveguide's flange rotated by 45°; the WR aperture goes through the base and steps into the square guide, so the E field lies along the diagonal. Explained in the sidebar and in the Plate and Drawing tabs.
+  - **OE2IGL W2IMU and axial corrugated**: the note gives the full opening angle the feed is designed for (FeedLab already derives it from the f/D). With an offset dish a warning about the datasheet F/D appears.
+- **📦 Project outputs reordered**: **Select all (complete package)** at the top, items grouped (simulations, mechanical drawings, fabrication files, data); the 3D model of the plate comes out as STEP + STL; the feed PDF holds the drawing only.
+- Italian and English **manual** updated. **Credits**: Barry VE4MA for his feedback.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 0.4.34 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.34.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.34-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.34-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

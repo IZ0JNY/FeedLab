@@ -45,7 +45,18 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 0.4.34
+### 1.4 Novità della versione 0.4.35
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **Sezione a quarto** anche per **tromba rettangolare** e **tromba diagonale** | 🧊 Modello 3D | §12 |
+| **Flangia vera sulla tromba rettangolare**: la base è la flangia standard della guida scelta (quadrata UBR/UG, rotonda MIL UG-383/385/387 dalla WR-22) con i fori; anche in STEP, STL e disegno | barra laterale · 🧊 Modello 3D · 📄 Disegno & STEP | §12, §14 |
+| **Tromba diagonale con guida WR**: base = flangia della guida ruotata di 45°, apertura WR passante con gradino verso la guida quadrata | barra laterale · 🧊 Modello 3D · 🔲 Piastrina WR | §12, §14 |
+| **W2IMU e corrugato assiale OE2IGL**: la nota indica l'angolo di apertura completo per cui il feed è progettato; con una parabola offset c'è un avviso sull'F/D del datasheet | 📐 Progetto feed | §2.2, §8.2 |
+| **📦 Output di progetto** riordinato, con **Seleziona tutto** in cima; modello 3D della piastrina in STEP + STL | 📦 Output di progetto | §17.1 |
+| **Crediti**: Barry VE4MA per il feedback sulla 0.4.34 | ℹ️ Credits | §19 |
+
+### 1.5 Novità della versione 0.4.34
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
@@ -55,19 +66,6 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | **Versione accanto al nome** in testa alla barra laterale (📡 FeedLab 0.4.34) | barra laterale | §6.1 |
 | **Materiale predefinito**: all'avvio il feed è in **Alluminio 6082/6061 T6** (un progetto aperto tiene il suo materiale) | barra laterale | §5.2, §6.1 |
 | **Apertura di un progetto senza residui del precedente**: quote, spessori, piastrina, montaggio, scenario del Laboratorio e parabola ripartono dal file | 📦 Output di progetto | §17.3 |
-
-### 1.5 Novità della versione 0.4.33
-
-| Novità | Dove | Paragrafo |
-|---|---|---|
-| **🩺 Info diagnostica** e log degli errori su file | barra laterale | §6.4, §24.2 |
-| **Controllo della versione di Python** per le wheel di openEMS | 🖥️ Full-wave openEMS → ① Installazione | §16.2 |
-| **Kathrein CAS 120**: dimensioni reali del riflettore (1234 × 1335 mm) e focale stimata; CAS 60/90/180 corrette | 🧭 Procedura guidata → catalogo | §7.1 |
-| **📊 Confronta progetti** | 📦 Output di progetto | §17.5 |
-| **④ Lobo da CST / HFSS / GRASP** | 🧪 Misure vs simulazione | §18.5 |
-| **Interfaccia più reattiva** | tutte le schede | §5.4 |
-| **Pagina di validazione**: simulatore rapido confrontato con openEMS | repository, `docs/VALIDATION.md` | §23 |
-| **Firma digitale dell'installer** predisposta (attiva quando arriva il certificato) | installazione | §4.1 |
 
 ## 2. Teoria dei feed in breve
 
@@ -110,6 +108,8 @@ Il rapporto **f/D** (distanza focale diviso diametro) fissa l'angolo sotto cui i
 Il bordo della parabola è più lontano dal fuoco del vertice: il segnale ci arriva più debole anche con un feed isotropo. È l'**attenuazione di spazio**, 40·log₁₀(1/cos(θ₀/2)) dB. Il **taper al bordo** che FeedLab mostra è la somma di questa e del livello del lobo del feed a θ₀.
 
 Una parabola **offset** è un pezzo di una parabola più grande: il feed la vede sotto un angolo più piccolo e FeedLab usa l'**f/D equivalente** di quel pezzo (§7.2). Per questo i feed per offset sono più stretti e più lunghi di quelli per prime focus.
+
+Le design guide di **OE2IGL** (W2IMU e corrugato assiale) partono dall'**angolo di apertura completo** 2·θ₀ invece che dall'f/D. Per una prime focus è la stessa informazione: FeedLab fa la conversione da sé e nelle note del feed scrive l'angolo usato (con f/D 0.6 sono 90.5°). Con una offset l'angolo viene dalla geometria della parabola (f/D equivalente), non dall'«F/D» dei datasheet TV, che usa un'altra convenzione: in quel caso le note lo ricordano.
 
 ### 2.3 L'efficienza e il compromesso spillover / illuminazione
 
@@ -703,6 +703,15 @@ Il **lobo di irradiazione 3D** del feed, normalizzato, colorato in dB. Il cursor
 
 Il **solido reale** del feed, lo stesso dello STEP e dell'STL: profilo interno ed esterno, base circolare o quadrata con fori, filetti (al diametro di preforo) e lamature. Il colore segue il materiale. **Sezione a quarto (vedi l'interno)** toglie un quarto del pezzo per mostrare scalini, coni e scanalature. Asse z = 0 sulla flangia d'ingresso.
 
+![Sezione a quarto della tromba diagonale (a sinistra, flangia UG-383/U ruotata di 45°) e della tromba rettangolare (a destra) a 47 GHz con guida WR-22]({IMG}/s49_rect_flange.jpg)
+
+Dalla 0.4.35 la sezione a quarto funziona anche con **tromba rettangolare** e **tromba diagonale**, e la loro base è la **flangia vera** della guida WR scelta nella barra laterale:
+
+- **tromba rettangolare**: la flangia standard della guida (quadrata UBR/UG fino alla WR-28, rotonda MIL UG-383/385/387 dalla WR-22) con i 4 fori passanti della flangia e, sulle rotonde, i 4 fori dei pin di allineamento;
+- **tromba diagonale**: la stessa flangia **ruotata di 45°**. L'apertura della guida WR attraversa la base ed entra a gradino nella guida quadrata d'ingresso: così il campo E della WR cade lungo la diagonale del quadrato. Il gradino non è adattato, quindi va verificato con una misura di S11.
+
+Senza una guida scelta la tromba diagonale ha una piastra quadrata semplice senza fori. La stessa flangia esce nello STEP, nell'STL e, descritta in una riga, nel disegno PDF.
+
 ## 13. 🔩 Montaggio feed + piastrina
 
 Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno**: la flangia WR-90, WR-75 o WR-42 del tuo relè o LNA, oppure una flangia rotonda MIL da 47 GHz in su. La piastrina e la base del feed hanno sempre **lo stesso pattern di fori della flangia standard**, nella stessa posizione.
@@ -791,6 +800,8 @@ Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per fo
 ![Piastrina λ/4: apertura, spessore e tolleranza]({IMG}/s26_plate.jpg)
 
 La **piastrina λ/4** collega la guida circolare del feed alla guida rettangolare WR (design guide OE2IGL, ottimizzazione HB9PZK). L'orientamento della WR fissa la polarizzazione: il campo E è parallelo al lato corto *b*.
+
+Con la **tromba rettangolare** e la **tromba diagonale** la piastrina non serve: la scheda spiega come la tromba si collega alla guida (flangia della guida sulla base; per la diagonale ruotata di 45° con gradino verso la guida quadrata, §12).
 
 | Campo | Significato |
 |---|---|
