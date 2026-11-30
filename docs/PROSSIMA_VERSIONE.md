@@ -1,10 +1,19 @@
-# Modifiche per la prossima versione (0.4.34)
+# Modifiche per la prossima versione (0.4.35)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **openEMS: assieme completo guida WR + piastrina λ/4 + feed** (richiesta di HB9DRI): casella «Includi piastrina λ/4 + guida WR» nella pagina openEMS (Nuova analisi) e negli script openEMS esportati, spenta di default. Usa la piastrina progettata nella scheda 🔲 Piastrina WR: guida rettangolare con porta TE10, piastrina con apertura λ/4 a spigoli raggiati (e tasca lato feed se più spessa), base e feed; S11 visto dalla guida WR. Funziona anche con mezzo e quarto di modello; il simulatore rapido (mode matching) non cambia | ✅ fatto |
+
+---
+
+# Versione 0.4.34 (pubblicata, BETA TEST)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **openEMS: assieme completo guida WR + piastrina λ/4 + feed** (richiesta di HB9DRI): casella «Includi piastrina λ/4 + guida WR» nella pagina openEMS (Nuova analisi) e negli script openEMS esportati, spenta di default. Usa la piastrina progettata nella scheda 🔲 Piastrina WR: guida rettangolare con porta TE10, piastrina con apertura λ/4 a spigoli raggiati (e tasca lato feed se più spessa), base e feed; S11 visto dalla guida WR. Funziona anche con mezzo e quarto di modello; il simulatore rapido (mode matching) non cambia. Verifica a 100 celle/λ in `fdtd/RISULTATI_piastrina.md` | ✅ fatto |
+| 2 | **Materiale del feed preimpostato**: all'avvio alluminio 6082/6061 T6 (un progetto caricato usa il suo) | ✅ fatto |
+| 3 | **Barra laterale**: numero di versione accanto al nome FeedLab, stessa grandezza del titolo | ✅ fatto |
 
 ---
 

@@ -1,3 +1,21 @@
+## FeedLab 0.4.34 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.34.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.34-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.34-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **openEMS: assieme completo guida WR + piastrina λ/4 + feed** (richiesta di HB9DRI): nuova casella «Includi piastrina λ/4 + guida WR (assieme completo)» nella pagina openEMS e negli script openEMS esportati, spenta di default. Simula la guida WR con porta TE10, la flangia, la piastrina progettata nella scheda 🔲 Piastrina WR, la base e il feed: S11 è quello visto dalla guida WR. Funziona anche con mezzo e quarto di modello. Il simulatore rapido (mode matching) non cambia.
+- **Materiale del feed** preimpostato all'avvio: alluminio 6082/6061 T6 (un progetto caricato usa il suo).
+- **Barra laterale**: il numero di versione accanto al nome FeedLab.
+
+### 🇬🇧 What's new
+- **openEMS: complete assembly WR waveguide + λ/4 plate + feed** (requested by HB9DRI): new checkbox "Include λ/4 plate + WR waveguide (complete assembly)" in the openEMS page and in the exported openEMS scripts, off by default. It simulates the WR waveguide with a TE10 port, its flange, the plate designed in the 🔲 WR plate tab, the base and the feed: S11 is the one seen from the WR waveguide. It also works with the half and quarter models. The fast simulator (mode matching) is unchanged.
+- **Feed material** preset at start: aluminium 6082/6061 T6 (a loaded project uses its own).
+- **Sidebar**: the version number next to the FeedLab name.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 0.4.33 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.33.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.33-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.33-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
