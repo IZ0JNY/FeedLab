@@ -277,3 +277,56 @@ def test_app_runs_with_diagonal_horn(isolated, monkeypatch, lang):
     assert not at.exception, _errors(at)
     labels = [m.label for m in at.metric]
     assert ("η sulla tua parabola" if lang == "it" else "η on your dish") in labels, labels
+
+
+def _project_file(f, kind, dish, material, wg, plate_rf, wall=None, over=None):
+    from feedlab import geometry, project
+    S = {"f_ghz": f, "dish": dish, "feed_kind": kind, "material": material, "overrides": {kind: dict(over or {})},
+         "wr_wg": wg, "plate_rf": plate_rf, "wall": wall, "fd_design": None}
+    geo = geometry.build(kind, f, fD=dish.fD, wall=wall, **dict(over or {}))
+    return project.to_json(project.build(S, geo, dish.fD)).encode()
+
+
+def _open(at, monkeypatch, data):
+    """Open a project file like the user (📂 Apri in FeedLab), with the public repository replaced by `data`."""
+    from feedlab import public_projects
+    monkeypatch.setattr(public_projects, "download", lambda path, *a, **k: data)
+    monkeypatch.setattr(public_projects, "list_projects",
+                        lambda *a, **k: [{"path": "projects/x.feedlab.json", "name": "x", "folder": ""}])
+    at.button(key="pub_list_btn").click().run()
+    at.button(key="pub_open").click().run()
+    assert not at.exception, _errors(at)
+    assert any("Progetto aperto" in s.value for s in at.success)
+
+
+def test_second_project_does_not_keep_data_of_the_first(isolated, monkeypatch):
+    """Opening a project after another one (or after working on a design) starts from a clean session: dish,
+    dimensions, wall, base, plate and fields come from the new file only, never from the design open before."""
+    from feedlab import wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at, feed="iz0jny")                          # catalogue dish chosen in the wizard, 24 GHz
+    at.number_input(key="in_iz0jny_input_length").set_value(10.0).run()
+    at.number_input(key="wall_in").set_value(1.5).run()
+    at.number_input(key="base_t_in").set_value(5.0).run()
+    next(b for b in at.button if b.label == "Applica modifiche").click().run()
+    at.radio(key="plate_w_pol").set_value("Orizzontale").run()
+    assert at.session_state["wall"] == 1.5 and at.session_state["plate_rf"][0] == "H"
+
+    big = wizard.dish_from_prime(1200, 0.38)
+    _open(at, monkeypatch, _project_file(10.368, "skobelev", big, "Alluminio 6082/6061 T6", "WR-90", ("V", 21.0, 1.5, True)))
+    ss = at.session_state
+    assert ss["f_ghz"] == 10.368 and ss["feed_kind"] == "skobelev" and ss["material"] == "Alluminio 6082/6061 T6"
+    assert ss["dish"].D_mm == 1200 and abs(ss["dish"].fD - 0.38) < 1e-9     # not the dish left in the wizard
+    assert not ss["wall"] and ("base_t" not in ss or ss["base_t"] is None) and ss["overrides"] == {"skobelev": {}}
+    assert ss["plate_rf"][0] == "V" and ss["plate_w_pol"] == "Verticale"
+    assert ss["wall_in"] != 1.5 and "in_iz0jny_input_length" not in ss
+
+    # back to an iz0jny project: its own dimensions, not the 10 mm typed on the first design
+    dish = at.session_state["dish"]
+    _open(at, monkeypatch, _project_file(24.048, "iz0jny", wizard.dish_from_prime(900, 0.45), "Ottone CuZn39Pb3", "WR-42",
+                                         ("H", 9.48, 0.0, True), wall=1.2))
+    ss = at.session_state
+    assert ss["dish"].D_mm == 900 and ss["dish"] is not dish
+    assert ss["wall"] == 1.2 and ss["overrides"] == {"iz0jny": {}} and ss["plate_w_pol"] == "Orizzontale"
+    assert at.number_input(key="in_iz0jny_input_length").value != 10.0
