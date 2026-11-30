@@ -6,11 +6,15 @@
 - **openEMS: assieme completo guida WR + piastrina λ/4 + feed** (richiesta di HB9DRI): nuova casella «Includi piastrina λ/4 + guida WR (assieme completo)» nella pagina openEMS e negli script openEMS esportati, spenta di default. Simula la guida WR con porta TE10, la flangia, la piastrina progettata nella scheda 🔲 Piastrina WR, la base e il feed: S11 è quello visto dalla guida WR. Funziona anche con mezzo e quarto di modello. Il simulatore rapido (mode matching) non cambia.
 - **Materiale del feed** preimpostato all'avvio: alluminio 6082/6061 T6 (un progetto caricato usa il suo).
 - **Barra laterale**: il numero di versione accanto al nome FeedLab.
+- **🔍 Dettaglio 3D dell'accoppiamento piastrina–feed** (scheda 🔩 Montaggio feed + piastrina): flangia della guida, piastrina e base del feed montate e sezionate attraverso i fori, con viti e filetti, esploso e una tabella foro per foro che segnala fori spostati, mancanti o troppo piccoli. Negli output di progetto la piastrina esce anche in STEP.
+- **Apertura di un progetto**: aprendo un secondo file di progetto non restano più dati del progetto precedente (quote, parete e base, piastrina, montaggio, parabola, laboratorio). Corretti anche il pulsante dei progetti del repository pubblico e il Laboratorio con una quota nulla.
 
 ### 🇬🇧 What's new
 - **openEMS: complete assembly WR waveguide + λ/4 plate + feed** (requested by HB9DRI): new checkbox "Include λ/4 plate + WR waveguide (complete assembly)" in the openEMS page and in the exported openEMS scripts, off by default. It simulates the WR waveguide with a TE10 port, its flange, the plate designed in the 🔲 WR plate tab, the base and the feed: S11 is the one seen from the WR waveguide. It also works with the half and quarter models. The fast simulator (mode matching) is unchanged.
 - **Feed material** preset at start: aluminium 6082/6061 T6 (a loaded project uses its own).
 - **Sidebar**: the version number next to the FeedLab name.
+- **🔍 3D detail of the plate–feed coupling** (🔩 Feed + matching plate assembly tab): waveguide flange, plate and feed base assembled and cut through the holes, with screws and threads, exploded view and a hole-by-hole table that flags shifted, missing or too small holes. In the project outputs the plate is also exported as STEP.
+- **Opening a project**: opening a second project file no longer keeps data of the previous project (dimensions, wall and base, plate, assembly, dish, laboratory). Also fixed the button for the public repository projects and the Laboratory with a zero dimension.
 
 Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
 
