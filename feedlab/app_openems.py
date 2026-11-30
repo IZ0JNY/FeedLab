@@ -263,6 +263,29 @@ def _install_progress(S):
 
 
 # ================================================================== 2. new analysis
+def _plate_option(S, f0, key: str = "oems_plate") -> dict:
+    """Checkbox 'λ/4 plate + WR guide': the whole stack WR | plate | feed instead of the feed alone. Uses the plate
+    designed in the WR plate tab; {} when off or not designed."""
+    from feedlab import project
+    try:
+        pl = project.plate_obj(S, f0)
+    except Exception:
+        pl = None
+    on = st.checkbox("Includi piastrina λ/4 + guida WR (assieme completo)", False, key=key,
+                     disabled=pl is None,
+                     help="simula tutto lo stack: guida rettangolare con porta TE10, piastrina λ/4 progettata nella "
+                          "scheda 🔲 Piastrina WR, base e feed. S11 è quello visto dalla guida WR. Spento: solo il feed, "
+                          "alimentato dalla sua guida circolare (porta TE11)")
+    if pl is None:
+        st.caption(i18n.tr("Per includere la piastrina, progettala prima nella scheda 🔲 Piastrina WR (basta aprirla una volta)."))
+        return {}
+    if not on:
+        return {}
+    st.caption(i18n.tr("Piastrina per {wg}: apertura {a:.2f} × {b:.2f} mm, spessore λ/4 {t:.2f} mm, Ø guida circolare "
+                       "{d:.2f} mm.").format(wg=pl.wg, a=pl.a, b=pl.b, t=pl.thickness, d=pl.circ_diam))
+    return openems_sim.plate_payload(pl)
+
+
 def _new_section(S, geo, dish):
     env = _env_state(S)
     if isinstance(geo, geometry.RectHornGeometry):
@@ -303,6 +326,7 @@ def _new_section(S, geo, dish):
                          help="feed a simmetria di rotazione eccitati in TE11: il mezzo modello dimezza RAM e tempo "
                               "con lo stesso risultato (entro 0.1 punti di efficienza); il quarto li divide per 4 ma "
                               "la parete PMC sposta il risultato di circa mezzo punto")
+    pl_cfg = _plate_option(S, f0)
     sweep = None
     if mode == "Sweep di un parametro":
         tun = explore.TUNABLE.get(geo.kind)
@@ -326,7 +350,7 @@ def _new_section(S, geo, dish):
                                       ff_freqs=[float(x) for x in ffs], sphere=sphere, dump_fields=dump,
                                       threads=int(threads), pad_lambda=float(pad),
                                       air_cells_per_lambda=0 if air == "come nel feed" else int(air),
-                                      grading=float(grading), symmetry=int(sym))
+                                      grading=float(grading), symmetry=int(sym), plate=dict(pl_cfg))
 
     plan = []                     # (label, geometry, config)
     if mode == "Sweep di un parametro" and sweep:
@@ -338,6 +362,8 @@ def _new_section(S, geo, dish):
     else:
         for cl in sorted(cells_list):
             plan.append((f"{cl} celle/λ" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
+    if pl_cfg:                                   # the stack WR | plate | feed: say it in the name of every run
+        plan = [(" · ".join(x for x in (lab, f"{pl_cfg['wg']} + λ/4") if x), g, cf) for lab, g, cf in plan]
     ul = (user_label or "").strip()
     if ul:
         plan = [(" · ".join(x for x in (ul, lab) if x), g, cf) for lab, g, cf in plan]

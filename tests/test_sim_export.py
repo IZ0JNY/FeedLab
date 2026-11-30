@@ -34,6 +34,36 @@ def test_openems_zip_runs_without_feedlab(tmp_path):
     assert (tmp_path / "results.json").exists()
 
 
+@pytest.mark.parametrize("sym", [1, 2, 4])
+def test_openems_zip_with_plate_and_wr(tmp_path, sym):
+    """whole stack WR | λ/4 plate | feed: rectangular TE10 port in the WR (TE01 in openEMS axes, E along x),
+    plate box and the λ/4 aperture cut out; the guide in front of the port is long enough"""
+    import json
+    from feedlab import openems_sim, plate
+    geo = geometry.build("skobelev", 10.368, fD=0.6)
+    pl = openems_sim.plate_payload(plate.design_plate(10.368, "WR-90", 2 * geo.r_input, "V"))
+    assert pl["wg"] == "WR-90" and pl["wr_a"] == pytest.approx(22.86) and 0 < pl["thickness"] <= pl["body_t"]
+    z = zipfile.ZipFile(io.BytesIO(sim_export.openems_zip(geo, band_pct=5, cells_per_lambda=12, n_ff=1, plate=pl)))
+    assert "WR-90" in z.read("LEGGIMI_README.txt").decode()
+    z.extractall(tmp_path)
+    script = next(n for n in z.namelist() if n.startswith("sim_"))
+    cfg = json.loads((tmp_path / "feed.json").read_text())["config"]
+    cfg["symmetry"] = sym
+    src = (tmp_path / script).read_text(encoding="utf-8")
+    (tmp_path / script).write_text(src.replace('"symmetry": 1', f'"symmetry": {sym}'), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    env.update(PYTHONPATH=str(FAKE), FEEDLAB_HOME=str(tmp_path / "h"), FAKE_PC_MM="2.5")
+    r = subprocess.run([sys.executable, "-u", script], cwd=tmp_path, env=env, capture_output=True, text=True,
+                       timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    res = json.loads((tmp_path / "results.json").read_text())
+    assert res["config"]["plate"]["wg"] == "WR-90" and res["config"]["symmetry"] == sym
+    # the estimate grows with the plate and the longer guide behind it
+    c0 = openems_sim.DeepConfig(f_lo=10.0, f_hi=10.7, cells_per_lambda=40)
+    c1 = openems_sim.DeepConfig(f_lo=10.0, f_hi=10.7, cells_per_lambda=40, plate=pl)
+    assert openems_sim.mesh_estimate(geo, c1)["cells"] > openems_sim.mesh_estimate(geo, c0)["cells"]
+
+
 def _blocks(macro):
     """the command blocks the macro adds to the History List: (caption, VBA lines)"""
     out, cur = [], []
