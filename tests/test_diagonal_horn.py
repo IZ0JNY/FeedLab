@@ -80,3 +80,35 @@ def test_drawing_and_cad(tmp_path):
     pytest.importorskip("cadquery")
     from feedlab import cad
     assert cad.export_step(g, tmp_path / "d.step").stat().st_size > 5000
+
+
+def test_rect_horns_quarter_cut_and_real_flange():
+    """VE4MA (0.4.35): the quarter cut works on rectangular/diagonal horns and their base is the WR flange."""
+    import pytest
+    cad = pytest.importorskip("feedlab.cad")
+    pytest.importorskip("cadquery")
+    from feedlab import flanges
+    for kind in ("rect_horn", "diagonal_horn"):
+        g = geometry.build_rect_kind(kind, 47.088, 0.6, "WR-22")
+        assert g.params["wg"] == "WR-22"
+        holes = cad.rect_flange_holes(g)
+        assert len(holes) == 8                                  # 4 screws + 4 dowels (round MIL flange)
+        r = flanges.FLANGES["WR-22"].pcd / 2
+        assert all(abs(math.hypot(x, y) - r) < 1e-6 for x, y, _, _ in holes)
+        v_full, f_full = cad.mesh(g)
+        v_cut, f_cut = cad.mesh(g, cut=True)
+        assert len(f_cut) != len(f_full)
+        assert abs(v_full[:, 0].max() - flanges.FLANGES["WR-22"].A / 2) < 0.05      # round Ø28.55 flange
+    # the diagonal horn's flange is rotated 45° (WR E field along the square's diagonal)
+    hd = cad.rect_flange_holes(geometry.build_rect_kind("diagonal_horn", 47.088, 0.6, "WR-22"))
+    assert abs(math.degrees(math.atan2(hd[0][1], hd[0][0])) - 45.0) < 1e-6
+    # no guide given: diagonal horn keeps the plain plate, no holes
+    assert cad.rect_flange_holes(geometry.build_rect_kind("diagonal_horn", 24.048, 0.6)) == []
+
+
+def test_oe2igl_note_gives_the_opening_angle():
+    """VE4MA (0.4.35): no 'use the opening angle, not f/D' on prime focus: the note gives the computed angle."""
+    g = geometry.build("w2imu_oe2igl", 10.368, fD=0.6)
+    txt = " ".join(g.notes)
+    assert "non l'f/D" not in txt
+    assert "90.5°" in txt
