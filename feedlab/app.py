@@ -1549,6 +1549,46 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
     return fig
 
 
+def _assembly_detail(plv, gfeed):
+    """3D detail of the mating faces: waveguide flange | plate | feed base cut through the holes, with screws,
+    threads and hole axes, and the hole-by-hole check that the three parts match."""
+    from feedlab import assembly3d
+    st.subheader("🔍 Dettaglio 3D dell'accoppiamento piastrina – feed")
+    st.caption("Flangia della guida, piastrina e base del feed montate e tagliate a metà attraverso i fori. Filettature "
+               "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
+               "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
+               "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
+               "Ruota e ingrandisci col mouse.")
+    cuts = assembly3d.cut_angles(plv)
+    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6])
+    cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
+    screws = c2.toggle("Viti e pin", True, key="asm_screws",
+                       help="spegnile per vedere le filettature interne dei fori")
+    guide = c3.toggle("Flangia della guida", True, key="asm_guide")
+    explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
+    below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
+                     format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con la rotella")
+    try:
+        fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), screws=screws, guide=guide, explode=explode,
+                                      feed_color=materials.color(S.get("material", "")), below=below)
+        st.plotly_chart(fig, width="stretch")
+    except Exception as ex_:
+        _diag.log_exc("assembly 3D view")
+        st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+        return
+    rows, worst, problems = assembly3d.hole_check(plv, gfeed)
+    if not rows:
+        st.caption("Nessun foro da confrontare: scegli uno schema di montaggio con i fori.")
+        return
+    if problems:
+        st.error(_T("Fori da controllare: {p}.", p="; ".join(i18n.tr(p_) for p_ in dict.fromkeys(problems))))
+    else:
+        st.success(_T("I {n} fori coincidono in flangia della guida, piastrina e base del feed "
+                      "(scarto massimo {d:.3f} mm) e ogni vite passa nei fori passanti.", n=len(rows), d=worst))
+    st.dataframe(rows, hide_index=True, width="stretch")
+
+
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
@@ -1691,6 +1731,7 @@ with tabs[6], contextlib.suppress(_Skip):
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+            _assembly_detail(plv, gfeed)
         except ValueError as ex:
             st.error(str(ex))
 
@@ -2003,7 +2044,7 @@ with tabs[10]:
         from feedlab import project as _project, report as _report
         OUT = [("full", "📄 Report completo di progetto (PDF)", True), ("sims", "📈 Simulazioni veloci (PDF)", False),
                ("feed", "📐 Feed: disegno e simulazioni (PDF)", False), ("dish", "📡 Parabola (PDF)", False),
-               ("plate", "🔲 Piastrina λ/4 (PDF)", False), ("assembly", "🔩 Feed + piastrina, montaggio (PDF)", False),
+               ("plate", "🔲 Piastrina λ/4 (PDF + STEP)", False), ("assembly", "🔩 Feed + piastrina, montaggio (PDF)", False),
                ("data", "📋 Tabella di tutte le quote e i dati (PDF + CSV)", False),
                ("openems", "🖥️ Simulazioni openEMS (PDF)", False), ("json", "💾 File di progetto (.json)", True),
                ("cad", "🧊 Modelli 3D del feed (STEP + STL)", False),
@@ -2037,6 +2078,14 @@ with tabs[10]:
                         except Exception as e:
                             _diag.log_exc(f"project output {k}")
                             st.warning(f"{i18n.tr(dict((a, b) for a, b, _ in OUT)[k])}: {e}")
+                if pick.get("plate"):
+                    try:
+                        b = _report.plate_step(S, proj, wdir)
+                        if b:
+                            files[f"{base_name}_piastrina.stp"] = b
+                    except Exception as e:
+                        _diag.log_exc("project output plate STEP")
+                        st.warning(f"STEP: {e}")
                 if pick.get("data"):
                     files[f"{base_name}_dati.csv"] = _report.data_csv(proj)
                 if pick.get("json"):

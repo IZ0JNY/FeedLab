@@ -712,6 +712,8 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti.
 
+Sotto le viste 3D di piastrina e feed c'è il **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed**: flangia della guida, piastrina e base del feed montate e tagliate attraverso i fori (spaccato, sezione semplice o pezzi interi), con le viti e le **filettature disegnate col passo vero**. In **arancione** (viti grigie) i filetti che fissano feed e piastrina alla guida esterna, in **magenta** (viti viola) quelli che tengono la piastrina sul feed; gli assi tratteggiati dei fori attraversano tutti i pezzi. Si possono nascondere viti e flangia e separare i pezzi (esploso). La tabella sotto confronta i fori di flangia, piastrina e base uno per uno: posizione, tipo di foro, vite e un esito che dice se coincidono e se ogni vite passa nei fori passanti.
+
 ### 13.2 Avanzate: ogni dettaglio
 
 Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema conserva le sue impostazioni: puoi passare da uno all'altro senza perderle.
@@ -901,7 +903,7 @@ Scegli quali documenti generare, premi **⚙️ Genera** e scarica i file uno pe
 | **📈 Simulazioni veloci (PDF)** | guadagno, G/T, efficienze, taper, S11, centro di fase, Tsys e lo scenario usato; S11 su ±5 % della banda; lobo nei piani E e H con il bordo della parabola |
 | **📐 Feed: disegno e simulazioni (PDF)** | il disegno quotato di Disegno & STEP seguito dalle simulazioni |
 | **📡 Parabola (PDF)** | dati della parabola, angolo di apertura, f/D di progetto del feed, illuminazione e scomposizione dell'efficienza |
-| **🔲 Piastrina λ/4 (PDF)** | il disegno della piastrina (si include dopo aver aperto una volta la scheda 🔲 Piastrina WR) |
+| **🔲 Piastrina λ/4 (PDF + STEP)** | il disegno della piastrina e il suo modello 3D .stp (si includono dopo aver aperto una volta la scheda 🔲 Piastrina WR) |
 | **🔩 Feed + piastrina, montaggio (PDF)** | schema di montaggio, viti, spessori e sezione |
 | **📋 Tabella di tutte le quote e i dati (PDF + CSV)** | ogni valore inserito o calcolato: dati di progetto, quote del feed, piastrina, risultati, openEMS; il CSV si apre con Excel o LibreOffice |
 | **🖥️ Simulazioni openEMS (PDF)** | per ogni simulazione completata di questo feed e banda: guadagno, G/T, efficienza, centro di fase, fascio, S11 e lobo full-wave |

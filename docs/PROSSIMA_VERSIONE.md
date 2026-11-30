@@ -5,6 +5,8 @@
 | # | Richiesta | Stato |
 |---|---|---|
 | 1 | **Apertura di un secondo progetto senza dati del precedente**: aprendo un file di progetto la sessione riparte pulita (quote, spessori parete/base, piastrina, montaggio, scenario del laboratorio, parabola scelta nella procedura guidata, disegni già fatti); i campi assenti o vuoti nel file tornano al valore automatico invece di restare quelli del progetto aperto prima; montaggio, piastrina e scenario del laboratorio del file tornano nei rispettivi campi. Corretti anche «Carica progetti esistenti dal repository pubblico» (la lista spariva) e il Laboratorio con una quota nulla nel progetto (IZ0JNY a2 = 0°) | ✅ fatto |
+| 2 | **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** (scheda 🔩 Montaggio feed + piastrina): flangia della guida, piastrina e base del feed montate e tagliate attraverso i fori (spaccato flangia + viti piastrina→feed/pin, sezioni semplici, esploso), viti e fori filettati col passo vero, arancione = fissaggio alla guida esterna, magenta/viola = piastrina → feed, assi dei fori; tabella foro per foro che verifica che i fori coincidano e che ogni vite passi | ✅ fatto |
+| 3 | **Output di progetto**: con «Piastrina λ/4» esce anche il modello .stp della piastrina, oltre al PDF | ✅ fatto |
 
 ---
 
