@@ -491,7 +491,7 @@ def _diag_dialog():
 
 
 with st.sidebar:
-    st.title("📡 FeedLab")
+    st.title(f"📡 FeedLab {feedlab.__version__}")
     st.subheader("Laboratorio di Progettazione di feed/illuminatori a microonde")
     st.caption("10–134 GHz · Software progettato da Ivan IZ0JNY")
     _bands = list(BANDS) + ["Altra frequenza…"]
