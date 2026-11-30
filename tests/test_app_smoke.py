@@ -51,6 +51,7 @@ def test_app_runs_without_openems(isolated):
     text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
     assert "openEMS" in text
     assert any("Per iniziare seleziona" in i.value for i in at.info)       # blank start: nothing chosen yet
+    assert at.selectbox(key="material_sel").value == "Alluminio 6082/6061 T6"   # except the material preset
     _start(at)
     assert not at.exception, _errors(at)
     assert not any("Per iniziare seleziona" in i.value for i in at.info)
