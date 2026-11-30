@@ -1,6 +1,13 @@
-# Modifiche per la prossima versione (0.4.35)
+# Modifiche per la prossima versione (0.4.36)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 0.4.35 (pubblicata, BETA TEST)
 
 | # | Richiesta | Stato |
 |---|---|---|
@@ -9,6 +16,7 @@
 | 3 | **Flangia vera sulla tromba rettangolare**: la base è la flangia standard della guida scelta nella barra laterale (quadrata UBR/UG o rotonda MIL UG-383/385/387 da WR-22) con i fori della flangia e, sulle rotonde, i fori dei pin; anche nello STEP e nel disegno PDF (VE4MA) | ✅ fatto |
 | 4 | **Tromba diagonale con guida WR**: base = flangia della guida WR ruotata di 45°, apertura WR passante nella base che entra a gradino nella guida quadrata (transizione WR → quadra, campo E lungo la diagonale); spiegato nella barra laterale e nelle schede Piastrina e Disegno (VE4MA) | ✅ fatto |
 | 5 | **Crediti**: Barry VE4MA per il feedback sulla 0.4.34 | ✅ fatto |
+| 6 | **📦 Output di progetto riordinato**: «Seleziona tutto» in cima, voci raggruppate, piastrina in STEP + STL, PDF del feed solo disegno (PR #42) | ✅ fatto |
 
 ---
 
