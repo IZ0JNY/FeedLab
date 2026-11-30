@@ -134,7 +134,7 @@ S11 −27 dB). Slot 1.42 × 1.45 mm: rapporto profondità/larghezza ≈ 1, facil
 Rifare: `python fdtd/optimize.py --family axial_corrugated_cnc47 --fD 0.78 --f0 47.088 --cyl --cyl-sim 10.368 --cpl 24
 --budget 120 --tag 243 --x0 "[0.22, 0.13, 0.2234, 0.0802, 0.8018, 1.0786, 0.1987, 0.2449]"`, poi
 `python fdtd/corrugated_243.py cnc47` ed `export_feedlab.py --family axial_corrugated_cnc47 --fD 0.78 --tag 243 --bands 47.088 …`.
-Progetto: `feeds/axial_corrugated_cnc_andrew243_fD0.78/`.
+Progetto: `feeds/axial_corrugated_cnc_andrew243_fD0.78/47_axial_corrugated_for_JNY.feedlab.json` («47 axial corrugated for JNY»).
 
 ## Mesh cilindrica alle bande alte
 

@@ -1,6 +1,7 @@
 {
  "format": "FeedLab project",
  "schema": 1,
+ "name": "47 axial corrugated for JNY",
  "app_version": "0.4.27",
  "created_utc": "2026-11-29T22:36:07Z",
  "inputs": {
@@ -49,7 +50,7 @@
    "f_mm": 1440.0,
    "note": "Channel Master / Andrew Type 243, offset 2460 x 2664 mm, apertura 2.4 m, f 1440 mm (dal manuale), f/D equivalente 0.69"
   },
-  "feed_name": "Axial Corrugated Feedhorn CT1DMK, parametric calculation OE2IGL",
+  "feed_name": "47 axial corrugated for JNY",
   "scenario": {
    "elev_deg": 30.0,
    "nf_db": 3.0,
