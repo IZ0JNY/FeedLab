@@ -45,7 +45,18 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in version 0.4.33
+### 1.4 What's new in version 0.4.34
+
+| New | Where | Section |
+|---|---|---|
+| **Complete assembly in openEMS**: check box **Include λ/4 plate + WR waveguide (complete assembly)**, off by default; also in the exported openEMS scripts | 🖥️ Full-wave openEMS → ② New analysis · 📄 Drawing & STEP | §16.3, §15.2 |
+| **🔍 3D detail of the plate – feed coupling**: flange, plate and base cut through the holes, threads with their true pitch, **From below (waveguide side)** view, hole-by-hole check | 🔩 Feed + plate mounting | §13.4 |
+| **Plate STEP** among the documents: the item becomes **🔲 λ/4 plate (PDF + STEP)** | 📦 Project outputs | §17.1 |
+| **Version next to the name** at the top of the sidebar (📡 FeedLab 0.4.34) | sidebar | §6.1 |
+| **Default material**: at start-up the feed is **Aluminium 6082/6061 T6** (an opened project keeps its own material) | sidebar | §5.2, §6.1 |
+| **Opening a project with nothing left from the previous one**: dimensions, thicknesses, plate, mounting, Lab use case and dish start again from the file | 📦 Project outputs | §17.3 |
+
+### 1.5 What's new in version 0.4.33
 
 | New | Where | Section |
 |---|---|---|
@@ -180,9 +191,10 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 ### 3.1 Sidebar (§6)
 
 - Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
+- **Name and version** at the top of the sidebar (📡 FeedLab 0.4.34): you always see which version you are using.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
 - **ℹ️ About materials**: comparison table of 27 materials (conductivity, roughness, losses relative to copper, machinability, price, availability, weather resistance, treatments, pros and cons).
-- **Feed material** with σ, skin depth δ at your frequency and a practical note.
+- **Feed material** (at start-up **Aluminium 6082/6061 T6**) with σ, skin depth δ at your frequency and a practical note.
 - **Rectangular waveguide** WR of the band (sizes the plate, the drilling and the base).
 - **Feed base** circular or square like the flange.
 - **Language** (Italiano / English), **ℹ️ Credits**, **🔄 Check for updates**, **📖 Manual**, **🐞 Report a problem**, **🩺 Diagnostic info**, openEMS status, **⏻ Close FeedLab** (browser version).
@@ -220,21 +232,21 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 ### 3.6 🔩 Assembly · 🔲 WR plate · 📄 Drawing & STEP (§13–§15)
 
-- Five **assembly schemes**, metric or UNC screws, **Advanced** menu with every hole, thread, counterbore, screw, pin, plate size and thickness; **section of the stack** and **live 3D** with warnings.
+- Five **assembly schemes**, metric or UNC screws, **Advanced** menu with every hole, thread, counterbore, screw, pin, plate size and thickness; **section of the stack** and **live 3D** with warnings; **🔍 3D detail of the plate – feed coupling** with the threads, view from above or **from below (waveguide side)** and hole check.
 - **λ/4 plate**: polarisation, circular-guide Ø, cutter radius, version optimised with openEMS, views, plate **PDF** and **STEP**.
 - Feed **PDF drawing** (dimensioned section, table of dimensions, title block, sheet of the drilled flange, tolerance table), **STEP**, **STL**, **JSON parameters**, **openEMS script** and **CST macro** with an estimate of cells, RAM and run time.
 
 ### 3.7 🖥️ Full-wave openEMS (§16)
 
 - Guided **① Installation** (Windows), check of the Python bindings and of the Python version, notice of new versions.
-- **② New analysis**: single, mesh convergence, parameter sweep; cells per λ in the feed and in air, grading, symmetry, full sphere, E field for ParaView, calibrated estimate of cells, RAM and run time, geometry preview.
+- **② New analysis**: single, mesh convergence, parameter sweep; cells per λ in the feed and in air, grading, symmetry, full sphere, E field for ParaView, calibrated estimate of cells, RAM and run time, geometry preview; check box **Include λ/4 plate + WR waveguide (complete assembly)** to simulate WR waveguide, plate and feed together.
 - **③ Simulations**: status, log, stop, open folder, delete.
 - **④ Results**: S11, patterns, efficiency, gain, G/T, phase centre, comparison between simulations, convergence check, HTML report, upload of a `results.json` from another PC.
 - **⑤ Space mapping**: openEMS corrects the fast model until the full-wave result stops improving.
 
 ### 3.8 📦 Project outputs · 🧪 Measurements vs simulation · ℹ️ Credits (§17–§19)
 
-- Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts), a **ZIP** with everything, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
+- Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts; the plate as PDF + STEP), a **ZIP** with everything, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
 - Measured **① S11 / VSWR** (Touchstone or CSV) with cable correction; measured **② Radiation pattern**; **③ Sun and cold sky** (antenna temperature and efficiency from the measurement); **④ Pattern from CST / HFSS / GRASP**; practical measurement guide; measurements saved in the project.
 - **Credits**: author, GPL v3 licence, contributors, technical sources, dish data, libraries.
 
@@ -322,9 +334,9 @@ The window has two parts:
 | 🧪 **Measurements vs simulation** | your measurements over the simulation | §18 |
 | ℹ️ **Credits** | author, licence, contributors, sources | §19 |
 
-### 5.2 No default choice
+### 5.2 No default choice (except the material)
 
-**At start-up there is no default choice.** Until you choose **frequency**, **material**, **dish** and **feed type**, the tabs show a short message such as "To start, select: band, dish", with what is missing and where to choose it. This way no result ever comes from a value you did not decide.
+**At start-up there is no default choice**, except the **feed material**, which starts as **Aluminium 6082/6061 T6** (since 0.4.34; change it whenever you like, and an opened project keeps its own). Until you choose **frequency**, **dish** and **feed type**, the tabs show a short message such as "To start, select: band, dish", with what is missing and where to choose it. This way no result ever comes from a value you did not decide.
 
 ### 5.3 The invitation to validate
 
@@ -346,11 +358,12 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 
 | Field | What it is | Notes |
 |---|---|---|
+| **📡 FeedLab 0.4.34** | program name and **version**, at the top of the sidebar | (0.4.34) the version sits next to the name, at the same size: quote it when you report a problem |
 | **Band** | operating frequency | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, or **Other frequency…** (field **Frequency (GHz)**, 10–140 GHz, to the MHz) |
 | **λ** | free-space wavelength | every "in λ" value in FeedLab refers to it |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
 | **ℹ️ About materials** | comparison table of the materials | see §6.2 |
-| **Feed material** | the metal or plating of the feed, in alphabetical order | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§22.1) |
+| **Feed material** | the metal or plating of the feed, in alphabetical order; at start-up **Aluminium 6082/6061 T6** | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§22.1) |
 | **Rectangular waveguide** | the WR waveguide the feed is fixed to through the λ/4 plate | only the waveguides of the band: 10 GHz **WR-90** or **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** or **WR-19**, 76 GHz **WR-12** or **WR-10**… Sizes the plate, the drilling and the square base |
 | **Feed base** | **Circular** or **Square** | square (default at 10 and 24 GHz) only for standard square flanges: side equal to the flange (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); it widens by itself if holes or counterbores need it. With round flanges (from 47 GHz) the base is circular |
 
@@ -712,7 +725,7 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths.
 
-Below the 3D views of plate and feed there is the **🔍 3D detail of the plate – feed coupling**: waveguide flange, plate and feed base assembled and cut through the holes (cut-away, plain section or whole parts), with the screws and the **threads drawn with their true pitch**. In **orange** (grey screws) the threads fixing feed and plate to the external waveguide, in **magenta** (purple screws) the ones holding the plate on the feed; the dashed hole axes cross every part. Screws and flange can be hidden and the parts pulled apart (exploded view). The table below compares the holes of flange, plate and base one by one: position, kind of hole, screw and a result saying whether they line up and whether every screw fits its through holes.
+Below the 3D views of plate and feed there is the **🔍 3D detail of the plate – feed coupling** (§13.4).
 
 ### 13.2 Advanced: every detail
 
@@ -746,6 +759,32 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the screw heads touch the feed body" → lengthen the input waveguide or use screws from the waveguide side;
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
+
+### 13.4 🔍 3D detail of the plate – feed coupling (0.4.34)
+
+![3D detail: flange, plate and feed base cut through the holes]({IMG}/s45_mount_detail.jpg)
+
+Below the 3D views, FeedLab assembles **external waveguide flange, plate and feed base** and **cuts them through the holes**, so you look inside the stack as in a workshop section. The **threads** of holes and screws are drawn **with their true pitch**:
+
+- in **orange** (**grey** screws) the threads of the screws fixing feed and plate to the **external waveguide**;
+- in **magenta** (**purple** screws) those of the screws holding the **plate on the feed**;
+- the **dashed axes** of the holes cross every part: a hole that does not line up shows at once.
+
+| Control | What it does |
+|---|---|
+| **Section** | **Cut-away: flange holes + plate → feed screws or pins** (two cuts at once), **Section through the flange holes**, **Section through the plate → feed screws or the pins**, or **No section (whole parts)** |
+| **Screws and pins** | shows or hides screws and pins; turned off, the internal threads of the holes show |
+| **Waveguide flange** | shows or hides the flange of the external waveguide |
+| **Parts apart (exploded, mm)** | 0–20 mm: moves the parts apart along the axis |
+| **Point of view** | **From above** or **From below (waveguide side: plate counterbores)** |
+
+![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
+
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. In any case the view rotates by dragging with the mouse and zooms with the wheel.
+
+![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
+
+Below, the **hole table** compares flange, plate and base **hole by hole**: position, kind of hole, screw and result. When everything matches it says "The *n* holes line up in waveguide flange, plate and feed base (largest offset … mm) and every screw fits its through holes"; otherwise **Holes to check** with the reason (hole missing in a part, through hole too narrow for the screw). With a scheme without holes the table does not appear.
 
 ## 14. 🔲 WR plate
 
@@ -802,6 +841,7 @@ For those who have openEMS or CST Studio Suite on another PC: the designed feed,
 | **Cells per λ** | mesh density in the feed; preset per band (§16.3) |
 | **Pattern frequencies** | 1, 3, 5 or 7 |
 | **openEMS estimate** | millions of cells, RAM and run time on a typical desktop PC |
+| **Include λ/4 plate + WR waveguide (complete assembly)** | (0.4.34) openEMS script only: WR waveguide with TE10 port + plate + base + feed (§16.3); the README says which model it contains. The CST macro keeps the feed alone |
 | **⬇️ openEMS script (.zip)** | stand-alone Python script (FeedLab not needed): `python -u sim_<feed>.py`, then load `results.json` in the 🖥️ Full-wave openEMS tab → ④ Results |
 | **⬇️ CST macro (.zip)** | VBA macro: in an empty CST project, *Home → Macros → Run Macro*. It builds the model in the History List; you start the solver |
 
@@ -852,6 +892,18 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 | **Cells per λ in air** | 10–60 or "as in the feed", default 20: outside the feed the mesh widens gradually; the feed dimensions keep full resolution, RAM and time drop a lot |
 | **Mesh grading (ratio of neighbouring cells)** | 1.2–1.5 (default 1.4): lower = smoother transition, more cells |
 | **Symmetry** | **full model** · **half model (PEC wall x = 0)** — same result within 0.1 efficiency points, half the RAM and time · **quarter model (PEC + PMC, approximate)** — a quarter of the RAM and time, about half a point of difference |
+| **Include λ/4 plate + WR waveguide (complete assembly)** | (0.4.34) off by default: see below |
+
+**Complete assembly: WR waveguide + λ/4 plate + feed (0.4.34).** With the check box **Include λ/4 plate + WR waveguide (complete assembly)** openEMS simulates the whole stack instead of the feed alone: a length of **rectangular WR waveguide** (for example WR-90) with its **TE10** port, the **λ/4 plate** designed in the 🔲 WR plate tab (aperture with rounded corners, plus the pocket on the feed side if the plate is thicker), the **feed base** and the **feed**. The **S11** is the one seen from the WR waveguide, as you would measure it on the assembled part.
+
+![Complete-assembly check box with the plate data]({IMG}/s48_openems_plate.jpg)
+
+- The check box is enabled only when the plate is designed: just open the 🔲 WR plate tab **once**. When it is on, the waveguide, aperture, λ/4 thickness and circular-guide Ø of the plate used are shown below it.
+- It works with the **full, half and quarter model**. In the model the waveguide is turned so that the E field lies along x as in the feed; the real vertical or horizontal polarisation only rotates the whole assembly.
+- The name of every simulation carries **«WR-xx + λ/4»**, so in ③ Simulations and ④ Results it stands apart from the feed alone.
+- The same option is in the exported **openEMS scripts** (§15.2): the README in the zip says which model it contains.
+- The **fast simulator** (mode matching) and the **CST macro** keep the feed alone.
+- The feature came from a request by **Alex HB9DRI**.
 
 ![Estimate of cells, RAM and run time, and start]({IMG}/s32_openems_new2.jpg)
 
@@ -922,6 +974,8 @@ The `.feedlab.json` file contains band, dish, feed, edited dimensions, material,
 ![Open a project, public projects]({IMG}/s35_output2.jpg)
 
 **📂 Open a project file**: upload a `.feedlab.json` in **FeedLab project file (.json)** and press **📂 Open project**: everything comes back as you saved it.
+
+**The session starts clean (0.4.34).** Opening a project first removes everything from the project opened before: dimensions, wall and base thicknesses, plate, mounting, Lab use case, dish chosen in the wizard and drawings already generated. Fields missing or empty in the file go back to their automatic value; mounting, plate and Lab use case saved in the file return to their own fields. So two projects opened one after the other never mix.
 
 ### 17.4 Projects from the public repository
 
@@ -1019,7 +1073,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 
-1. **Sidebar:** Band **24.048 GHz**, material **Brass silver-plated** (or Brass CuZn39Pb3), waveguide **WR-42**, base **Square** or **Circular**.
+1. **Sidebar:** Band **24.048 GHz**, material **Brass silver-plated** (instead of the Aluminium 6082/6061 T6 offered at start-up; Brass CuZn39Pb3 is fine too), waveguide **WR-42**, base **Square** or **Circular**.
 2. **Guided procedure:** catalogue → **Channel Master** → **Type 243 2.4 m**; goal **Maximum G/T**; illumination **Automatic** or for example 12 dB; **🔎 Find the best feed** → **Dual-Flare** → **➡️ Use this feed**.
 3. **Feed design:** check "Designed for f/D …"; automatic base thickness; **Apply changes** after every change.
 4. **Laboratory:** goal **EME**, LNA NF and line loss; read **Tsys** and Δ S/N; **🎲 Analyse tolerances** at ±0.1 mm; if you like, **🤖 Automatic optimisation** with S11 ≤ −20 dB.

@@ -45,7 +45,18 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 0.4.33
+### 1.4 Novità della versione 0.4.34
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **Assieme completo in openEMS**: casella **Includi piastrina λ/4 + guida WR (assieme completo)**, spenta di default; anche negli script openEMS esportati | 🖥️ Full-wave openEMS → ② Nuova analisi · 📄 Disegno & STEP | §16.3, §15.2 |
+| **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed**: flangia, piastrina e base tagliate attraverso i fori, filettature col passo vero, vista **Da sotto (lato guida)**, controllo foro per foro | 🔩 Montaggio feed + piastrina | §13.4 |
+| **STEP della piastrina** nei documenti: la voce diventa **🔲 Piastrina λ/4 (PDF + STEP)** | 📦 Output di progetto | §17.1 |
+| **Versione accanto al nome** in testa alla barra laterale (📡 FeedLab 0.4.34) | barra laterale | §6.1 |
+| **Materiale predefinito**: all'avvio il feed è in **Alluminio 6082/6061 T6** (un progetto aperto tiene il suo materiale) | barra laterale | §5.2, §6.1 |
+| **Apertura di un progetto senza residui del precedente**: quote, spessori, piastrina, montaggio, scenario del Laboratorio e parabola ripartono dal file | 📦 Output di progetto | §17.3 |
+
+### 1.5 Novità della versione 0.4.33
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
@@ -180,9 +191,10 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 ### 3.1 Barra laterale (§6)
 
 - Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
+- **Nome e versione** in testa alla barra (📡 FeedLab 0.4.34): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
-- **Materiale del feed** con σ, profondità di penetrazione δ alla tua frequenza e nota pratica.
+- **Materiale del feed** (all'avvio **Alluminio 6082/6061 T6**) con σ, profondità di penetrazione δ alla tua frequenza e nota pratica.
 - **Guida d'onda rettangolare** WR della banda (dimensiona piastrina, foratura e base).
 - **Base del feed** circolare o quadrata come la flangia.
 - **Lingua** (Italiano / English), **ℹ️ Credits**, **🔄 Controlla aggiornamenti**, **📖 Manuale**, **🐞 Segnala un problema**, **🩺 Info diagnostica**, stato di openEMS, **⏻ Chiudi FeedLab** (versione nel browser).
@@ -220,21 +232,21 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 3.6 🔩 Montaggio · 🔲 Piastrina WR · 📄 Disegno & STEP (§13–§15)
 
-- Cinque **schemi di montaggio**, viti metriche o UNC, menu **Avanzate** con ogni foro, filetto, lamatura, vite, pin, misura e spessore della piastrina; **sezione del pacco** e **3D in tempo reale** con gli avvisi.
+- Cinque **schemi di montaggio**, viti metriche o UNC, menu **Avanzate** con ogni foro, filetto, lamatura, vite, pin, misura e spessore della piastrina; **sezione del pacco** e **3D in tempo reale** con gli avvisi; **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** con le filettature, vista dall'alto o **da sotto (lato guida)** e controllo dei fori.
 - **Piastrina λ/4**: polarizzazione, Ø della guida circolare, raggio della fresa, versione ottimizzata con openEMS, viste, **PDF** e **STEP** della piastrina.
 - **Disegno PDF** del feed (sezione quotata, tabella delle quote, cartiglio, foglio della flangia forata, tabella delle tolleranze), **STEP**, **STL**, **parametri JSON**, **script openEMS** e **macro CST** con stima di celle, RAM e durata.
 
 ### 3.7 🖥️ Full-wave openEMS (§16)
 
 - **① Installazione** guidata (Windows), controllo binding Python e versione di Python, avviso di nuove versioni.
-- **② Nuova analisi**: singola, convergenza della mesh, sweep di un parametro; celle per λ nel feed e in aria, gradazione, simmetria, sfera completa, campo E per ParaView, stima calibrata di celle, RAM e durata, anteprima della geometria.
+- **② Nuova analisi**: singola, convergenza della mesh, sweep di un parametro; celle per λ nel feed e in aria, gradazione, simmetria, sfera completa, campo E per ParaView, stima calibrata di celle, RAM e durata, anteprima della geometria; casella **Includi piastrina λ/4 + guida WR (assieme completo)** per simulare guida WR, piastrina e feed insieme.
 - **③ Simulazioni**: stato, log, ferma, apri cartella, elimina.
 - **④ Risultati**: S11, lobi, efficienza, guadagno, G/T, centro di fase, confronto fra simulazioni, verifica della convergenza, report HTML, caricamento di un `results.json` da un altro PC.
 - **⑤ Space mapping**: openEMS corregge il modello rapido finché il risultato full-wave smette di migliorare.
 
 ### 3.8 📦 Output di progetto · 🧪 Misure vs simulazione · ℹ️ Credits (§17–§19)
 
-- Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script), **ZIP** con tutto, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
+- Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script; la piastrina con PDF + STEP), **ZIP** con tutto, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
 - **① S11 / ROS** misurato (Touchstone o CSV) con correzione del cavo; **② Diagramma di radiazione** misurato; **③ Sole e cielo freddo** (T antenna ed efficienza dalla misura); **④ Lobo da CST / HFSS / GRASP**; guida pratica alle misure; misure salvate nel progetto.
 - **Credits**: autore, licenza GPL v3, contributori, fonti tecniche, dati delle parabole, librerie.
 
@@ -322,9 +334,9 @@ La finestra ha due parti:
 | 🧪 **Misure vs simulazione** | le tue misure sovrapposte alla simulazione | §18 |
 | ℹ️ **Credits** | autore, licenza, contributori, fonti | §19 |
 
-### 5.2 Nessuna scelta predefinita
+### 5.2 Nessuna scelta predefinita (tranne il materiale)
 
-**All'avvio non c'è nessuna scelta predefinita.** Finché non scegli **frequenza**, **materiale**, **parabola** e **tipo di feed**, le schede mostrano un breve messaggio, per esempio "Per iniziare seleziona: banda, parabola", con cosa manca e dove sceglierlo. Così nessun risultato nasce da un valore che non hai deciso tu.
+**All'avvio non c'è nessuna scelta predefinita**, tranne il **materiale del feed**, che parte da **Alluminio 6082/6061 T6** (dalla 0.4.34; lo cambi quando vuoi, e un progetto aperto tiene il suo). Finché non scegli **frequenza**, **parabola** e **tipo di feed**, le schede mostrano un breve messaggio, per esempio "Per iniziare seleziona: banda, parabola", con cosa manca e dove sceglierlo. Così nessun risultato nasce da un valore che non hai deciso tu.
 
 ### 5.3 L'invito alla validazione
 
@@ -346,11 +358,12 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 
 | Campo | Cos'è | Note |
 |---|---|---|
+| **📡 FeedLab 0.4.34** | nome e **versione** del programma, in testa alla barra | (0.4.34) la versione sta accanto al nome, con la stessa grandezza: citala quando segnali un problema |
 | **Banda** | frequenza di lavoro | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, oppure **Altra frequenza…** (campo **Frequenza (GHz)**, 10–140 GHz, al MHz) |
 | **λ** | lunghezza d'onda nello spazio libero | tutti i valori "in λ" di FeedLab si riferiscono a questa |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
-| **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
+| **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico; all'avvio **Alluminio 6082/6061 T6** | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
 | **Guida d'onda rettangolare** | la guida WR a cui si fissa il feed tramite la piastrina λ/4 | solo le guide della banda: 10 GHz **WR-90** o **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** o **WR-19**, 76 GHz **WR-12** o **WR-10**… Dimensiona piastrina, foratura e base quadrata |
 | **Base del feed** | **Circolare** o **Quadrata** | quadrata (predefinita a 10 e 24 GHz) solo per le flange standard quadrate: lato uguale alla flangia (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); si allarga da sola se fori o lamature lo richiedono. Con le flange rotonde (da 47 GHz) la base è circolare |
 
@@ -712,7 +725,7 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti.
 
-Sotto le viste 3D di piastrina e feed c'è il **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed**: flangia della guida, piastrina e base del feed montate e tagliate attraverso i fori (spaccato, sezione semplice o pezzi interi), con le viti e le **filettature disegnate col passo vero**. In **arancione** (viti grigie) i filetti che fissano feed e piastrina alla guida esterna, in **magenta** (viti viola) quelli che tengono la piastrina sul feed; gli assi tratteggiati dei fori attraversano tutti i pezzi. Si possono nascondere viti e flangia e separare i pezzi (esploso). La tabella sotto confronta i fori di flangia, piastrina e base uno per uno: posizione, tipo di foro, vite e un esito che dice se coincidono e se ogni vite passa nei fori passanti.
+Sotto le viste 3D di piastrina e feed c'è il **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** (§13.4).
 
 ### 13.2 Avanzate: ogni dettaglio
 
@@ -746,6 +759,32 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "le teste delle viti toccano il corpo del feed" → allunga la guida d'ingresso o usa le viti dal lato della guida;
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
+
+### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed (0.4.34)
+
+![Dettaglio 3D: flangia, piastrina e base del feed tagliate attraverso i fori]({IMG}/s45_mount_detail.jpg)
+
+Sotto le viste 3D, FeedLab monta **flangia della guida esterna, piastrina e base del feed** e li **taglia attraverso i fori**, così si vede dentro il pacco come in una sezione d'officina. Le **filettature** dei fori e delle viti sono disegnate **col passo vero**:
+
+- in **arancione** (viti **grigie**) i filetti delle viti che fissano feed e piastrina alla **guida d'onda esterna**;
+- in **magenta** (viti **viola**) quelli delle viti che tengono la **piastrina sul feed**;
+- gli **assi tratteggiati** dei fori attraversano tutti i pezzi: se un foro non coincide si vede subito.
+
+| Comando | Cosa fa |
+|---|---|
+| **Sezione** | **Spaccato: fori della flangia + viti piastrina → feed o pin** (due tagli insieme), **Sezione attraverso i fori della flangia**, **Sezione attraverso le viti piastrina → feed o i pin**, oppure **Nessuna sezione (pezzi interi)** |
+| **Viti e pin** | mostra o nasconde viti e pin; spenti si vedono le filettature interne dei fori |
+| **Flangia della guida** | mostra o nasconde la flangia della guida esterna |
+| **Pezzi separati (esploso, mm)** | 0–20 mm: allontana i pezzi lungo l'asse |
+| **Punto di vista** | **Dall'alto** oppure **Da sotto (lato guida: lamature della piastrina)** |
+
+![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
+
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. In ogni caso la vista si ruota trascinando col mouse e si ingrandisce con la rotella.
+
+![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
+
+Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per foro**: posizione, tipo di foro, vite ed esito. Se tutto torna compare "I *n* fori coincidono in flangia della guida, piastrina e base del feed (scarto massimo … mm) e ogni vite passa nei fori passanti"; altrimenti **Fori da controllare** con il motivo (foro mancante in un pezzo, foro passante troppo stretto per la vite). Con uno schema senza fori la tabella non compare.
 
 ## 14. 🔲 Piastrina WR
 
@@ -802,6 +841,7 @@ Per chi ha openEMS o CST Studio Suite su un altro PC: il feed progettato, con po
 | **Celle per λ** | densità della mesh nel feed; preimpostata per banda (§16.3) |
 | **Frequenze del lobo** | 1, 3, 5 o 7 |
 | **Stima openEMS** | milioni di celle, RAM e durata su un PC desktop tipico |
+| **Includi piastrina λ/4 + guida WR (assieme completo)** | (0.4.34) solo per lo script openEMS: guida WR con porta TE10 + piastrina + base + feed (§16.3); il LEGGIMI dice quale modello contiene. La macro CST resta con il solo feed |
 | **⬇️ Script openEMS (.zip)** | script Python autonomo (non serve FeedLab): `python -u sim_<feed>.py`, poi carica `results.json` nella scheda 🖥️ Full-wave openEMS → ④ Risultati |
 | **⬇️ Macro CST (.zip)** | macro VBA: in un progetto CST vuoto, *Home → Macros → Run Macro*. Costruisce il modello nella History List; il solutore lo avvii tu |
 
@@ -852,6 +892,18 @@ In testa la riga con il **feed** che verrà simulato: tipo, frequenza, Ø di ape
 | **Celle per λ in aria** | 10–60 o "come nel feed", predefinita 20: fuori dal feed la mesh si allarga gradualmente; le quote del feed restano a piena risoluzione, RAM e tempo scendono molto |
 | **Gradazione mesh** | rapporto massimo tra celle vicine, 1.2–1.5 (predefinito 1.4): più basso = transizione più dolce, più celle |
 | **Simmetria** | **modello intero** · **mezzo modello (parete PEC x = 0)** — stesso risultato entro 0.1 punti di efficienza, metà RAM e tempo · **quarto di modello (PEC + PMC, approssimato)** — un quarto di RAM e tempo, circa mezzo punto di differenza |
+| **Includi piastrina λ/4 + guida WR (assieme completo)** | (0.4.34) spenta di default: vedi sotto |
+
+**Assieme completo: guida WR + piastrina λ/4 + feed (0.4.34).** Con la casella **Includi piastrina λ/4 + guida WR (assieme completo)** openEMS simula tutto lo stack invece del solo feed: un tratto di **guida rettangolare WR** (per esempio WR-90) con la sua porta **TE10**, la **piastrina λ/4** progettata nella scheda 🔲 Piastrina WR (apertura con gli spigoli raggiati, più la tasca lato feed se la piastrina è più spessa), la **base del feed** e il **feed**. L'**S11** è quello visto dalla guida WR, come lo misureresti sul pezzo montato.
+
+![Casella dell'assieme completo con i dati della piastrina]({IMG}/s48_openems_plate.jpg)
+
+- La casella si attiva solo se la piastrina è progettata: basta aprire **una volta** la scheda 🔲 Piastrina WR. Accesa, sotto compaiono guida, apertura, spessore λ/4 e Ø della guida circolare della piastrina usata.
+- Funziona con **modello intero, mezzo e quarto di modello**. Nel modello la guida è girata in modo che il campo E stia lungo x come nel feed; la polarizzazione verticale o orizzontale reale ruota solo tutto l'assieme.
+- Il nome di ogni simulazione riporta **«WR-xx + λ/4»**, così in ③ Simulazioni e ④ Risultati si distingue dal feed da solo.
+- La stessa opzione c'è negli **script openEMS** esportati (§15.2): il README dello zip dice quale modello contiene.
+- Il **simulatore rapido** (mode matching) e la **macro CST** restano con il solo feed.
+- La funzione è nata da una richiesta di **Alex HB9DRI**.
 
 ![Stima di celle, RAM e durata e avvio]({IMG}/s32_openems_new2.jpg)
 
@@ -922,6 +974,8 @@ Il file `.feedlab.json` contiene banda, parabola, feed, quote modificate, materi
 ![Apri un progetto, progetti pubblici]({IMG}/s35_output2.jpg)
 
 **📂 Apri un file di progetto**: carica un `.feedlab.json` in **File di progetto FeedLab (.json)** e premi **📂 Apri progetto**: ritrovi tutto come quando l'hai salvato.
+
+**La sessione riparte pulita (0.4.34).** Aprire un progetto toglie prima tutto quello del progetto aperto in precedenza: quote, spessori di parete e base, piastrina, montaggio, scenario del Laboratorio, parabola scelta nella procedura guidata e disegni già generati. I campi assenti o vuoti nel file tornano al valore automatico; montaggio, piastrina e scenario del Laboratorio salvati nel file tornano nei rispettivi campi. Così due progetti aperti uno dopo l'altro non si mescolano.
 
 ### 17.4 Progetti dal repository pubblico
 
@@ -1019,7 +1073,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
-1. **Barra laterale:** Banda **24.048 GHz**, materiale **Ottone argentato** (o Ottone CuZn39Pb3), guida **WR-42**, base **Quadrata** o **Circolare**.
+1. **Barra laterale:** Banda **24.048 GHz**, materiale **Ottone argentato** (al posto dell'Alluminio 6082/6061 T6 proposto all'avvio; va bene anche Ottone CuZn39Pb3), guida **WR-42**, base **Quadrata** o **Circolare**.
 2. **Procedura guidata:** catalogo → **Channel Master** → **Type 243 2.4 m**; obiettivo **Massimo G/T**; illuminazione **Automatica** o per esempio 12 dB; **🔎 Trova il feed migliore** → **Dual-Flare** → **➡️ Usa questo feed**.
 3. **Progetto feed:** controlla "Progettato per f/D …"; spessore della base automatico; **Applica modifiche** dopo ogni modifica.
 4. **Laboratorio:** obiettivo **EME**, NF dell'LNA e perdita di linea; leggi **Tsys** e Δ S/N; **🎲 Analizza tolleranze** a ±0.1 mm; se vuoi, **🤖 Ottimizzazione automatica** con S11 ≤ −20 dB.
