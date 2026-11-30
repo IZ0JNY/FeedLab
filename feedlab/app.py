@@ -1166,13 +1166,14 @@ def _sim_export_section(geo, fname):
     cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
                                key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
     nff = c[2].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="simx_nff")
+    pl_cfg = app_openems._plate_option(S, S.f_ghz, key="simx_plate")      # openEMS only (the CST macro: feed alone)
     _est = openems_sim.mesh_estimate(geo, openems_sim.DeepConfig(f_lo=S.f_ghz * (1 - bw / 100), f_hi=S.f_ghz * (1 + bw / 100),
-                                                              cells_per_lambda=int(cells)))
+                                                              cells_per_lambda=int(cells), plate=dict(pl_cfg)))
     st.caption(_T("Stima openEMS: {m:.1f} M celle, RAM ≈ {r:.1f} GB, durata ≈ {t} su un PC desktop tipico "
                   "(feed a {c} celle/λ, aria graduata a 20 celle/λ).", m=_est["cells"] / 1e6, r=_est["ram_mb"] / 1024,
                   t=app_openems._fmt_time(_est["time_min"] * 60), c=int(cells)))
     c = st.columns(2)
-    c[0].download_button("⬇️ Script openEMS (.zip)", _sim_export.openems_zip(geo, bw, cells, nff),
+    c[0].download_button("⬇️ Script openEMS (.zip)", _sim_export.openems_zip(geo, bw, cells, nff, plate=pl_cfg),
                          file_name=f"{fname}_openems.zip", mime="application/zip", key="simx_oems",
                          help="script Python autonomo (non serve FeedLab): python -u sim_<feed>.py, poi carica "
                               "results.json nella scheda 🖥️ Full-wave openEMS")

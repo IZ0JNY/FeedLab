@@ -38,6 +38,16 @@ class _Prop:
     def AddBox(self, start, stop, **kw):
         self.prims.append(("box", start, stop))
 
+    def AddCylinder(self, start, stop, radius, **kw):
+        assert radius > 0
+        self.prims.append(("cylinder", start, stop, radius))
+
+    def AddLinPoly(self, points, norm_dir, elevation, length, **kw):
+        pts = np.asarray(points)
+        assert pts.shape[0] == 2 and pts.shape[1] >= 3, "AddLinPoly needs 2 x N points"
+        assert length > 0
+        self.prims.append(("linpoly", pts, elevation, length))
+
 
 class ContinuousStructure:
     def __init__(self):
@@ -48,6 +58,11 @@ class ContinuousStructure:
         return self.grid
 
     def AddMetal(self, name):
+        p = _Prop(name)
+        self.props.append(p)
+        return p
+
+    def AddMaterial(self, name, **kw):
         p = _Prop(name)
         self.props.append(p)
         return p

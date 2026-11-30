@@ -86,6 +86,10 @@ class openEMS:
         assert mode.startswith("TE") or mode.startswith("TM")
         return _Port(self.f0)
 
+    def AddRectWaveGuidePort(self, nr, start, stop, d, a, b, mode, excite=0, **kw):
+        assert mode.startswith("TE") and len(mode) == 4 and a > 0 and b > 0
+        return _Port(self.f0)
+
     def CreateNF2FFBox(self, name, start, stop, directions=None, **kw):
         return _NF2FF()
 

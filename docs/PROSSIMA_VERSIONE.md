@@ -4,6 +4,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **openEMS: assieme completo guida WR + piastrina λ/4 + feed** (richiesta di HB9DRI): casella «Includi piastrina λ/4 + guida WR» nella pagina openEMS (Nuova analisi) e negli script openEMS esportati, spenta di default. Usa la piastrina progettata nella scheda 🔲 Piastrina WR: guida rettangolare con porta TE10, piastrina con apertura λ/4 a spigoli raggiati (e tasca lato feed se più spessa), base e feed; S11 visto dalla guida WR. Funziona anche con mezzo e quarto di modello; il simulatore rapido (mode matching) non cambia | ✅ fatto |
 
 ---
 
