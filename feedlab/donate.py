@@ -19,9 +19,9 @@ TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
          ("Argento", "Silver", "#7d8a99", 50),
          ("Oro", "Gold", "#c9a227", 100),
          ("Platino", "Platinum", "#5f6b78", None)]      # for whoever wants to give more
-TEXT_IT = ("FeedLab è gratuito e ha richiesto centinaia e centinaia di ore di sviluppo. Se vuoi sostenerlo, "
+TEXT_IT = ("FeedLab è gratuito e ha richiesto centinaia di ore di sviluppo. Se vuoi sostenerlo, "
            "puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti.")
-TEXT_EN = ("FeedLab is free and took hundreds and hundreds of hours of development. If you would like to support "
+TEXT_EN = ("FeedLab is free and took hundreds of hours of development. If you would like to support "
            "it, you can make a donation with PayPal: donors are listed among the sponsors in the credits.")
 
 
