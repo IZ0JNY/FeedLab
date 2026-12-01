@@ -1,0 +1,54 @@
+"""Add the «buy me a coffee» PayPal buttons (sponsor tiers) at the end of release notes.
+
+The PayPal account comes from the PAYPAL_ACCOUNT environment variable (repository variable, Settings → Secrets
+and variables → Actions → Variables); it is never written in the repository. Without it the notes are printed
+unchanged. Running it again replaces the section instead of adding a second one.
+Usage: python3 tools/release_notes_donate.py NOTES.md > notes.md
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+from urllib.parse import quote, urlencode
+
+MARK = "<!-- feedlab-donate -->"
+# (Italian label, English label, badge colour, amount in EUR — never shown on the page)
+TIERS = [("Sponsor Alluminio", "Aluminium sponsor", "a8b0b8", 10),
+         ("Sponsor Rame", "Copper sponsor", "b87333", 20),
+         ("Sponsor Oro", "Gold sponsor", "d4af37", 50)]
+TEXT_IT = ("FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le "
+           "centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor. "
+           "Nel messaggio PayPal scrivi il nominativo da inserire.")
+TEXT_EN = ("FeedLab is free. If you enjoy using it and would like to give the author a little something for the "
+           "hundreds of hours of development, we will be grateful and list you in the credits as a sponsor. "
+           "Write your name and call sign in the PayPal message.")
+
+
+def donate_url(amount: int, account: str) -> str:
+    return "https://www.paypal.com/donate/?" + urlencode(
+        {"business": account, "amount": amount, "currency_code": "EUR", "item_name": "FeedLab"})
+
+
+def badges(account: str, lang: int) -> str:
+    out = []
+    for t in TIERS:
+        label = t[lang]
+        img = f"https://img.shields.io/badge/{quote(label)}-PayPal-{t[2]}?style=for-the-badge&logo=paypal"
+        out.append(f"[![{label}]({img})]({donate_url(t[3], account)})")
+    return " ".join(out)
+
+
+def donate_section(account: str) -> str:
+    return (f"{MARK}\n---\n\n### ☕ Offrimi un caffè / Buy me a coffee\n\n"
+            f"{TEXT_IT}\n\n{badges(account, 0)}\n\n*{TEXT_EN}*\n\n{badges(account, 1)}\n")
+
+
+def with_donate(notes: str, account: str) -> str:
+    notes = notes.split(MARK)[0].rstrip()
+    return notes + ("\n\n" + donate_section(account) if account else "\n")
+
+
+if __name__ == "__main__":
+    text = Path(sys.argv[1]).read_text(encoding="utf-8")
+    sys.stdout.write(with_donate(text, os.environ.get("PAYPAL_ACCOUNT", "").strip()))

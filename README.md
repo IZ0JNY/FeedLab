@@ -23,6 +23,12 @@ Le basi di conoscenza sono:
 | `noise` | T_sky (con correzione di Planck), T_rx, T_spillover, T_antenna integrata sul pattern, G/T, sun noise atteso |
 
 
+## ☕ Offrimi un caffè
+
+FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor: **Alluminio**, **Rame** o **Oro**. I pulsanti PayPal sono in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest); nel messaggio PayPal scrivi il nominativo da inserire.
+
+*FeedLab is free. If you enjoy it, you can buy the author a coffee and be listed in the credits as an Aluminium, Copper or Gold sponsor: the PayPal buttons are at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
+
 ## FeedLab per Windows
 
 Scarica **`FeedLab-Setup-<versione>.exe`** dalla pagina [Releases](https://github.com/IZ0JNY/FeedLab/releases) e avvialo: si installa per l'utente corrente, senza diritti di amministratore, con icona nel menu Start (e sul desktop, se vuoi). C'è anche lo zip *portable*: estrai e avvia `FeedLab.bat`.
