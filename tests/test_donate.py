@@ -18,10 +18,11 @@ def test_buttons_and_no_amount_shown():
     for it, en, _c, a in rn.TIERS:
         assert f"[![Sponsor {it} · {en}]" in out
     urls = [p.split(")")[0] for p in out.split("](https://www.paypal.com")[1:]]
-    assert len(urls) == len(rn.TIERS) == 5
-    assert [a for *_x, a in rn.TIERS] == [5, 10, 20, 50, 100]
+    assert len(urls) == len(rn.TIERS) == 6
+    assert [a for *_x, a in rn.TIERS] == [5, 10, 20, 50, 100, None]
     q = parse_qs(urlparse(rn.donate_url(20, "sponsor@example.com")).query)
     assert q == {"business": ["sponsor@example.com"], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["FeedLab"]}
+    assert "amount" not in rn.donate_url(None, "sponsor@example.com")
     visible = "".join(part.split(")", 1)[-1] for part in out.split("]("))
     assert "€" not in out and "EUR" not in visible
 

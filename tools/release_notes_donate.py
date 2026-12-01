@@ -13,12 +13,13 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 MARK = "<!-- feedlab-donate -->"
-# (Italian label, English label, badge colour, amount in EUR — never shown on the page)
+# (Italian label, English label, badge colour, amount in EUR — never shown on the page; None = free amount)
 TIERS = [("Alluminio", "Aluminium", "8a949c", 5),
          ("Ottone", "Brass", "b5952f", 10),
          ("Rame", "Copper", "b87333", 20),
          ("Argento", "Silver", "7d8a99", 50),
-         ("Oro", "Gold", "c9a227", 100)]
+         ("Oro", "Gold", "c9a227", 100),
+         ("Platino", "Platinum", "5f6b78", None)]      # free amount, for whoever wants to give more
 TEXT_IT = ("FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le "
            "centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor. "
            "Nel messaggio PayPal scrivi il nominativo da inserire.")
@@ -27,9 +28,9 @@ TEXT_EN = ("FeedLab is free. If you enjoy using it and would like to give the au
            "Write your name and call sign in the PayPal message.")
 
 
-def donate_url(amount: int, account: str) -> str:
-    return "https://www.paypal.com/donate/?" + urlencode(
-        {"business": account, "amount": amount, "currency_code": "EUR", "item_name": "FeedLab"})
+def donate_url(amount: int | None, account: str) -> str:
+    q = {"business": account, "amount": amount, "currency_code": "EUR", "item_name": "FeedLab"}
+    return "https://www.paypal.com/donate/?" + urlencode({k: v for k, v in q.items() if v is not None})
 
 
 def badges(account: str) -> str:
