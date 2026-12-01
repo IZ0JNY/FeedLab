@@ -36,8 +36,21 @@ def donate_section(account: str) -> str:
 
 
 def with_donate(notes: str, account: str) -> str:
-    notes = notes.split(MARK)[0].rstrip()
-    return notes + ("\n\n" + donate_section(account) if account else "\n")
+    """Notes with the donation section after the newest version (the notes hold the whole history)."""
+    if MARK in notes:                             # remove a section added before
+        head, _sep, rest = notes.partition(MARK)
+        nxt = rest.find("\n## ")
+        notes = head.rstrip() + ("\n\n" + rest[nxt + 1:] if nxt >= 0 else "")
+    notes = notes.rstrip()
+    if not account:
+        return notes + "\n"
+    nxt = notes.find("\n## ", 1)
+    if nxt < 0:
+        return notes + "\n\n" + donate_section(account)
+    newest = notes[:nxt].rstrip()
+    if newest.endswith("---"):
+        newest = newest[:-3].rstrip()
+    return newest + "\n\n" + donate_section(account) + "\n---\n" + notes[nxt:]
 
 
 if __name__ == "__main__":

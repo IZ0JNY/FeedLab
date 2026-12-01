@@ -45,7 +45,13 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in version 0.4.35
+### 1.4 What's new in version 0.4.36
+
+| What's new | Where | Section |
+|---|---|---|
+| **☕ Buy me a coffee**: FeedLab stays free; whoever wants can support it with a PayPal donation (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits. The same buttons are at the bottom of the download page | ℹ️ Credits | §19 |
+
+### 1.5 What's new in version 0.4.35
 
 | New | Where | Section |
 |---|---|---|
@@ -55,17 +61,6 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | **OE2IGL W2IMU and axial corrugated**: the note gives the full opening angle the feed is designed for; with an offset dish a warning about the datasheet F/D | 📐 Feed design | §2.2, §8.2 |
 | **📦 Project outputs** reordered, with **Select all** at the top; 3D model of the plate as STEP + STL | 📦 Project outputs | §17.1 |
 | **Credits**: Barry VE4MA for his feedback on 0.4.34 | ℹ️ Credits | §19 |
-
-### 1.5 What's new in version 0.4.34
-
-| New | Where | Section |
-|---|---|---|
-| **Complete assembly in openEMS**: check box **Include λ/4 plate + WR waveguide (complete assembly)**, off by default; also in the exported openEMS scripts | 🖥️ Full-wave openEMS → ② New analysis · 📄 Drawing & STEP | §16.3, §15.2 |
-| **🔍 3D detail of the plate – feed coupling**: flange, plate and base cut through the holes, threads with their true pitch, **From below (waveguide side)** view, hole-by-hole check | 🔩 Feed + plate mounting | §13.4 |
-| **Plate STEP** among the documents: the item becomes **🔲 λ/4 plate (PDF + STEP)** | 📦 Project outputs | §17.1 |
-| **Version next to the name** at the top of the sidebar (📡 FeedLab 0.4.34) | sidebar | §6.1 |
-| **Default material**: at start-up the feed is **Aluminium 6082/6061 T6** (an opened project keeps its own material) | sidebar | §5.2, §6.1 |
-| **Opening a project with nothing left from the previous one**: dimensions, thicknesses, plate, mounting, Lab use case and dish start again from the file | 📦 Project outputs | §17.3 |
 
 ## 2. Feed theory in brief
 
@@ -1086,6 +1081,10 @@ FeedLab shows the line "Read as …; angles up to …°; phase: yes/no", the cha
 The tab shows author and version, the **licence** (GNU GPL v3 or later: you may redistribute and modify FeedLab, publishing the source under the same licence and crediting the author), the **contributors and beta testers**, every **technical source** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL and the others), the reference GitHub projects, the sources of the commercial **dish data** and the **software libraries** with their licences. FeedLab is an independent re-implementation.
 
 Whoever tests FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository.
+
+### 19.1 ☕ Buy me a coffee
+
+FeedLab is free and took hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. At the top of Credits there are six small buttons, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum** (any amount, for whoever wants to give more): each one opens the PayPal donation page in the browser. The same buttons are at the bottom of the download page on GitHub. Write your name and call sign in the PayPal message to be listed among the sponsors.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 

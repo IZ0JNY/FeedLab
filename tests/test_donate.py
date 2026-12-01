@@ -43,3 +43,12 @@ def test_release_notes():
     assert out.count("](https://www.paypal.com") == 6 and "€" not in out
     twice = rn.with_donate(rn.with_donate(out, "a@example.com"), "b@example.com")
     assert twice.count(rn.MARK) == 1 and "a%40example.com" not in twice
+
+
+def test_section_after_newest_version():
+    notes = "## FeedLab 2\n\nnew\n\n---\n\n## FeedLab 1\n\nold\n"
+    out = rn.with_donate(notes, ACC)
+    assert out.index(rn.MARK) < out.index("## FeedLab 1") and out.index("new") < out.index(rn.MARK)
+    again = rn.with_donate(out, "b@example.com")
+    assert again.count(rn.MARK) == 1 and again.count("## FeedLab 1") == 1 and "old" in again
+    assert rn.with_donate(out, "").count(rn.MARK) == 0

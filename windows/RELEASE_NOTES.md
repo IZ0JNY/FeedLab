@@ -1,3 +1,19 @@
+## FeedLab 0.4.36 BETA TEST per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-0.4.36.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.36-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.36-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **☕ Offrimi un caffè**: FeedLab resta gratuito. Chi vuole sostenerlo può fare una donazione con PayPal dalla finestra **ℹ️ Credits** o da questa pagina (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti.
+- **Manuale** italiano e inglese aggiornato.
+
+### 🇬🇧 What's new
+- **☕ Buy me a coffee**: FeedLab stays free. Whoever wants to support it can make a PayPal donation from the **ℹ️ Credits** window or from this page (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits.
+- Italian and English **manual** updated.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 0.4.35 BETA TEST per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-0.4.35.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-0.4.35-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-0.4.35-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
