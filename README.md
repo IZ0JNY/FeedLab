@@ -25,9 +25,9 @@ Le basi di conoscenza sono:
 
 ## ☕ Offrimi un caffè
 
-FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor: **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** o **Platino** (importo libero). I pulsanti PayPal sono in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest); nel messaggio PayPal scrivi il nominativo da inserire.
+FeedLab è gratuito e ha richiesto centinaia e centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti. I pulsanti PayPal (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest) e nella finestra **ℹ️ Credits** del programma.
 
-*FeedLab is free. If you enjoy it, you can buy the author a coffee and be listed in the credits as an Aluminium, Brass, Copper, Silver, Gold or Platinum (any amount) sponsor: the PayPal buttons are at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
+*FeedLab is free and took hundreds and hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. The PayPal buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest) and in the program's **ℹ️ Credits** window.*
 
 ## FeedLab per Windows
 

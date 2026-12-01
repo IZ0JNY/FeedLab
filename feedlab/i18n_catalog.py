@@ -6,7 +6,7 @@ contain numbers). Longer phrases win over shorter ones, so a sentence and its wo
 """
 
 ENTRIES = [
-    ("FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor. Nel messaggio PayPal scrivi il nominativo da inserire.", 'FeedLab is free. If you enjoy using it and would like to give the author a little something for the hundreds of hours of development, we will be grateful and list you in the credits as a sponsor. Write your name and call sign in the PayPal message.'),
+    ('FeedLab è gratuito e ha richiesto centinaia e centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti.', 'FeedLab is free and took hundreds and hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits.'),
     ('☕ Offrimi un caffè', '☕ Buy me a coffee'),
     ('feedback sulla 0.4.34: sezione a quarto della tromba diagonale, nota OE2IGL sulle parabole prime focus, flangia WR-22 rotonda nel modello 3D (0.4.35)', 'feedback on 0.4.34: quarter cut of the diagonal horn, OE2IGL note on prime-focus dishes, round WR-22 flange in the 3D model (0.4.35)'),
     ('flangia rotonda', 'round flange'),

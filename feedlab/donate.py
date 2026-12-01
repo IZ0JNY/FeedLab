@@ -19,12 +19,10 @@ TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
          ("Argento", "Silver", "#7d8a99", 50),
          ("Oro", "Gold", "#c9a227", 100),
          ("Platino", "Platinum", "#5f6b78", None)]      # for whoever wants to give more
-TEXT_IT = ("FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le "
-           "centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor. "
-           "Nel messaggio PayPal scrivi il nominativo da inserire.")
-TEXT_EN = ("FeedLab is free. If you enjoy using it and would like to give the author a little something for the "
-           "hundreds of hours of development, we will be grateful and list you in the credits as a sponsor. "
-           "Write your name and call sign in the PayPal message.")
+TEXT_IT = ("FeedLab è gratuito e ha richiesto centinaia e centinaia di ore di sviluppo. Se vuoi sostenerlo, "
+           "puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti.")
+TEXT_EN = ("FeedLab is free and took hundreds and hundreds of hours of development. If you would like to support "
+           "it, you can make a donation with PayPal: donors are listed among the sponsors in the credits.")
 
 
 def account() -> str:
