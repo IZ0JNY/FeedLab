@@ -1,7 +1,7 @@
 # FeedLab — Manuale d'uso
 
 **Laboratorio di progettazione di feed / illuminatori a microonde, 10–134 GHz**
-Versione {VERSION} BETA TEST · Software progettato da Ivan De Cesaris, IZ0JNY
+Versione {VERSION} · Software progettato da Ivan De Cesaris, IZ0JNY
 
 ## 1. Benvenuto in FeedLab
 
@@ -45,10 +45,11 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 0.4.36
+### 1.4 Novità della versione 1.0.0
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35) | barra laterale · ℹ️ Credits | §4.4 |
 | **☕ Offrimi un caffè**: FeedLab resta gratuito; chi vuole può sostenerlo con una donazione PayPal (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti. Gli stessi pulsanti sono in fondo alla pagina di download | ℹ️ Credits | §19 |
 
 ### 1.5 Novità della versione 0.4.35
@@ -281,9 +282,9 @@ feedlab-gui
 
 Serve Python 3.10 o più recente. In alternativa `streamlit run feedlab/app.py` apre l'interfaccia nel browser.
 
-### 4.4 Versione BETA TEST
+### 4.4 Versioni
 
-Le versioni di prova valgono **30 giorni dall'installazione**. Al primo avvio una finestra **🧪 BETA TEST** mostra la data di scadenza; chiudila con la ✕ in alto a destra. Alla scadenza FeedLab mostra solo il pulsante **⬇️ Scarica l'ultima versione**.
+Dalla **1.0.0** FeedLab è una versione stabile: non scade e non ha limiti d'uso, è software libero con licenza GPL v3. Le versioni precedenti (fino alla 0.4.35) erano indicate come BETA TEST. Il numero di versione è in testa alla barra laterale e nella scheda ℹ️ Credits.
 
 ### 4.5 Nuove versioni
 

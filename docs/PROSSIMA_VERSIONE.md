@@ -1,4 +1,4 @@
-# Modifiche per la prossima versione (0.4.37)
+# Modifiche per la prossima versione (1.0.1)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
@@ -7,11 +7,12 @@
 
 ---
 
-# Versione 0.4.36 (pubblicata, BETA TEST)
+# Versione 1.0.0 (pubblicata, prima versione stabile)
 
 | # | Richiesta | Stato |
 |---|---|---|
 | 1 | **☕ Offrimi un caffè**: donazioni PayPal facoltative con sei pulsanti piccoli (Alluminio 5, Ottone 10, Rame 20, Argento 50, Oro 100 €, Platino importo libero; importi non mostrati) nella finestra Credits e in fondo alla pagina di download; chi dona va tra gli sponsor nei crediti. L'account PayPal viene dalla variabile di repository `PAYPAL_ACCOUNT` (PR #44) | ✅ fatto |
+| 2 | **Versione 1.0.0** al posto della 0.4.36: numerazione più professionale, tolta la dicitura BETA TEST (`feedlab/beta.py` BETA = False) | ✅ fatto |
 
 ---
 

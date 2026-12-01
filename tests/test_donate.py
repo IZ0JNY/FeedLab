@@ -52,3 +52,9 @@ def test_section_after_newest_version():
     again = rn.with_donate(out, "b@example.com")
     assert again.count(rn.MARK) == 1 and again.count("## FeedLab 1") == 1 and "old" in again
     assert rn.with_donate(out, "").count(rn.MARK) == 0
+
+
+def test_sponsor_tiers_known():
+    from feedlab import credits
+    names = {t[0] for t in donate.TIERS}
+    assert all(tier in names for _who, tier in credits.SPONSORS)
