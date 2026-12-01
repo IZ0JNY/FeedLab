@@ -17,7 +17,7 @@ import os
 
 from . import __version__
 
-BETA = True
+BETA = False
 EXPIRY = False                                              # no 30-day limit (since 0.4.15)
 VALID_DAYS = 30
 RELEASES_URL = "https://github.com/IZ0JNY/FeedLab/releases"
