@@ -96,11 +96,6 @@ def issue_url(feed_kind: str = "", f_ghz=None) -> str:
     return f"{REPO}/issues/new?" + urlencode({"title": "", "body": body})
 
 
-# sponsors who donated through «☕ Offrimi un caffè» and agreed to be listed: (name and call sign, tier)
-# tier = Italian label in feedlab/donate.py TIERS (Alluminio, Ottone, Rame, Argento, Oro, Platino)
-SPONSORS: list[tuple[str, str]] = []
-
-
 def dish_sources() -> list[str]:
     return sorted({d.source for d in dishes.CATALOG if d.source})
 
@@ -118,12 +113,8 @@ def render(st, header: bool = True) -> None:
         st.subheader("☕ Offrimi un caffè")
         st.markdown(donate.TEXT_IT)
         st.markdown(_btn, unsafe_allow_html=True)
-    if SPONSORS:
-        st.subheader("Sponsor")
-        order = [t[0] for t in donate.TIERS][::-1]                  # Platino first
-        en = {t[0]: t[1] for t in donate.TIERS} if i18n.get_lang() == "en" else {}
-        for who, tier in sorted(SPONSORS, key=lambda x: order.index(x[1]) if x[1] in order else 99):
-            st.markdown(f"- **{who}** — ☕ {en.get(tier, tier)}")
+    # the sponsors list lives only on GitHub (SPONSORS.md), so it is updated without a new version of FeedLab
+    st.markdown(f"🏅 [Elenco degli sponsor su GitHub]({donate.SPONSORS_URL})")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "

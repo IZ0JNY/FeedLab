@@ -1085,7 +1085,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 ### 19.1 ☕ Buy me a coffee
 
-FeedLab is free and took hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. At the top of Credits there are six small buttons, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum** (any amount, for whoever wants to give more): each one opens the PayPal donation page in the browser. The same buttons are at the bottom of the download page on GitHub. Write your name and call sign in the PayPal message to be listed among the sponsors.
+FeedLab is free and took hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. At the top of Credits there are six small buttons, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum** (any amount, for whoever wants to give more): each one opens the PayPal donation page in the browser. The same buttons are at the bottom of the download page on GitHub. Write your name and call sign in the PayPal message to be listed among the sponsors. The list of sponsors is kept only on GitHub, in the repository's `SPONSORS.md` file, so it is updated without a new version: Credits has the **🏅 List of sponsors on GitHub** link.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 

@@ -32,7 +32,8 @@ def badges(account: str) -> str:
 
 def donate_section(account: str) -> str:
     return (f"{MARK}\n---\n\n### ☕ Offrimi un caffè / Buy me a coffee\n\n"
-            f"{donate.TEXT_IT}  \n*{donate.TEXT_EN}*\n\n{badges(account)}\n")
+            f"{donate.TEXT_IT}  \n*{donate.TEXT_EN}*\n\n{badges(account)}\n\n"
+            f"🏅 [Sponsor / Sponsors]({donate.SPONSORS_URL})\n")
 
 
 def with_donate(notes: str, account: str) -> str:

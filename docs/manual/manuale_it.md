@@ -1085,7 +1085,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 ### 19.1 ☕ Offrimi un caffè
 
-FeedLab è gratuito e ha richiesto centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti. In cima ai Credits ci sono sei pulsanti piccoli, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino** (importo libero, per chi vuole dare di più): ognuno apre la pagina di donazione PayPal nel browser. Gli stessi pulsanti sono in fondo alla pagina di download su GitHub. Nel messaggio PayPal scrivi il nominativo da inserire tra gli sponsor.
+FeedLab è gratuito e ha richiesto centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti. In cima ai Credits ci sono sei pulsanti piccoli, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino** (importo libero, per chi vuole dare di più): ognuno apre la pagina di donazione PayPal nel browser. Gli stessi pulsanti sono in fondo alla pagina di download su GitHub. Nel messaggio PayPal scrivi il nominativo da inserire tra gli sponsor. L'elenco degli sponsor è solo su GitHub, nel file `SPONSORS.md` del repository, così si aggiorna senza una nuova versione: nei Credits c'è il link **🏅 Elenco degli sponsor su GitHub**.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 

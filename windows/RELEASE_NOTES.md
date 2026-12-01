@@ -4,12 +4,12 @@
 
 ### 🇮🇹 Novità
 - **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35).
-- **☕ Offrimi un caffè**: FeedLab resta gratuito. Chi vuole sostenerlo può fare una donazione con PayPal dalla finestra **ℹ️ Credits** o da questa pagina (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti.
+- **☕ Offrimi un caffè**: FeedLab resta gratuito. Chi vuole sostenerlo può fare una donazione con PayPal dalla finestra **ℹ️ Credits** o da questa pagina (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti, il cui elenco è su GitHub ([SPONSORS.md](https://github.com/IZ0JNY/FeedLab/blob/main/SPONSORS.md)).
 - **Manuale** italiano e inglese aggiornato.
 
 ### 🇬🇧 What's new
 - **FeedLab 1.0.0**: first stable version, no longer labelled BETA TEST (follows 0.4.35).
-- **☕ Buy me a coffee**: FeedLab stays free. Whoever wants to support it can make a PayPal donation from the **ℹ️ Credits** window or from this page (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits.
+- **☕ Buy me a coffee**: FeedLab stays free. Whoever wants to support it can make a PayPal donation from the **ℹ️ Credits** window or from this page (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits, whose list is on GitHub ([SPONSORS.md](https://github.com/IZ0JNY/FeedLab/blob/main/SPONSORS.md)).
 - Italian and English **manual** updated.
 
 Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
