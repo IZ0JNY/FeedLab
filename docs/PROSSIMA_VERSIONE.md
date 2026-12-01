@@ -1,9 +1,17 @@
-# Modifiche per la prossima versione (0.4.36)
+# Modifiche per la prossima versione (0.4.37)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+
+---
+
+# Versione 0.4.36 (pubblicata, BETA TEST)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **☕ Offrimi un caffè**: donazioni PayPal facoltative con sei pulsanti piccoli (Alluminio 5, Ottone 10, Rame 20, Argento 50, Oro 100 €, Platino importo libero; importi non mostrati) nella finestra Credits e in fondo alla pagina di download; chi dona va tra gli sponsor nei crediti. L'account PayPal viene dalla variabile di repository `PAYPAL_ACCOUNT` (PR #44) | ✅ fatto |
 
 ---
 

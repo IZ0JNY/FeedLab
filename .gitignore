@@ -5,3 +5,4 @@ __pycache__/
 efficiency_curves.png
 build/
 dist/
+feedlab/paypal.txt

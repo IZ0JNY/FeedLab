@@ -45,7 +45,13 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 0.4.35
+### 1.4 Novità della versione 0.4.36
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **☕ Offrimi un caffè**: FeedLab resta gratuito; chi vuole può sostenerlo con una donazione PayPal (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti. Gli stessi pulsanti sono in fondo alla pagina di download | ℹ️ Credits | §19 |
+
+### 1.5 Novità della versione 0.4.35
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
@@ -55,17 +61,6 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | **W2IMU e corrugato assiale OE2IGL**: la nota indica l'angolo di apertura completo per cui il feed è progettato; con una parabola offset c'è un avviso sull'F/D del datasheet | 📐 Progetto feed | §2.2, §8.2 |
 | **📦 Output di progetto** riordinato, con **Seleziona tutto** in cima; modello 3D della piastrina in STEP + STL | 📦 Output di progetto | §17.1 |
 | **Crediti**: Barry VE4MA per il feedback sulla 0.4.34 | ℹ️ Credits | §19 |
-
-### 1.5 Novità della versione 0.4.34
-
-| Novità | Dove | Paragrafo |
-|---|---|---|
-| **Assieme completo in openEMS**: casella **Includi piastrina λ/4 + guida WR (assieme completo)**, spenta di default; anche negli script openEMS esportati | 🖥️ Full-wave openEMS → ② Nuova analisi · 📄 Disegno & STEP | §16.3, §15.2 |
-| **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed**: flangia, piastrina e base tagliate attraverso i fori, filettature col passo vero, vista **Da sotto (lato guida)**, controllo foro per foro | 🔩 Montaggio feed + piastrina | §13.4 |
-| **STEP della piastrina** nei documenti: la voce diventa **🔲 Piastrina λ/4 (PDF + STEP)** | 📦 Output di progetto | §17.1 |
-| **Versione accanto al nome** in testa alla barra laterale (📡 FeedLab 0.4.34) | barra laterale | §6.1 |
-| **Materiale predefinito**: all'avvio il feed è in **Alluminio 6082/6061 T6** (un progetto aperto tiene il suo materiale) | barra laterale | §5.2, §6.1 |
-| **Apertura di un progetto senza residui del precedente**: quote, spessori, piastrina, montaggio, scenario del Laboratorio e parabola ripartono dal file | 📦 Output di progetto | §17.3 |
 
 ## 2. Teoria dei feed in breve
 
@@ -1086,6 +1081,10 @@ FeedLab mostra la riga "Letto come …; angoli fino a …°; fase: sì/no", il g
 La scheda riporta autore e versione, la **licenza** (GNU GPL v3 o successiva: puoi ridistribuire e modificare FeedLab, pubblicando il sorgente con la stessa licenza e citando l'autore), i **contributori e beta tester**, tutte le **fonti tecniche** (W1GHZ, OE2IGL, Balanis, Kildal, Skobelev, Love, HB9PZK, WA6KBL e gli altri), i progetti GitHub di riferimento, le fonti dei **dati delle parabole** commerciali e le **librerie software** con le loro licenze. FeedLab è una reimplementazione indipendente.
 
 Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file `CONTRIBUTORS.md` del repository.
+
+### 19.1 ☕ Offrimi un caffè
+
+FeedLab è gratuito e ha richiesto centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti. In cima ai Credits ci sono sei pulsanti piccoli, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino** (importo libero, per chi vuole dare di più): ognuno apre la pagina di donazione PayPal nel browser. Gli stessi pulsanti sono in fondo alla pagina di download su GitHub. Nel messaggio PayPal scrivi il nominativo da inserire tra gli sponsor.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
