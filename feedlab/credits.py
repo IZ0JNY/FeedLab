@@ -107,6 +107,12 @@ def render(st, header: bool = True) -> None:
                 f"Versione **{__version__}**")
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
+    from . import donate, i18n
+    _btn = donate.buttons_html(i18n.get_lang())
+    if _btn:
+        st.subheader("☕ Offrimi un caffè")
+        st.markdown(donate.TEXT_IT)
+        st.markdown(_btn, unsafe_allow_html=True)
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "

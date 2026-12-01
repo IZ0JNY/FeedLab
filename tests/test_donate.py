@@ -1,33 +1,45 @@
-"""«Buy me a coffee» buttons in the release notes (tools/release_notes_donate.py)."""
+"""«Buy me a coffee»: PayPal sponsor buttons in Credits and in the release notes."""
 import importlib.util
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+from feedlab import donate, i18n
 
 _spec = importlib.util.spec_from_file_location(
     "release_notes_donate", Path(__file__).resolve().parent.parent / "tools" / "release_notes_donate.py")
 rn = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(rn)
+ACC = "sponsor@example.com"
 
 
-def test_without_account_notes_unchanged():
-    assert rn.with_donate("# Note\n\ntesto\n", "") == "# Note\n\ntesto\n"
+def test_tiers():
+    assert [(it, en, a) for it, en, _c, a in donate.TIERS] == [
+        ("Alluminio", "Aluminium", 5), ("Ottone", "Brass", 10), ("Rame", "Copper", 20),
+        ("Argento", "Silver", 50), ("Oro", "Gold", 100), ("Platino", "Platinum", None)]
+    q = parse_qs(urlparse(donate.url(20, ACC)).query)
+    assert q == {"business": [ACC], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["FeedLab"]}
+    assert "amount" not in donate.url(None, ACC)
 
 
-def test_buttons_and_no_amount_shown():
-    out = rn.with_donate("# Note", "sponsor@example.com")
-    for it, en, _c, a in rn.TIERS:
+def test_no_account_nothing_shown(monkeypatch):
+    monkeypatch.delenv("FEEDLAB_PAYPAL", raising=False)
+    monkeypatch.setattr(donate, "account", lambda: "")
+    assert donate.url(5) == "" and donate.buttons_html() == ""
+    assert rn.with_donate("# Note\n", "") == "# Note\n"
+
+
+def test_credits_buttons_amounts_hidden():
+    for lang in ("it", "en"):
+        h = donate.buttons_html(lang, ACC)
+        assert h.count("<a ") == 6 and "€" not in h and ">☕ " in h
+    assert "Platinum" in donate.buttons_html("en", ACC) and "Platino" in donate.buttons_html("it", ACC)
+    assert i18n.tr(donate.TEXT_IT, "en") == donate.TEXT_EN
+
+
+def test_release_notes():
+    out = rn.with_donate("# Note", ACC)
+    for it, en, _c, _a in donate.TIERS:
         assert f"[![Sponsor {it} · {en}]" in out
-    urls = [p.split(")")[0] for p in out.split("](https://www.paypal.com")[1:]]
-    assert len(urls) == len(rn.TIERS) == 6
-    assert [a for *_x, a in rn.TIERS] == [5, 10, 20, 50, 100, None]
-    q = parse_qs(urlparse(rn.donate_url(20, "sponsor@example.com")).query)
-    assert q == {"business": ["sponsor@example.com"], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["FeedLab"]}
-    assert "amount" not in rn.donate_url(None, "sponsor@example.com")
-    visible = "".join(part.split(")", 1)[-1] for part in out.split("]("))
-    assert "€" not in out and "EUR" not in visible
-
-
-def test_rerun_replaces_section():
-    once = rn.with_donate("# Note", "a@example.com")
-    twice = rn.with_donate(once, "b@example.com")
+    assert out.count("](https://www.paypal.com") == 6 and "€" not in out
+    twice = rn.with_donate(rn.with_donate(out, "a@example.com"), "b@example.com")
     assert twice.count(rn.MARK) == 1 and "a%40example.com" not in twice
