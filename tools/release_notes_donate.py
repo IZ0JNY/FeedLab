@@ -14,9 +14,11 @@ from urllib.parse import quote, urlencode
 
 MARK = "<!-- feedlab-donate -->"
 # (Italian label, English label, badge colour, amount in EUR — never shown on the page)
-TIERS = [("Sponsor Alluminio", "Aluminium sponsor", "a8b0b8", 10),
-         ("Sponsor Rame", "Copper sponsor", "b87333", 20),
-         ("Sponsor Oro", "Gold sponsor", "d4af37", 50)]
+TIERS = [("Alluminio", "Aluminium", "8a949c", 5),
+         ("Ottone", "Brass", "b5952f", 10),
+         ("Rame", "Copper", "b87333", 20),
+         ("Argento", "Silver", "7d8a99", 50),
+         ("Oro", "Gold", "c9a227", 100)]
 TEXT_IT = ("FeedLab è gratuito. Se usandolo ti piace e vuoi riconoscere all'autore qualche spiccio per le "
            "centinaia di ore di sviluppo, oltre a essertene grato ti inseriamo nei credits come sponsor. "
            "Nel messaggio PayPal scrivi il nominativo da inserire.")
@@ -30,18 +32,19 @@ def donate_url(amount: int, account: str) -> str:
         {"business": account, "amount": amount, "currency_code": "EUR", "item_name": "FeedLab"})
 
 
-def badges(account: str, lang: int) -> str:
+def badges(account: str) -> str:
+    """One row of small bilingual buttons: «Alluminio · Aluminium», «Ottone · Brass» …"""
     out = []
-    for t in TIERS:
-        label = t[lang]
-        img = f"https://img.shields.io/badge/{quote(label)}-PayPal-{t[2]}?style=for-the-badge&logo=paypal"
-        out.append(f"[![{label}]({img})]({donate_url(t[3], account)})")
+    for it, en, colour, amount in TIERS:
+        label = f"{it} · {en}"
+        img = f"https://img.shields.io/badge/{quote(label, safe='')}-{colour}?logo=paypal&logoColor=white"
+        out.append(f"[![Sponsor {label}]({img})]({donate_url(amount, account)})")
     return " ".join(out)
 
 
 def donate_section(account: str) -> str:
     return (f"{MARK}\n---\n\n### ☕ Offrimi un caffè / Buy me a coffee\n\n"
-            f"{TEXT_IT}\n\n{badges(account, 0)}\n\n*{TEXT_EN}*\n\n{badges(account, 1)}\n")
+            f"{TEXT_IT}  \n*{TEXT_EN}*\n\n{badges(account)}\n")
 
 
 def with_donate(notes: str, account: str) -> str:

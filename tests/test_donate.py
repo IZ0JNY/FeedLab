@@ -16,9 +16,10 @@ def test_without_account_notes_unchanged():
 def test_buttons_and_no_amount_shown():
     out = rn.with_donate("# Note", "sponsor@example.com")
     for it, en, _c, a in rn.TIERS:
-        assert f"[![{it}]" in out and f"[![{en}]" in out
+        assert f"[![Sponsor {it} · {en}]" in out
     urls = [p.split(")")[0] for p in out.split("](https://www.paypal.com")[1:]]
-    assert len(urls) == 6
+    assert len(urls) == len(rn.TIERS) == 5
+    assert [a for *_x, a in rn.TIERS] == [5, 10, 20, 50, 100]
     q = parse_qs(urlparse(rn.donate_url(20, "sponsor@example.com")).query)
     assert q == {"business": ["sponsor@example.com"], "amount": ["20"], "currency_code": ["EUR"], "item_name": ["FeedLab"]}
     visible = "".join(part.split(")", 1)[-1] for part in out.split("]("))
