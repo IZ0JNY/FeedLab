@@ -54,7 +54,10 @@ def test_section_after_newest_version():
     assert rn.with_donate(out, "").count(rn.MARK) == 0
 
 
-def test_sponsor_tiers_known():
+
+def test_sponsors_only_on_github():
     from feedlab import credits
-    names = {t[0] for t in donate.TIERS}
-    assert all(tier in names for _who, tier in credits.SPONSORS)
+    assert not hasattr(credits, "SPONSORS")
+    assert (Path(__file__).resolve().parent.parent / "SPONSORS.md").exists()
+    assert donate.SPONSORS_URL.endswith("/SPONSORS.md")
+    assert i18n.tr("Elenco degli sponsor su GitHub", "en") == "List of sponsors on GitHub"

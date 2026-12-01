@@ -13,6 +13,7 @@
 |---|---|---|
 | 1 | **☕ Offrimi un caffè**: donazioni PayPal facoltative con sei pulsanti piccoli (Alluminio 5, Ottone 10, Rame 20, Argento 50, Oro 100 €, Platino importo libero; importi non mostrati) nella finestra Credits e in fondo alla pagina di download; chi dona va tra gli sponsor nei crediti. L'account PayPal viene dalla variabile di repository `PAYPAL_ACCOUNT` (PR #44) | ✅ fatto |
 | 2 | **Versione 1.0.0** al posto della 0.4.36: numerazione più professionale, tolta la dicitura BETA TEST (`feedlab/beta.py` BETA = False) | ✅ fatto |
+| 3 | **Sponsor solo su GitHub**: l'elenco è in `SPONSORS.md` (si aggiorna senza nuove versioni); nei Credits c'è solo il link «🏅 Elenco degli sponsor su GitHub» | ✅ fatto |
 
 ---
 

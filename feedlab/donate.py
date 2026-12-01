@@ -25,6 +25,10 @@ TEXT_EN = ("FeedLab is free and took hundreds of hours of development. If you wo
            "it, you can make a donation with PayPal: donors are listed among the sponsors in the credits.")
 
 
+# list of the sponsors, kept only on GitHub (Ivan, 1.0.1): updated without releasing a new version
+SPONSORS_URL = "https://github.com/IZ0JNY/FeedLab/blob/main/SPONSORS.md"
+
+
 def account() -> str:
     acc = os.environ.get("FEEDLAB_PAYPAL", "").strip()
     if not acc:
