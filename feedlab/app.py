@@ -1714,7 +1714,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
 
 
 def _section_card(mounting, scheme):
-    """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 520 px wide whatever
+    """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 600 px wide whatever
     the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
     import base64
     import io as _io
@@ -1730,8 +1730,8 @@ def _section_card(mounting, scheme):
     with st.container(border=True):
         st.markdown(f'<div style="text-align:center">'
                     f'<div style="font-size:0.8rem;color:#6b7785;margin-bottom:4px">{title}</div>'
-                    f'<img src="data:image/png;base64,{b64}" style="width:100%;max-width:520px;height:auto"/>'
-                    f'<div style="font-size:0.8rem;color:#6b7785;max-width:520px;margin:6px auto 0">{note}</div></div>',
+                    f'<img src="data:image/png;base64,{b64}" style="width:100%;max-width:600px;height:auto"/>'
+                    f'<div style="font-size:0.8rem;color:#6b7785;max-width:600px;margin:6px auto 0">{note}</div></div>',
                     unsafe_allow_html=True)
 
 
