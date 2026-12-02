@@ -1965,7 +1965,9 @@ with tabs[6], contextlib.suppress(_Skip):
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
-            system = st.radio("Viti", ["metric", "imperial"], horizontal=True, key="mount_sys",
+            if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
+                S["mount_sys"] = "imperial"
+            system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
@@ -2260,6 +2262,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                          lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
                                  scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
+                                            zaxis_nticks=3,      # thin plate: more z labels would overlap
                                             camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
                 v2.plotly_chart(_far(f3, width_px=440), width="stretch")
             except Exception as ex_:
