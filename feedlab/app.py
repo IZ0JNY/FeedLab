@@ -1709,7 +1709,8 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
     # screens the frame is wider and the part stays whole, a little narrower than 90 %)
     from feedlab import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
-                      scene=dict(xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm"))
+                      # no axes: their titles and ticks lie outside the part and were cut at the frame edge
+                      scene=dict(xaxis_visible=False, yaxis_visible=False, zaxis_visible=False))
     view3d.fit(fig, eye, ratio=0.9)
     return fig
 
