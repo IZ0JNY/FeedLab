@@ -40,7 +40,7 @@ COVER_TXT = {
                     "con le misure.",
                hero="W2IMU dual-mode · 10.368 GHz · sezione a quarto dal modello 3D di FeedLab",
                plate="Piastrina λ/4 WR-90 del W2IMU: quote in mm dal disegno PDF di FeedLab",
-               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Tromba diagonale", "Pickett-Potter"],
+               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Versione", author="Software progettato da Ivan De Cesaris, IZ0JNY",
                license="Software libero GNU GPL v3 · github.com/IZ0JNY/FeedLab",
                toc="Indice", page="pag."),
@@ -51,7 +51,7 @@ COVER_TXT = {
                     "measurements.",
                hero="W2IMU dual-mode · 10.368 GHz · quarter section from FeedLab's 3D model",
                plate="W2IMU λ/4 WR-90 plate: dimensions in mm from FeedLab's PDF drawing",
-               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Diagonal horn", "Pickett-Potter"],
+               names=["Axial Corrugated", "VE4MA (choke)", "Chaparral", "Skobelev", "Pickett-Potter"],
                version="Version", author="Software designed by Ivan De Cesaris, IZ0JNY",
                license="Free software GNU GPL v3 · github.com/IZ0JNY/FeedLab",
                toc="Contents", page="p."),
@@ -95,7 +95,7 @@ def cover_html(lang: str) -> str:
     t = COVER_TXT[lang]
     img = (HERE / "img" / "cover").as_uri()
     thumbs = "".join(f'<figure><div class="tb"><img src="{img}/{f}.png"></div><figcaption>{n}</figcaption></figure>'
-                     for f, n in zip(["corrugated", "ve4ma", "chaparral", "diagonal", "pickett"], t["names"]))
+                     for f, n in zip(["corrugated", "ve4ma", "chaparral", "skobelev", "pickett"], t["names"]))
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>
 @page {{ size: A4; margin: 0; }}
 * {{ box-sizing: border-box; }}
