@@ -25,6 +25,7 @@ from feedlab import sim_export as _sim_export
 from feedlab import i18n
 from feedlab import diagnostics as _diag
 from feedlab import section_marks
+from feedlab import flanges as flanges_mod
 
 _diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
@@ -252,14 +253,75 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
-ZOOM_3D = 1.4          # every 3D view starts this much further back than plotly's default, so the whole part fits
+FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
+_FOVY = math.radians(45.0)   # plotly's perspective camera (vertical field of view)
+_BOX = 0.47            # half size of plotly's scene box for a cube (aspectmode "data"), measured
 
 
-def _far(fig, k: float = ZOOM_3D):
-    """Move the camera of a 3D figure k times further from the centre (same direction)."""
+def _bbox3d(fig):
+    """Lowest and highest corner of all the 3D data of a figure and (a sample of) its points; None if it has none."""
+    pts = []
+    for tr_ in fig.data:
+        xyz = [getattr(tr_, a, None) for a in ("x", "y", "z")]
+        if any(v is None for v in xyz):
+            continue
+        a = [np.asarray(v, dtype=float).ravel() for v in xyz]
+        if len({len(v) for v in a}) == 1 and a[0].size:
+            p_ = np.column_stack(a)
+            pts.append(p_[np.all(np.isfinite(p_), axis=1)])
+    if not pts or not sum(len(p_) for p_ in pts):
+        return None
+    pts = np.concatenate(pts)
+    if len(pts) > 20000:                              # enough points for the silhouette
+        pts = pts[np.linspace(0, len(pts) - 1, 20000).astype(int)]
+    return pts.min(axis=0), pts.max(axis=0), pts
+
+
+def _far(fig, fill: float = FILL_3D, width_px: int = 900, h_min: int = 360, h_max: int = 820):
+    """Fit a 3D view: the camera keeps its direction and moves so that the whole part fills `fill` of the plot, and
+    the plot height follows the part's shape (a squat feed gets a lower plot instead of a big empty page).
+
+    The part fills the height on any screen; `width_px` is the narrowest plot width it must also fit in."""
+    bb = _bbox3d(fig)
     eye = fig.layout.scene.camera.eye
-    x, y, z = (eye.x, eye.y, eye.z) if eye.x is not None else (1.25, 1.25, 1.25)
-    fig.update_layout(scene_camera_eye=dict(x=k * x, y=k * y, z=k * z))
+    e = np.array([eye.x, eye.y, eye.z], float) if eye.x is not None else np.array([1.25, 1.25, 1.25])
+    if bb is None or fig.layout.scene.aspectmode not in ("data", None):
+        return fig
+    span = bb[1] - bb[0]
+    span = np.maximum(span, 1e-3 * span.max() + 1e-12)
+    dn = span / np.prod(span) ** (1 / 3) * _BOX   # plotly scales the box so that the product of its sides is 1
+    corners = (bb[2] - (bb[0] + bb[1]) / 2) / (span / 2) * dn   # the part's own points, in scene units
+    f_ = -e / np.linalg.norm(e)
+    up = np.array([0.0, 0.0, 1.0]) if abs(f_[2]) < 0.999 else np.array([0.0, 1.0, 0.0])
+    r_ = np.cross(f_, up); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f_)
+    t_ = math.tan(_FOVY / 2)
+
+    def ext(dist, sh):                              # projected part: x/y half sizes and centre offsets (view units)
+        v = corners - sh + dist * f_
+        zc = v @ f_
+        x_, y_ = v @ r_ / zc / t_, v @ u_ / zc / t_
+        return (x_.max() - x_.min()) / 2, (y_.max() - y_.min()) / 2, (x_.max() + x_.min()) / 2, (y_.max() + y_.min()) / 2
+
+    top = (fig.layout.margin.t if fig.layout.margin.t is not None else 40) if fig.layout.title.text else 0
+    sh = np.zeros(3)
+    xr, yr, _, _ = ext(50.0, sh)                    # shape of the part as seen from far away
+    h = int(min(max(0.75 * width_px * yr / max(xr, 1e-9) + top, h_min), h_max))   # height binds, not the width
+    aspect = width_px / max(h - top, 1)
+    for _ in range(3):                              # nearest camera at which the part fits in `fill`, centred
+        lo_, hi_ = 0.05, 50.0
+        for _ in range(60):
+            mid = 0.5 * (lo_ + hi_)
+            x_, y_, _, _ = ext(mid, sh)
+            if max(y_, x_ / aspect) > fill:
+                lo_ = mid
+            else:
+                hi_ = mid
+        _, _, ox, oy = ext(hi_, sh)
+        sh = sh + (ox * r_ + oy * u_) * t_ * hi_    # move the camera (eye and centre) onto the part's middle
+    d_ = hi_ * -f_ + sh
+    fig.update_layout(height=h, margin=dict(l=0, r=0, b=0, t=top),
+                      scene_camera=dict(eye=dict(x=float(d_[0]), y=float(d_[1]), z=float(d_[2])),
+                                        center=dict(x=float(sh[0]), y=float(sh[1]), z=float(sh[2]))))
     return fig
 
 
@@ -858,7 +920,7 @@ with tabs[0]:
                         "Guadagni": ", ".join(f"{g} dBi @{f:g} GHz" for f, g in dm.gain.items()) or "—",
                         "Collare LNB": dm.collar_mm or "—", "Materiale": dm.material or "—"}
                 st.table({"Dato": list(info), "Valore": [str(v) for v in info.values()]})
-                if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola (più preciso del datasheet)"):
+                if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola", help="più preciso del datasheet"):
                     st.info("Misura: assi del bordo e profondità massima (righello teso sul bordo lungo l'asse lungo).")
                     la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, float(dm.height_mm))
                     sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, float(dm.width_mm))
@@ -998,12 +1060,12 @@ with tabs[0]:
                                            z=[_f / 1000, zr / 1000], mode="lines", showlegend=False,
                                            line=dict(color="rgba(212,160,23,0.55)", width=2)))
             fd3.add_trace(go.Scatter3d(x=[0], y=[0], z=[_f / 1000], mode="markers+text", text=["feed"],
-                                       textposition="top center", marker=dict(size=6, color="black"), showlegend=False))
-            fd3.update_layout(height=430, margin=dict(l=0, r=0, t=40, b=0), legend=dict(x=0, y=1),
+                                       textposition="middle right", marker=dict(size=6, color="black"), showlegend=False))
+            fd3.update_layout(height=430, margin=dict(l=0, r=0, t=40, b=0), legend=dict(x=0, y=0, orientation="h"),
                               title=i18n.tr("Parabola illuminata (chiaro = più segnale)"),
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
-            g2.plotly_chart(_far(fd3), width="stretch")
+            g2.plotly_chart(_far(fd3, width_px=520), width="stretch")
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -1314,7 +1376,7 @@ def _sim_export_section(geo, fname):
     """Scripts for other full-wave programs: openEMS (Python) and CST Studio Suite (VBA macro)."""
     st.subheader("🧪 Script per simulatori full-wave (openEMS, CST)")
     if not _sim_export.supported(geo):
-        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).")
+        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato, con porta guida d'onda TE11, contorni "
                "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
@@ -1476,7 +1538,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
     st.divider()
     st.subheader("🎯 Tolleranze di lavorazione e resa")
     if kind not in tolerance.TOL_KEYS:
-        st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolare e diagonale.")
+        st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolari e diagonali.")
     else:
         st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
                    "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
@@ -1631,7 +1693,7 @@ with tabs[2], contextlib.suppress(_Skip):
             base = lab_eval(kind, S.f_ghz, sc_t, tuple(sorted({}.items())), S.wall, _fdd)
             cur = lab_eval(kind, S.f_ghz, sc_t, tuple(sorted(lab_over.items())), S.wall, _fdd)
         st.subheader("Risultato rispetto al progetto di partenza")
-        m = st.columns(7)
+        m = st.columns(4) + st.columns(4)   # two rows: with seven in a row the values were cut ("59.84 …")
         def met(col, lab, v, b, fmt, unit, better_up=True):
             d = v - b
             col.metric(lab, f"{fmt.format(v)} {unit}", None if abs(d) < 1e-9 else f"{d:+.2f}",
@@ -1697,7 +1759,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return _far(fig)
+    return _far(fig, width_px=520)
 
 
 def _assembly_detail(plv, gfeed):
@@ -1889,7 +1951,9 @@ with tabs[6], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- matching plate
 with tabs[7], contextlib.suppress(_Skip):
     _need()
-    st.header("Piastrina λ/4 di adattamento: guida circolare del feed → guida rettangolare WR")
+    _wr_round = bool(S.get("wr_wg")) and getattr(flanges_mod.FLANGES.get(S["wr_wg"]), "shape", "") == "round"
+    st.header("Piastrina λ/4 di adattamento: guida circolare del feed → guida WR, flangia rotonda" if _wr_round else
+              "Piastrina λ/4 di adattamento: guida circolare del feed → guida rettangolare WR")
     st.caption("Il feed a simmetria circolare irradia la polarizzazione lineare imposta dall'orientamento della guida WR: "
                "il campo E è parallelo al lato corto 'b'. Metodo: design guide OE2IGL (openEMS), ottimizzazione HB9PZK.")
     geo = current_geometry()
@@ -1900,13 +1964,19 @@ with tabs[7], contextlib.suppress(_Skip):
         c1, c2, c3, c4 = st.columns(4)
         if S.get("wr_wg"):                       # chosen once, in the sidebar (plate, drilling, square base)
             wg = S["wr_wg"]
-            c1.markdown(_T("**Guida rettangolare:** {wg}", wg=wg))
+            c1.markdown(_T("**Guida d'onda:** {wg}, flangia rotonda {name}", wg=wg, name=flanges_mod.FLANGES[wg].name)
+                        if _wr_round else _T("**Guida rettangolare:** {wg}", wg=wg))
             c1.caption("si cambia nella barra laterale")
         else:
             wg = c1.selectbox("Guida rettangolare", list(RECT_WG))
         # keyed widgets: opening a project puts its plate back here (project.apply), never the previous one
         pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True, key="plate_w_pol")
-        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, float(round(2 * geo.r_input, 3)), 0.001,
+        _dc0 = float(round(2 * geo.r_input, 3))   # another feed (or input Ø): the plate follows it, never the old one
+        if S.get("plate_w_dcirc_src") != _dc0:
+            if S.get("plate_w_dcirc_src") is not None and "plate_w_dcirc" in S:   # None: just opened a project
+                S["plate_w_dcirc"] = _dc0
+            S["plate_w_dcirc_src"] = _dc0
+        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, _dc0, 0.001,
                                 format="%.3f", key="plate_w_dcirc")
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, float(round(min(2.0, 0.08 * RECT_WG[wg].a_mm), 2)), 0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
@@ -2033,8 +2103,10 @@ with tabs[7], contextlib.suppress(_Skip):
                                       y1=hl.y + hl.cb_dia / 2, line=dict(color="magenta"))
             fig.add_annotation(x=0, y=0, ax=0 if pl.polarization == "V" else -40, ay=40 if pl.polarization == "V" else 0,
                                text="E", showarrow=True, arrowcolor="red", arrowhead=2, arrowwidth=2)
-            fig.update_layout(height=420, xaxis=dict(range=[-h - 3, h + 3], title="mm"),
-                              yaxis=dict(range=[-h - 3, h + 3], scaleanchor="x"), title="Vista frontale (lato feed)")
+            _hv = h / FILL_3D                         # the plate fills 90 % of the square view, not a wide strip
+            fig.update_layout(height=460, margin=dict(l=40, r=10, t=40, b=40),
+                              xaxis=dict(range=[-_hv, _hv], title="mm", constrain="domain"),
+                              yaxis=dict(range=[-_hv, _hv], scaleanchor="x", constrain="domain"), title="Vista frontale (lato feed)")
             v1, v2 = st.columns(2)
             v1.plotly_chart(fig, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
@@ -2045,7 +2117,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
                                  scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                             camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
-                v2.plotly_chart(_far(f3), width="stretch")
+                v2.plotly_chart(_far(f3, width_px=520), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))

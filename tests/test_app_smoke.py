@@ -132,7 +132,8 @@ def test_waveguide_choice_per_band(isolated, band, guides, square):
     assert list(wr.options) == guides
     wr.select(guides[-1]).run()
     assert not at.exception, _errors(at)
-    assert any(f"**Guida rettangolare:** {guides[-1]}" in m.value for m in at.markdown)
+    head = f"**Guida rettangolare:** {guides[-1]}" if square else f"**Guida d'onda:** {guides[-1]}, flangia rotonda"
+    assert any(head in m.value for m in at.markdown)   # from 47 GHz the plate tab names the round flange too
     assert any(r.label == "Base del feed" for r in at.radio) == square
     geometry.BASE.update({"shape": "round", "wg": None})
 
