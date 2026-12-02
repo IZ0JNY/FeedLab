@@ -340,7 +340,7 @@ def section_fig(geo):
         return None
     from plotly.subplots import make_subplots
     fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.05,
-                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista frontale (dalla bocca del feed)")))
+                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista dalla bocca")))
     for poly in geo.polygons:
         for s in (1, -1):
             P = np.vstack([poly, poly[:1]])
