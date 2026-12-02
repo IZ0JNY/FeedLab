@@ -48,6 +48,26 @@ const rx = (s) => new RegExp(esc(s));
   await safe('diag', async () => { await click(L.diag); await p.getByRole('dialog').first().waitFor(); await idle(2000); await shot('s40_diagnostics'); await p.keyboard.press('Escape'); await idle(); });
 
   await tab(1); await shot('s07_design');
+  await safe('hover', async () => {        // 1.0.1: the dimension under the mouse lights up in orange on the section
+    const shotHere = async (n) => { await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
+    const box = p.locator('[data-testid="stNumberInput"]').filter({ hasText: /·\s*[A-Za-z0-9_]+\s*\((mm|°)\)/ }).nth(2);
+    await box.scrollIntoViewIfNeeded(); await scrollTo(0);
+    const bb = await box.boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + 8); await p.waitForTimeout(1200);
+    await shotHere('s50_design_hover');
+    const pt = await p.evaluate(() => {          // first vertex of the lit (orange) trace, in page pixels
+      for (const gd of document.querySelectorAll('.js-plotly-plot')) {
+        if (!(gd.data && gd.data.some(t => t.meta && t.meta.fl))) continue;
+        const tr = gd.querySelectorAll('.scatterlayer .trace');
+        for (let i = 0; i < gd.data.length; i++) {
+          if (!(gd.data[i].meta && gd.data[i].meta.fl) || !tr[i] || tr[i].style.opacity !== '1') continue;
+          const path = tr[i].querySelector('path'); if (!path) continue;
+          const m = path.getAttribute('d').match(/M([-\d.]+),([-\d.]+)/); if (!m) continue;
+          const r = path.getBoundingClientRect(), b = path.getBBox();
+          return { x: r.left + (+m[1] - b.x), y: r.top + (+m[2] - b.y) };
+        } }
+      return null; });
+    if (pt) { await p.mouse.move(pt.x, pt.y); await p.waitForTimeout(1200); await shotHere('s51_design_hover_plot'); }
+  });
   await safe('cnc', async () => { const e = p.locator('summary', { hasText: L.cnc.slice(0, 20) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s08_cnc'); });
 
   await tab(2); await idle(8000); await shot('s09_lab');
@@ -83,6 +103,7 @@ const rx = (s) => new RegExp(esc(s));
   await safe('sm', async () => { await scrollTo(0); await sub(L.sm); await shot('s33_spacemap'); });
 
   await tab(10); await safe('gen', async () => { await click(L.gen); await p.waitForSelector(`text=${L.dlall.replace('⬇️ ', '')}`, { timeout: 300000 }); await idle(2000); }); await scrollTo(0); await shot('s34_output');
+  await safe('outdir', async () => { const b = p.getByRole('button', { name: L.opendir, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await scrollBy(250); await shot('s52_output_folder'); });
   await scrollBy(820); await shot('s35_output2');
   await safe('cmp', async () => {
     await p.locator('[data-testid="stFileUploader"]', { hasText: L.cmp_up }).first().locator('input[type=file]').setInputFiles(L.cmp_files);

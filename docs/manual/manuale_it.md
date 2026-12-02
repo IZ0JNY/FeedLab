@@ -45,23 +45,20 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 1.0.0
+### 1.4 Novità della versione 1.0.1
+
+| Novità | Dove | Paragrafo |
+|---|---|---|
+| **Cartella output predefinita**: con **💾 Salva anche nella cartella output** (attiva di default) i file generati vanno anche in `output\<nome file>\` nella cartella di FeedLab (su Linux accanto al file .AppImage); se non è scrivibile si usa *Documenti\FeedLab\output*. Percorso mostrato e pulsante **📂 Apri la cartella** | 📦 Output di progetto | §17.1 |
+| **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.2 |
+| **3D dell'accoppiamento piastrina – feed**: lamature e apertura λ/4 della piastrina dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; le viste 3D partono più indietro e mostrano tutto il pezzo | 🔩 Montaggio feed + piastrina | §13.3, §13.4 |
+
+### 1.5 Novità della versione 1.0.0
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
 | **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35) | barra laterale · ℹ️ Credits | §4.4 |
 | **☕ Offrimi un caffè**: FeedLab resta gratuito; chi vuole può sostenerlo con una donazione PayPal (Alluminio, Ottone, Rame, Argento, Oro, Platino) e viene inserito tra gli sponsor nei crediti. Gli stessi pulsanti sono in fondo alla pagina di download | ℹ️ Credits | §19 |
-
-### 1.5 Novità della versione 0.4.35
-
-| Novità | Dove | Paragrafo |
-|---|---|---|
-| **Sezione a quarto** anche per **tromba rettangolare** e **tromba diagonale** | 🧊 Modello 3D | §12 |
-| **Flangia vera sulla tromba rettangolare**: la base è la flangia standard della guida scelta (quadrata UBR/UG, rotonda MIL UG-383/385/387 dalla WR-22) con i fori; anche in STEP, STL e disegno | barra laterale · 🧊 Modello 3D · 📄 Disegno & STEP | §12, §14 |
-| **Tromba diagonale con guida WR**: base = flangia della guida ruotata di 45°, apertura WR passante con gradino verso la guida quadrata | barra laterale · 🧊 Modello 3D · 🔲 Piastrina WR | §12, §14 |
-| **W2IMU e corrugato assiale OE2IGL**: la nota indica l'angolo di apertura completo per cui il feed è progettato; con una parabola offset c'è un avviso sull'F/D del datasheet | 📐 Progetto feed | §2.2, §8.2 |
-| **📦 Output di progetto** riordinato, con **Seleziona tutto** in cima; modello 3D della piastrina in STEP + STL | 📦 Output di progetto | §17.1 |
-| **Crediti**: Barry VE4MA per il feedback sulla 0.4.34 | ℹ️ Credits | §19 |
 
 ## 2. Teoria dei feed in breve
 
@@ -187,7 +184,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 ### 3.1 Barra laterale (§6)
 
 - Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
-- **Nome e versione** in testa alla barra (📡 FeedLab 0.4.34): si vede subito quale versione stai usando.
+- **Nome e versione** in testa alla barra (📡 FeedLab 1.0.1): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
 - **Materiale del feed** (all'avvio **Alluminio 6082/6061 T6**) con σ, profondità di penetrazione δ alla tua frequenza e nota pratica.
@@ -208,7 +205,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 - **Tipo di feed** (13 tipi), **quote interne** tutte modificabili con nome e sigla, colori per lunghezze, diametri e angoli.
 - **Spessore della parete** e **spessore della base** (automatico o tuo).
-- **Sezione assiale quotata**, lunghezza totale, ingombro, tolleranza consigliata, note della regola di progetto, "Progettato per f/D …".
+- **Sezione assiale quotata**, con la quota sotto il mouse evidenziata in arancione e il suo nome sul disegno; lunghezza totale, ingombro, tolleranza consigliata, note della regola di progetto, "Progettato per f/D …".
 - **🛠️ Lavorazione CNC dell'esterno**: profilo esterno semplificato e raccordi, senza toccare l'interno.
 - **Applica modifiche / Ripristina progetto**; promemoria openEMS per le modifiche grandi.
 
@@ -228,7 +225,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 3.6 🔩 Montaggio · 🔲 Piastrina WR · 📄 Disegno & STEP (§13–§15)
 
-- Cinque **schemi di montaggio**, viti metriche o UNC, menu **Avanzate** con ogni foro, filetto, lamatura, vite, pin, misura e spessore della piastrina; **sezione del pacco** e **3D in tempo reale** con gli avvisi; **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** con le filettature, vista dall'alto o **da sotto (lato guida)** e controllo dei fori.
+- Cinque **schemi di montaggio**, viti metriche o UNC, menu **Avanzate** con ogni foro, filetto, lamatura, vite, pin, misura e spessore della piastrina; **sezione del pacco** e **3D in tempo reale** con gli avvisi; **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** con le filettature, lamature della piastrina dal lato della guida, vista dall'alto o **da sotto (lato guida)** e controllo dei fori.
 - **Piastrina λ/4**: polarizzazione, Ø della guida circolare, raggio della fresa, versione ottimizzata con openEMS, viste, **PDF** e **STEP** della piastrina.
 - **Disegno PDF** del feed (sezione quotata, tabella delle quote, cartiglio, foglio della flangia forata, tabella delle tolleranze), **STEP**, **STL**, **parametri JSON**, **script openEMS** e **macro CST** con stima di celle, RAM e durata.
 
@@ -242,7 +239,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 3.8 📦 Output di progetto · 🧪 Misure vs simulazione · ℹ️ Credits (§17–§19)
 
-- Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script; la piastrina con PDF + STEP), **ZIP** con tutto, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
+- Undici **documenti** a scelta (PDF, CSV, JSON, STEP/STL, script; la piastrina con PDF + STEP), **ZIP** con tutto, copia automatica nella **cartella output** con **📂 Apri la cartella**, **📂 Apri un file di progetto**, **🌐 Progetti dal repository pubblico**, **📊 Confronta progetti**.
 - **① S11 / ROS** misurato (Touchstone o CSV) con correzione del cavo; **② Diagramma di radiazione** misurato; **③ Sole e cielo freddo** (T antenna ed efficienza dalla misura); **④ Lobo da CST / HFSS / GRASP**; guida pratica alle misure; misure salvate nel progetto.
 - **Credits**: autore, licenza GPL v3, contributori, fonti tecniche, dati delle parabole, librerie.
 
@@ -299,7 +296,7 @@ Il certificato di GitHub lo verifica **il sistema operativo**, come fa il browse
 | Impostazioni, progetto corrente salvato in automatico, log | cartella di configurazione: `%APPDATA%\FeedLab` su Windows, `~/.config/FeedLab` su Linux |
 | Simulazioni openEMS (una cartella per simulazione) | *Documenti\FeedLab\openEMS*; ogni simulazione si apre con **📂 Apri cartella** in ③ Simulazioni |
 | openEMS installato dalla procedura guidata | `%LOCALAPPDATA%\Programs\openEMS` (proposta, modificabile) |
-| File generati (PDF, STEP, STL, ZIP) | li scarichi tu con i pulsanti ⬇️ |
+| File generati in 📦 Output di progetto (PDF, STEP, STL, ZIP) | cartella `output\<nome file>` dentro la cartella di FeedLab (su Linux accanto al file .AppImage); se non è scrivibile, *Documenti\FeedLab\output* (§17.1). In più li puoi scaricare con i pulsanti ⬇️ |
 
 Il **progetto aperto** viene salvato in automatico, in background, ogni volta che cambia: lo legge anche **EMELab** (il programma gemello per il calcolo dei collegamenti EME) con il pulsante *Prendi da FeedLab*.
 
@@ -539,6 +536,12 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 
 A destra trovi la **sezione assiale** del feed con tutte le quote, la **lunghezza totale**, l'**ingombro**, la **tolleranza consigliata** per la banda, le note della regola di progetto (apri **Dati della regola di progetto** per i valori di partenza) e la riga **"Progettato per f/D …"** che viene dall'illuminazione (§7.5). I fori della base si scelgono nella scheda **🔩 Montaggio** (§13).
 
+**Quale quota è quale (1.0.1).** Passa il mouse su un campo delle quote a sinistra (per esempio «lunghezza del 1° cono · L1»): la parte corrispondente si colora di **arancione** sul disegno, in entrambe le metà della sezione, e il campo viene bordato di arancione. Al contrario, passando il mouse sul disegno compare un riquadro con il **nome della quota** e il suo **valore**, e si illumina il campo da modificare. Il disegno resta visibile mentre scorri i campi più in basso. Vale per tutti i feed con sezione assiale.
+
+![Mouse sul campo di una quota: la parte si colora di arancione sulla sezione]({IMG}/s50_design_hover.jpg)
+
+![Mouse sul disegno: nome e valore della quota]({IMG}/s51_design_hover_plot.jpg)
+
 > **Promemoria openEMS.** Se cambi una quota di oltre il 5 % o un angolo di oltre 2°, una nota consiglia di verificare il feed con openEMS. È solo un consiglio: il risolutore rapido resta valido, ma lontano dalle regole pubblicate conviene una conferma full-wave.
 
 ### 8.3 Lavorazione CNC dell'esterno (facoltativa)
@@ -765,7 +768,7 @@ Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed (0.4.34)
+### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed (0.4.34, aggiornato nella 1.0.1)
 
 ![Dettaglio 3D: flangia, piastrina e base del feed tagliate attraverso i fori]({IMG}/s45_mount_detail.jpg)
 
@@ -785,7 +788,7 @@ Sotto le viste 3D, FeedLab monta **flangia della guida esterna, piastrina e base
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. In ogni caso la vista si ruota trascinando col mouse e si ingrandisce con la rotella.
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. Dalla **1.0.1** la piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse e si ingrandisce con la rotella.
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
@@ -976,6 +979,18 @@ Scegli quali documenti generare (**✅ Seleziona tutto** in cima li spunta tutti
 | **💾 File di progetto (.json)** | tutto il progetto: dati inseriti e risultati calcolati |
 
 Lo scenario delle simulazioni (elevazione, NF, perdite, superficie, attenuazione) è quello del **Laboratorio**; se non l'hai aperto valgono i suoi valori predefiniti.
+
+**Cartella output (1.0.1).** Con **💾 Salva anche nella cartella output** (attiva di default) **⚙️ Genera** salva i file anche in una sottocartella col **nome file** scelto, dentro la cartella `output` di FeedLab; i file con lo stesso nome vengono sostituiti. Prima di generare la riga **📁 Cartella: …** mostra il percorso; dopo compare **💾 *n* file salvati in: …** con il pulsante **📂 Apri la cartella**. Se cambi il nome file dopo la generazione, **💾 Salva nella cartella output** li salva nella nuova sottocartella.
+
+| Installazione | Cartella output |
+|---|---|
+| Windows, installer (in `%LOCALAPPDATA%\Programs\FeedLab`) o zip portable | `<cartella di FeedLab>\output` |
+| Linux, AppImage | `output` accanto al file `.AppImage` |
+| Cartella non scrivibile (installazione per tutti gli utenti in Programmi, /opt…) | *Documenti\FeedLab\output*, con una nota che lo spiega |
+
+La cartella `output` non viene toccata dagli aggiornamenti né dalla disinstallazione.
+
+![Cartella output: percorso e pulsante Apri la cartella]({IMG}/s52_output_folder.jpg)
 
 ### 17.2 Il file di progetto
 
