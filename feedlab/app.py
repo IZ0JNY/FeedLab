@@ -1791,7 +1791,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return _far(fig, width_px=520)
+    return _far(fig)
 
 
 def _assembly_detail(plv, gfeed):
