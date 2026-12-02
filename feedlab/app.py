@@ -427,8 +427,8 @@ def _front_view(fig, geo):
 # how the part being edited is highlighted (mouse over its field or over the part)
 #   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
 #   "glow": light-blue halo with a dark-blue core
-HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # style A, chosen by Ivan (2026-12-02)
-HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#e6007e")
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "marker")   # orange highlighter, chosen by Ivan (2026-12-02)
+HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#ff7f0e")
 
 
 def _section_mark_traces(fig, geo):
@@ -448,6 +448,10 @@ def _section_mark_traces(fig, geo):
 
     def band(k, segs, hover, col):
         xs, ys = dense(segs)
+        if style == "marker":                                 # translucent highlighter over the part
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(255,127,14,0.45)", width=16),
+                                     opacity=0, showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+            return
         if style == "glow":
             fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(66,165,245,0.35)", width=16),
                                      opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
@@ -521,7 +525,7 @@ def _section_hover_js():
     }
     boxes().forEach(b => {
       const on = key && keyOf(b) === key;
-      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#e6007e';
+      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#ff7f0e';
       b.style.outline = on ? '2px solid ' + c : '';
       b.style.outlineOffset = on ? '3px' : '';
       b.style.borderRadius = on ? '6px' : '';
