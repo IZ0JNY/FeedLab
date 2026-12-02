@@ -2152,9 +2152,10 @@ with tabs[7], contextlib.suppress(_Skip):
                                          color=materials.color(S.get("material", "")), flatshading=True,
                                          lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
-                                 scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
-                                            zaxis_nticks=3,      # thin plate: more z labels would overlap
-                                            camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
+                                 # no axes: the part fills the frame and their labels were cut at its edges
+                                 # (the dimensions are on the front view and in the PDF)
+                                 scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
+                                            zaxis_visible=False, camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
                 v2.plotly_chart(_far(f3, width_px=440), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
