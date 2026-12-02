@@ -39,6 +39,22 @@ def test_project_apply_restores_the_design(proj_state):
     assert T["overrides"] == {"iz0jny": {}}
 
 
+@pytest.mark.parametrize("kind", ["conical", "rect_horn", "diagonal_horn"])
+def test_project_with_retired_horn_is_refused_clearly(proj_state, kind):
+    """A project saved with a horn no longer in the feed list: clear message, open design left untouched."""
+    from feedlab import i18n
+    S, geo, p = proj_state
+    old = json.loads(project.to_json(p))
+    old["inputs"]["feed_kind"] = kind
+    T = {"feed_kind": "iz0jny", "f_ghz": 24.048}
+    with pytest.raises(project.RetiredFeedError) as e:
+        project.apply(T, project.load(json.dumps(old)))
+    assert T == {"feed_kind": "iz0jny", "f_ghz": 24.048}
+    assert "non è più nella lista" in e.value.message("it")
+    en = e.value.message("en")
+    assert "no longer in the FeedLab feed list" in en and i18n.tr(geometry.RETIRED_FEED_TYPES[kind], "en") in en
+
+
 def test_all_outputs_are_valid_pdfs(proj_state, tmp_path):
     from pypdf import PdfReader
     S, geo, p = proj_state

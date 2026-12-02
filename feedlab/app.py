@@ -2340,6 +2340,8 @@ with tabs[10]:
             from feedlab import project as _project
             _apply_project(_project.load(S["proj_up"].getvalue()))
             S["proj_msg"] = ("ok", None)
+        except _project.RetiredFeedError as e:
+            S["proj_msg"] = ("retired", e.message())
         except Exception as e:
             _diag.log_exc("opening a project file")
             S["proj_msg"] = ("err", str(e))
@@ -2347,6 +2349,8 @@ with tabs[10]:
     _pm = S.pop("proj_msg", None)
     if _pm and _pm[0] == "ok":
         st.success("Progetto aperto.")
+    elif _pm and _pm[0] == "retired":
+        st.error(_pm[1])
     elif _pm:
         st.error(i18n.tr("File non valido") + f": {_pm[1]}")
 
@@ -2375,6 +2379,8 @@ with tabs[10]:
                 from feedlab import project as _project
                 _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
                 S["proj_msg"] = ("ok", None)
+            except _project.RetiredFeedError as e:
+                S["proj_msg"] = ("retired", e.message())
             except Exception as e:
                 _diag.log_exc("opening a public project")
                 S["proj_msg"] = ("err", str(e))
