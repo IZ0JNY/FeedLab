@@ -814,7 +814,7 @@ Con la **tromba rettangolare** e la **tromba diagonale** la piastrina non serve:
 
 ![Vista frontale con i fori colorati per funzione e vista 3D]({IMG}/s27_plate_views.jpg)
 
-La **vista frontale** colora i fori per funzione: **nero** = fori della flangia della guida, **magenta** = fissaggio della piastrina (lamatura o svasatura), **verde** = pin di allineamento. Accanto, la piastrina in 3D.
+La **vista frontale** colora i fori per funzione: **nero** = fori della flangia della guida, **magenta** = fissaggio della piastrina (lamatura o svasatura), **grigio** = pin di allineamento. Accanto, la piastrina in 3D.
 
 - **📄 Disegno PDF piastrina**: disegno d'officina quotato con misura esterna e metà, posizione dei fori, apertura, raggi, richiami dei fori raggruppati per funzione (**FLANGIA GUIDA**, **FISSAGGIO PIASTRINA**, **PIN ALLINEAMENTO**) e tabella dei fori con coordinate e tolleranze.
 - **🧊 STEP piastrina**: il solido per CAD/CAM.

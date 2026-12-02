@@ -1691,13 +1691,26 @@ with tabs[2], contextlib.suppress(_Skip):
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
 def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
+    v, f = np.asarray(v), np.asarray(f)
+    used = np.unique(f)                        # drop vertices no face uses: they would widen the axes and the fit
+    if len(used) < len(v):
+        remap = np.full(len(v), -1)
+        remap[used] = np.arange(len(used))
+        v, f = v[used], remap[f]
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               color=materials.color(S.get("material", "")), flatshading=True,
                               lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
+    if far:
+        fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
+                          scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
+                                     camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
+        return _far(fig)
+    # camera fitted to the part: 90 % of the frame, whole (frame ≈ 1.15 : 1, a column of a 1920 px screen)
+    from feedlab import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
-                      scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
-                                 camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return _far(fig) if far else fig
+                      scene=dict(xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm"))
+    view3d.fit(fig, eye, ratio=1.15)
+    return fig
 
 
 def _section_card(mounting, scheme):

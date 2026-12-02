@@ -814,7 +814,7 @@ With the **rectangular horn** and the **diagonal horn** no plate is needed: the 
 
 ![Front view with the holes coloured by function and 3D view]({IMG}/s27_plate_views.jpg)
 
-The **front view** colours the holes by function: **black** = waveguide flange holes, **magenta** = plate fixing (counterbore or countersink), **green** = alignment pins. Next to it, the plate in 3D.
+The **front view** colours the holes by function: **black** = waveguide flange holes, **magenta** = plate fixing (counterbore or countersink), **grey** = alignment pins. Next to it, the plate in 3D.
 
 - **📄 Plate PDF drawing**: dimensioned workshop drawing with outer size and half size, hole positions, aperture, radii, hole callouts grouped by function (**WAVEGUIDE FLANGE**, **PLATE FIXING**, **ALIGNMENT PINS**) and a hole table with coordinates and tolerances.
 - **🧊 Plate STEP**: the solid for CAD/CAM.
