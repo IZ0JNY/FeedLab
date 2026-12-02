@@ -321,7 +321,7 @@ def _noise_section(S, geo, dish, f0, sim_pattern):
         rms = _num("Errore rms della superficie della parabola (mm)", "rms", 0.0, 3.0, 0.01,
                    help="perdita di Ruze nell'efficienza attesa; 0.1 mm per una buona parabola commerciale")
     st.markdown("**Misure (dB)**")
-    c = st.columns(2)
+    c = st.columns(2, vertical_alignment="bottom")
     y_cold = c[0].number_input("Y terreno / cielo freddo (dB)", 0.0, 30.0, step=0.05, format="%.2f", key="meas_y_cold",
                                help="vuoto se non misurato")
     y_sun = c[1].number_input("Y Sole / cielo freddo (dB)", 0.0, 40.0, step=0.05, format="%.2f", key="meas_y_sun",
@@ -329,7 +329,7 @@ def _noise_section(S, geo, dish, f0, sim_pattern):
     mode = st.radio("Flusso solare", ["f", "rstn"], horizontal=True, key="meas_flux_mode",
                     format_func=lambda v: {"f": "Alla mia frequenza (SFU)",
                                            "rstn": "Interpolato da RSTN 8.8 e 15.4 GHz"}[v])
-    c = st.columns(2)
+    c = st.columns(2, vertical_alignment="bottom")
     if mode == "f":
         flux = c[0].number_input(_T("Flusso solare a {f:g} GHz (SFU)", f=f0), 1.0, 100000.0, step=1.0, format="%.0f",
                                  key="meas_flux")

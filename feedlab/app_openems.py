@@ -202,7 +202,7 @@ def _install_form(S, inst):
     if not openems_local.IS_WIN:
         st.info("Il download automatico riguarda Windows. Su Linux/macOS installa openEMS dal gestore di pacchetti o "
                 "compilalo (https://docs.openems.de/install/), poi indica qui sotto la cartella.")
-    c = st.columns([3, 2])
+    c = st.columns([3, 2], vertical_alignment="bottom")
     target = c[0].text_input("Cartella di installazione", str(openems_local.default_install_dir()), key="oems_target")
     mode = c[1].radio("Sorgente", ["Scarica da GitHub", "Zip già scaricato", "Già installato in una cartella"],
                       key="oems_src", horizontal=False)
@@ -289,7 +289,7 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
 def _new_section(S, geo, dish):
     env = _env_state(S)
     if isinstance(geo, geometry.RectHornGeometry):
-        st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).")
+        st.warning("L'analisi full-wave automatica copre i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     f0 = geo.f_ghz
     st.markdown(i18n.tr("**Feed:** {name} a {f:g} GHz · apertura Ø{d:.2f} mm · lunghezza {l:.1f} mm — quote dalla "
@@ -297,12 +297,12 @@ def _new_section(S, geo, dish):
                                                                         f=f0, d=2 * geo.r_aperture, l=geo.z_aperture))
     mode = st.radio("Tipo di analisi", ["Singola simulazione", "Convergenza della mesh", "Sweep di un parametro"],
                     horizontal=True, key="oems_mode")
-    c = st.columns(4)
+    c = st.columns(4, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="oems_bw2")
     nff = c[1].select_slider("Frequenze del lobo", [1, 3, 5, 7], 3, key="oems_nff")
     end_db = c[2].select_slider("Fine simulazione (energia −dB)", [30, 40, 50, 60], 40, key="oems_end")
     threads = c[3].number_input("Thread CPU (0 = tutti)", 0, 128, 0, key="oems_thr")
-    c = st.columns(4)
+    c = st.columns(4, vertical_alignment="bottom")
     if mode == "Convergenza della mesh":
         cells_list = c[0].multiselect("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.convergence_cells(f0),
                                       key=f"oems_cl_{f0:g}")
@@ -314,7 +314,7 @@ def _new_section(S, geo, dish):
     pad = c[3].select_slider("Aria attorno al feed (λ)", [0.25, 0.5, 0.75, 1.0], 0.5, key="oems_pad")
     user_label = st.text_input("Etichetta (facoltativa)", key="oems_ulabel", placeholder="es. DRI-FEED_v1",
                                help="compare nel nome di ogni simulazione, insieme al tipo di analisi e alle celle per λ")
-    c = st.columns(3)
+    c = st.columns(3, vertical_alignment="bottom")
     air = c[0].select_slider("Celle per λ in aria", [10, 15, 20, 30, 40, 60, "come nel feed"], 20, key="oems_air",
                              help="fuori dal feed la mesh si allarga gradualmente fino a questo valore: "
                                   "le quote del feed restano a piena risoluzione, RAM e tempo scendono molto")
@@ -337,7 +337,7 @@ def _new_section(S, geo, dish):
         key = st.selectbox("Parametro", list(labels), format_func=lambda k: labels[k], key="oems_par")
         base = float(geo.params[explore.PARAM_FROM_GEOM[key]])
         span = dict((k, s) for k, _, s in tun)[key]
-        c = st.columns(3)
+        c = st.columns(3, vertical_alignment="bottom")
         lo = c[0].number_input("Da", value=round(base * (1 - span / 2), 3), key="oems_lo")
         hi = c[1].number_input("A", value=round(base * (1 + span / 2), 3), key="oems_hi")
         n = c[2].number_input("Valori", 2, 15, 5, key="oems_n")
@@ -480,12 +480,12 @@ def _jobs_list(jobs):
 # ================================================================== 4. results
 def _dish_inputs(S, dish, geo):
     with st.expander("Parabola e ricevitore per l'analisi", expanded=False):
-        c = st.columns(4)
+        c = st.columns(4, vertical_alignment="bottom")
         kind = c[0].selectbox("Tipo", ["offset", "prime"], index=0 if dish.kind == "offset" else 1, key="da_kind")
         D = c[1].number_input("D (mm)", 50.0, 20000.0, float(dish.D_mm), key="da_D")
         fD = c[2].number_input("f/D (equivalente per offset)", 0.2, 2.0, float(dish.fD), 0.01, key="da_fD")
         elev = c[3].slider("Elevazione °", 1, 90, 30, key="da_el")
-        c = st.columns(4)
+        c = st.columns(4, vertical_alignment="bottom")
         f = geo.f_ghz
         nf = c[0].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if f < 30 else 3.0 if f < 80 else 8.0, 0.1, key="da_nf")
         azen = c[1].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if f < 20 else 0.3 if f < 60 else 1.0, 0.05, key="da_az")
@@ -741,7 +741,7 @@ def _spacemap_section(S, geo, dish):
     if kind not in geometry.MODEMATCH_OK or kind not in explore.TUNABLE or isinstance(geo, geometry.RectHornGeometry):
         st.info("Lo space mapping usa il modello rapido: disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter, conico.")
     else:
-        c = st.columns(4)
+        c = st.columns(4, vertical_alignment="bottom")
         objective = c[0].selectbox("Obiettivo", list(explore.OBJECTIVES), format_func=lambda k: explore.OBJECTIVES[k],
                                    index=1, key="sm_obj")
         keys = c[1].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
@@ -750,7 +750,7 @@ def _spacemap_section(S, geo, dish):
         cells = c[2].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(geo.f_ghz),
                                    key=f"sm_cells_{geo.f_ghz:g}", help=_cells_help(geo.f_ghz))
         max_iter = c[3].slider("Simulazioni openEMS massime", 2, 8, 5, key="sm_max")
-        c = st.columns(3)
+        c = st.columns(3, vertical_alignment="bottom")
         tol_mm = c[0].number_input("Convergenza: variazione quote < (mm)", 0.001, 0.2, 0.01, 0.005, format="%.3f", key="sm_tol")
         s11_lim = c[1].slider("S11 massimo (dB)", -30, -10, -18, key="sm_s11")
         auto = c[2].checkbox("Avanza da solo a fine simulazione", True, key="sm_auto",
