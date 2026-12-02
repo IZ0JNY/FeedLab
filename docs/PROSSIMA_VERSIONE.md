@@ -1,10 +1,19 @@
-# Modifiche per la prossima versione (1.1.0)
+# Modifiche per la prossima versione (1.0.2)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+
+---
+
+# Versione 1.0.1 (pubblicata)
+
+| # | Richiesta | Stato |
+|---|---|---|
 | 1 | **Cartella output predefinita** per 📦 Output di progetto: con «💾 Salva anche nella cartella output» (attiva) i file generati vanno in `output/<nome file>/` dentro la cartella di installazione di FeedLab (accanto al file .AppImage su Linux); se non è scrivibile (installazione per tutti gli utenti in Programmi, /opt) si usa Documenti/FeedLab/output. Il percorso è mostrato con il pulsante «📂 Apri la cartella» | ✅ fatto |
+| 2 | **🔩 3D accoppiamento piastrina – feed**: lamature e apertura λ/4 dal lato della guida (la piastrina era capovolta nel 3D), niente più sfarfallio tra viti e filetti, viste 3D più larghe (PR #47) | ✅ fatto |
+| 3 | **Sezione assiale**: passando il mouse su una quota la parte si colora di arancione, e sul disegno compare il nome della quota (PR #49) | ✅ fatto |
 
 ---
 
