@@ -359,9 +359,9 @@ def section_fig(geo):
     # height from the shape of the part: about 900 px wide for the section, 360…720 px high
     height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
     fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
-    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
+    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, constrain="domain", title_text="r (mm)", row=1, col=1)
     fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
-    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
+    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, constrain="domain", title_text="y (mm)",
                      row=1, col=2)
     fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
