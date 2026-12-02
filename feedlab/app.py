@@ -402,7 +402,7 @@ def section_fig(geo):
         return None
     from plotly.subplots import make_subplots
     fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.05,
-                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista frontale (dalla bocca del feed)")))
+                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista dalla bocca")))
     for poly in geo.polygons:
         for s in (1, -1):
             P = np.vstack([poly, poly[:1]])
@@ -421,9 +421,9 @@ def section_fig(geo):
     # height from the shape of the part: about 900 px wide for the section, 360…720 px high
     height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
     fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
-    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
+    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, constrain="domain", title_text="r (mm)", row=1, col=1)
     fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
-    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
+    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, constrain="domain", title_text="y (mm)",
                      row=1, col=2)
     fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
@@ -489,8 +489,8 @@ def _front_view(fig, geo):
 # how the part being edited is highlighted (mouse over its field or over the part)
 #   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
 #   "glow": light-blue halo with a dark-blue core
-HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # style A, chosen by Ivan (2026-12-02)
-HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#e6007e")
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "marker")   # orange highlighter, chosen by Ivan (2026-12-02)
+HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#ff7f0e")
 
 
 def _section_mark_traces(fig, geo):
@@ -510,6 +510,10 @@ def _section_mark_traces(fig, geo):
 
     def band(k, segs, hover, col):
         xs, ys = dense(segs)
+        if style == "marker":                                 # translucent highlighter over the part
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(255,127,14,0.45)", width=16),
+                                     opacity=0, showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+            return
         if style == "glow":
             fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(66,165,245,0.35)", width=16),
                                      opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
@@ -583,7 +587,7 @@ def _section_hover_js():
     }
     boxes().forEach(b => {
       const on = key && keyOf(b) === key;
-      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#e6007e';
+      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#ff7f0e';
       b.style.outline = on ? '2px solid ' + c : '';
       b.style.outlineOffset = on ? '3px' : '';
       b.style.borderRadius = on ? '6px' : '';
