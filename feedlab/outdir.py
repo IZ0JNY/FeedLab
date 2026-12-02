@@ -94,10 +94,12 @@ def downloads_dir() -> Path:
 SUFFIX = ".feedlab.json"
 
 
-def project_files(limit: int = 200) -> list[tuple[Path, Path]]:
-    """FeedLab project files (*.feedlab.json) found in the output folders (with their subfolders) and in
-    Downloads (first level only), newest first: a list of (file, base folder)."""
-    bases: list[tuple[Path, bool]] = [(c, True) for c in candidates()] + [(downloads_dir(), False)]
+def project_files(limit: int = 200, downloads: bool = False) -> list[tuple[Path, Path]]:
+    """FeedLab project files (*.feedlab.json) found in the output folders (with their subfolders) and,
+    with downloads=True, in Downloads (first level only), newest first: a list of (file, base folder)."""
+    bases: list[tuple[Path, bool]] = [(c, True) for c in candidates()]
+    if downloads:
+        bases.append((downloads_dir(), False))
     seen: set[str] = set()
     found: list[tuple[float, Path, Path]] = []
     for base, deep in bases:

@@ -89,5 +89,5 @@ def test_project_files_output_and_downloads(monkeypatch, clean_env):
     os.utime(old, (1_000_000, 1_000_000))
     monkeypatch.setenv("FEEDLAB_OUTPUT", str(out))
     monkeypatch.setenv("FEEDLAB_DOWNLOADS", str(dl))
-    got = outdir.project_files()
-    assert got == [(new, dl), (old, out)]
+    assert outdir.project_files() == [(old, out)]                    # «Open from my feeds»: output only
+    assert outdir.project_files(downloads=True) == [(new, dl), (old, out)]

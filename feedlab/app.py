@@ -2325,37 +2325,6 @@ with tabs[10]:
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
     st.divider()
     st.subheader("📂 Apri un file di progetto")
-    try:
-        _recent = _outdir.project_files()
-    except Exception:
-        _diag.log_exc("list of the project files in the output and Downloads folders")
-        _recent = []
-    if _recent:
-        def _rel(i):
-            f, b = _recent[i]
-            try:
-                r = f.relative_to(b)
-            except ValueError:
-                r = Path(f.name)
-            where = (("Downloads" if i18n.get_lang() == "en" else "Download") if b == _outdir.downloads_dir()
-                     else "output")
-            return f"{where} / {r.as_posix()}   ({time.strftime('%Y-%m-%d %H:%M', time.localtime(f.stat().st_mtime))})"
-        _st.selectbox(_T("Progetti nella cartella output e in Download ({n}, più recenti prima)", n=len(_recent)),
-                     range(len(_recent)), key="proj_recent", format_func=_rel)
-
-        def _open_recent_cb():
-            try:
-                from feedlab import project as _project
-                f = _recent[S["proj_recent"]][0]
-                _apply_project(_project.load(f.read_bytes()))
-                S["proj_msg"] = ("ok", None)
-            except Exception as e:
-                _diag.log_exc("opening a project file from the output folder")
-                S["proj_msg"] = ("err", str(e))
-        st.button("📂 Apri il progetto selezionato", key="proj_open_recent", on_click=_open_recent_cb)
-        st.caption("Per un file in un'altra cartella usa il riquadro qui sotto.")
-    else:
-        st.caption(_T("Nessun file di progetto nella cartella output né in Download: scegli il file qui sotto."))
     up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
 
     def _open_cb():
@@ -2373,6 +2342,48 @@ with tabs[10]:
         st.success("Progetto aperto.")
     elif _pm:
         st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+
+    st.divider()
+    st.subheader("📁 Apri dai miei feed")
+    try:
+        _mine_dir = _outdir.default_dir()[0]
+    except Exception:
+        _mine_dir = None
+    st.caption(_T("Progetti salvati da FeedLab nella cartella output (`{p}`), i più recenti in cima.",
+                  p=_mine_dir or "output"))
+    try:
+        _recent = _outdir.project_files()
+    except Exception:
+        _diag.log_exc("list of the project files in the output folder")
+        _recent = []
+    if _recent:
+        def _rel(i):
+            f, b = _recent[i]
+            try:
+                r = f.relative_to(b)
+            except ValueError:
+                r = Path(f.name)
+            return f"{r.as_posix()}   ({time.strftime('%Y-%m-%d %H:%M', time.localtime(f.stat().st_mtime))})"
+        _st.selectbox(_T("{n} progetti", n=len(_recent)),        # raw streamlit: file names must not be translated
+                      range(len(_recent)), key="proj_recent", format_func=_rel)
+
+        def _open_recent_cb():
+            try:
+                from feedlab import project as _project
+                f = _recent[S["proj_recent"]][0]
+                _apply_project(_project.load(f.read_bytes()))
+                S["proj_msg_mine"] = ("ok", None)
+            except Exception as e:
+                _diag.log_exc("opening a project file from the output folder")
+                S["proj_msg_mine"] = ("err", str(e))
+        st.button("📂 Apri in FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
+        _pm = S.pop("proj_msg_mine", None)
+        if _pm and _pm[0] == "ok":
+            st.success("Progetto aperto.")
+        elif _pm:
+            st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+    else:
+        st.info("Nessun progetto nella cartella output: i progetti compaiono qui dopo «⚙️ Genera».")
 
     st.divider()
     st.subheader("🌐 Progetti dal repository pubblico")
