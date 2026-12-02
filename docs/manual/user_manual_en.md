@@ -45,10 +45,11 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in version 1.0.1
+### 1.4 What's new in versions 1.0.2 and 1.0.1
 
 | What's new | Where | Section |
 |---|---|---|
+| **1.0.2 · Waveguide with round flange**: from 47 GHz up (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, round MIL flanges) the sidebar field is called **Waveguide, round flange** instead of «Rectangular waveguide» | sidebar | §3.1, §6.1 |
 | **Default output folder**: with **💾 Also save to the output folder** (on by default) the generated files are also saved to `output\<file name>\` inside the FeedLab folder (on Linux next to the .AppImage file); if it is not writable, *Documents\FeedLab\output* is used. The path is shown, with an **📂 Open the folder** button | 📦 Project outputs | §17.1 |
 | **Interactive axial section**: hovering over a dimension highlights the part in orange on the drawing; hovering over the drawing shows the dimension's name and value | 📐 Feed design | §8.2 |
 | **3D plate – feed coupling**: counterbores and λ/4 aperture of the plate on the waveguide side, as in the drawing; no more flickering between screws and threads; the 3D views start further back and show the whole part | 🔩 Feed + plate assembly | §13.3, §13.4 |
@@ -184,11 +185,11 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 ### 3.1 Sidebar (§6)
 
 - Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
-- **Name and version** at the top of the sidebar (📡 FeedLab 1.0.1): you always see which version you are using.
+- **Name and version** at the top of the sidebar (📡 FeedLab 1.0.2): you always see which version you are using.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
 - **ℹ️ About materials**: comparison table of 27 materials (conductivity, roughness, losses relative to copper, machinability, price, availability, weather resistance, treatments, pros and cons).
 - **Feed material** (at start-up **Aluminium 6082/6061 T6**) with σ, skin depth δ at your frequency and a practical note.
-- **Rectangular waveguide** WR of the band (sizes the plate, the drilling and the base).
+- **Rectangular waveguide** WR of the band (sizes the plate, the drilling and the base); from 47 GHz up, where the flanges are round, the field is called **Waveguide, round flange**.
 - **Feed base** circular or square like the flange.
 - **Language** (Italiano / English), **ℹ️ Credits**, **🔄 Check for updates**, **📖 Manual**, **🐞 Report a problem**, **🩺 Diagnostic info**, openEMS status, **⏻ Close FeedLab** (browser version).
 
@@ -357,7 +358,7 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
 | **ℹ️ About materials** | comparison table of the materials | see §6.2 |
 | **Feed material** | the metal or plating of the feed, in alphabetical order; at start-up **Aluminium 6082/6061 T6** | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§22.1) |
-| **Rectangular waveguide** | the WR waveguide the feed is fixed to through the λ/4 plate | only the waveguides of the band: 10 GHz **WR-90** or **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** or **WR-19**, 76 GHz **WR-12** or **WR-10**… Sizes the plate, the drilling and the square base |
+| **Rectangular waveguide** (from 47 GHz: **Waveguide, round flange**) | the WR waveguide the feed is fixed to through the λ/4 plate | only the waveguides of the band: 10 GHz **WR-90** or **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** or **WR-19**, 76 GHz **WR-12** or **WR-10**… Sizes the plate, the drilling and the square base (from 47 GHz round MIL flange and round base) |
 | **Feed base** | **Circular** or **Square** | square (default at 10 and 24 GHz) only for standard square flanges: side equal to the flange (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); it widens by itself if holes or counterbores need it. With round flanges (from 47 GHz) the base is circular |
 
 ### 6.2 About materials

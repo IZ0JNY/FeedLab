@@ -1,9 +1,17 @@
-# Modifiche per la prossima versione (1.0.2)
+# Modifiche per la prossima versione (1.0.3)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+
+---
+
+# Versione 1.0.2 (pubblicata)
+
+| # | Richiesta | Stato |
+|---|---|---|
+| 1 | **Etichetta della guida da 47 GHz in su**: con le flange rotonde MIL il campo della barra laterale si chiama «Guida d'onda, flangia rotonda» (EN «Waveguide, round flange»), non più «Guida d'onda rettangolare» | ✅ fatto |
 
 ---
 
