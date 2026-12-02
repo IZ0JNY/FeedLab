@@ -1280,7 +1280,7 @@ with tabs[3], contextlib.suppress(_Skip):
                    "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
         st.text(str(geo.design))
     else:
-        c1, c2, c3 = st.columns(3)
+        c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
         bw = c1.slider("Banda di analisi ± %", 1, 20, 6)
         npts = c2.slider("Punti in frequenza", 5, 41, 15)
         nm = c3.select_slider("Modi (precisione)", [8, 12, 16, 24], 16)
@@ -1411,7 +1411,7 @@ def _sim_export_section(geo, fname):
         return
     st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato, con porta guida d'onda TE11, contorni "
                "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
-    c = st.columns(3)
+    c = st.columns(3, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")
     cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
                                key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
@@ -1459,7 +1459,7 @@ with tabs[8], contextlib.suppress(_Skip):
         st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio feed + "
                         "piastrina, poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
     if c1.button("📄 Genera PDF"):
         tt = S.get("tol_table")
         pth = drawing.drawing_pdf(geo, base.with_suffix(".pdf"), mat, name,
@@ -1549,7 +1549,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
     keys = st.multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                           default=[k for k, _, _ in explore.TUNABLE[kind]][:2],
                           format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-    c1, c2 = st.columns(2)
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
     nev = c1.slider("Valutazioni massime", 10, 120, 40)
     s11lim = c2.slider("S11 massimo accettato (dB)", -30, -10, -18)
     if st.button(f"Ottimizza per: {explore.OBJECTIVES[objective]}") and keys:
@@ -1574,7 +1574,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
         st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
                    "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
                    "serve davvero a ciascuna. Si analizza il progetto con le quote attuali del laboratorio.")
-        c = st.columns(4)
+        c = st.columns(4, vertical_alignment="bottom")
         tol_in = c[0].number_input("Tolleranza di lavorazione ± (mm)", 0.001, 0.5, float(drawing.tolerance_mm(S.f_ghz)),
                                    0.005, format="%.3f", key="tol_mm")
         dist = c[1].selectbox("Distribuzione delle quote", ["uniform", "normal"], key="tol_dist",
@@ -1627,7 +1627,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
                 st.success("Le trovi nella tabella delle tolleranze del disegno (scheda Disegno & STEP).")
         st.markdown("**Ottimizzazione robusta**: cerca le quote che danno il miglior risultato *medio meno k·σ* dentro "
                     "le tolleranze, invece del picco nominale più stretto.")
-        c = st.columns(3)
+        c = st.columns(3, vertical_alignment="bottom")
         rkeys = c[0].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                                  default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="rob_keys",
                                  format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
@@ -1673,14 +1673,15 @@ with tabs[2], contextlib.suppress(_Skip):
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         lam = wavelength_mm(S.f_ghz)
         with st.expander("Scenario d'uso (parabola, ricevitore, cielo)", expanded=True):
-            c = st.columns(6)
+            c = st.columns([1.7, 1, 1, 1, 1, 1], vertical_alignment="bottom")   # «Obiettivo» readable
             objective = c[0].selectbox("Obiettivo", list(explore.OBJECTIVES), format_func=lambda k: explore.OBJECTIVES[k],
                                        index=1)
             # keyed widgets: opening a project puts its scenario back here (project.apply)
-            elev = c[1].slider("Elevazione °", 0, 90, 30 if objective != "tx" else 5, key="lab_sc_elev")
+            elev = c[1].number_input("Elevazione (°)", 0, 90, 30 if objective != "tx" else 5, 1, key="lab_sc_elev")
             nf = c[2].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if S.f_ghz < 30 else 3.0 if S.f_ghz < 80 else 8.0, 0.1,
                                    key="lab_sc_nf")
-            line = c[3].number_input("Perdita linea feed→LNA/PA (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line")
+            line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line",
+                                     help="perdita della linea feed → LNA (RX) o PA → feed (TX)")
             rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
             azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05,
                                      key="lab_sc_azen")
@@ -1694,7 +1695,7 @@ with tabs[2], contextlib.suppress(_Skip):
         cur_over = dict(S.overrides.get(kind, {}))
         start = {**base_vals, **cur_over}
         st.subheader("Quote del feed")
-        cols = st.columns(len(explore.TUNABLE[kind]))
+        cols = st.columns(len(explore.TUNABLE[kind]), vertical_alignment="bottom")
         lab_over = {}
         for col, (key, label, span) in zip(cols, explore.TUNABLE[kind]):
             x0 = base_vals[key]
@@ -1804,7 +1805,7 @@ def _assembly_detail(plv, gfeed):
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
                "Ruota e ingrandisci col mouse.")
     cuts = assembly3d.cut_angles(plv)
-    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6])
+    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6], vertical_alignment="bottom")
     cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
     screws = c2.toggle("Viti e pin", True, key="asm_screws",
                        help="spegnile per vedere le filettature interne dei fori")
@@ -1992,7 +1993,7 @@ with tabs[7], contextlib.suppress(_Skip):
     if isinstance(geo, geometry.RectHornGeometry):
         st.info(_rect_input_info(geo))
     else:
-        c1, c2, c3, c4 = st.columns(4)
+        c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
         if S.get("wr_wg"):                       # chosen once, in the sidebar (plate, drilling, square base)
             wg = S["wr_wg"]
             c1.markdown(_T("**Guida d'onda:** {wg}, flangia rotonda {name}", wg=wg, name=flanges_mod.FLANGES[wg].name)
