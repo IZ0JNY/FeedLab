@@ -249,6 +249,17 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
+ZOOM_3D = 1.4          # every 3D view starts this much further back than plotly's default, so the whole part fits
+
+
+def _far(fig, k: float = ZOOM_3D):
+    """Move the camera of a 3D figure k times further from the centre (same direction)."""
+    eye = fig.layout.scene.camera.eye
+    x, y, z = (eye.x, eye.y, eye.z) if eye.x is not None else (1.25, 1.25, 1.25)
+    fig.update_layout(scene_camera_eye=dict(x=k * x, y=k * y, z=k * z))
+    return fig
+
+
 def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: float | None = None):
     e, h = p.db()
     fig = go.Figure()
@@ -296,7 +307,7 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
-    return fig
+    return _far(fig)
 
 
 def model3d_fig(geo, cut: bool):
@@ -318,7 +329,7 @@ def model3d_fig(geo, cut: bool):
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=1.25, y=1.25, z=0.9))),
                       title=f"Modello 3D ({S.get('material', 'Ottone CuZn39Pb3')}) — z = 0 flangia d'ingresso")
-    return fig
+    return _far(fig)
 
 
 def section_fig(geo):
@@ -894,7 +905,7 @@ with tabs[0]:
                               title=i18n.tr("Parabola illuminata (chiaro = più segnale)"),
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
-            g2.plotly_chart(fd3, width="stretch")
+            g2.plotly_chart(_far(fd3), width="stretch")
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -1581,7 +1592,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return fig
+    return _far(fig)
 
 
 def _assembly_detail(plv, gfeed):
@@ -1929,7 +1940,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
                                  scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                             camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
-                v2.plotly_chart(f3, width="stretch")
+                v2.plotly_chart(_far(f3), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -1960,7 +1971,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                      title=i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) con fori e lamature, in alto l'apertura"),
                                      scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                                 camera=dict(eye=dict(x=1.6, y=-1.6, z=0.6))))   # whole feed, base visible
-                    st.plotly_chart(fb, width="stretch")
+                    st.plotly_chart(_far(fb), width="stretch")
                     st.caption("Ruota la vista col mouse e usa la rotellina per avvicinarti alla base. "
                                "STEP/STL e disegno PDF (foglio della flangia) riportano gli stessi fori.")
                 except Exception as ex_:
