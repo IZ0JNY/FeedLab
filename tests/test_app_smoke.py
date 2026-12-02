@@ -118,7 +118,8 @@ def test_square_base_choice_in_sidebar(isolated):
 
 
 @pytest.mark.parametrize("band,guides,square", [("10.368", ["WR-90", "WR-75"], True), ("24.048", ["WR-42"], True),
-                                                ("47.088", ["WR-22", "WR-19"], False)])
+                                                ("47.088", ["WR-22", "WR-19"], False), ("76.032", ["WR-12", "WR-10"], False),
+                                                ("122.25", ["WR-8", "WR-6"], False), ("134.928", ["WR-8", "WR-6"], False)])
 def test_waveguide_choice_per_band(isolated, band, guides, square):
     """One waveguide choice in the sidebar, limited to the usual guides of the band: it sizes the matching plate
     (circular → WR) and, for square flanges, allows the square base."""
@@ -126,7 +127,8 @@ def test_waveguide_choice_per_band(isolated, band, guides, square):
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at, band)
-    wr = next(s for s in at.selectbox if s.label == "Guida d'onda rettangolare")
+    label = "Guida d'onda rettangolare" if square else "Guida d'onda, flangia rotonda"   # round MIL flanges ≥ 47 GHz
+    wr = next(s for s in at.selectbox if s.label == label)
     assert list(wr.options) == guides
     wr.select(guides[-1]).run()
     assert not at.exception, _errors(at)

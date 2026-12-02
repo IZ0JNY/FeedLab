@@ -663,9 +663,16 @@ with st.sidebar:
     # (10 GHz WR-90 or WR-75, 24 GHz WR-42, 47 GHz WR-22 or WR-19 …). It drives the matching plate, the flange
     # drilling and the square base.
     _wgs = _sug(S.f_ghz) if S.f_ghz else []
-    _wr = st.selectbox("Guida d'onda rettangolare", _wgs, key=f"wr_wg_{'_'.join(_wgs)}",
-                       help="guida WR che si avvita al feed tramite la piastrina di adattamento circolare → WR: "
-                            "dimensiona la piastrina, la foratura e la base quadrata") if _wgs else None
+    _round = bool(_wgs) and all(_fl.FLANGES.get(w) is not None and _fl.FLANGES[w].shape == "round" for w in _wgs)
+    if _round:                                    # from 47 GHz: round MIL flanges (UG-383/385/387)
+        _wr_label = "Guida d'onda, flangia rotonda"
+        _wr_help = ("guida WR con flangia rotonda MIL che si avvita al feed tramite la piastrina di adattamento "
+                    "circolare → WR: dimensiona la piastrina e la foratura (base del feed circolare)")
+    else:
+        _wr_label = "Guida d'onda rettangolare"
+        _wr_help = ("guida WR che si avvita al feed tramite la piastrina di adattamento circolare → WR: "
+                    "dimensiona la piastrina, la foratura e la base quadrata")
+    _wr = st.selectbox(_wr_label, _wgs, key=f"wr_wg_{'_'.join(_wgs)}", help=_wr_help) if _wgs else None
     S["wr_wg"] = _wr
     _mc = S.get("mount_cfg") or {}
     if _wr and _mc.get("wg") and _mc["wg"] != _wr:   # holes drilled for the guide chosen here

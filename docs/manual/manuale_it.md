@@ -45,10 +45,11 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità della versione 1.0.1
+### 1.4 Novità delle versioni 1.0.2 e 1.0.1
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **1.0.2 · Guida con flangia rotonda**: da 47 GHz in su (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, flange rotonde MIL) il campo della barra laterale si chiama **Guida d'onda, flangia rotonda** invece di «Guida d'onda rettangolare» | barra laterale | §3.1, §6.1 |
 | **Cartella output predefinita**: con **💾 Salva anche nella cartella output** (attiva di default) i file generati vanno anche in `output\<nome file>\` nella cartella di FeedLab (su Linux accanto al file .AppImage); se non è scrivibile si usa *Documenti\FeedLab\output*. Percorso mostrato e pulsante **📂 Apri la cartella** | 📦 Output di progetto | §17.1 |
 | **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.2 |
 | **3D dell'accoppiamento piastrina – feed**: lamature e apertura λ/4 della piastrina dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; le viste 3D partono più indietro e mostrano tutto il pezzo | 🔩 Montaggio feed + piastrina | §13.3, §13.4 |
@@ -184,11 +185,11 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 ### 3.1 Barra laterale (§6)
 
 - Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
-- **Nome e versione** in testa alla barra (📡 FeedLab 1.0.1): si vede subito quale versione stai usando.
+- **Nome e versione** in testa alla barra (📡 FeedLab 1.0.2): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
 - **Materiale del feed** (all'avvio **Alluminio 6082/6061 T6**) con σ, profondità di penetrazione δ alla tua frequenza e nota pratica.
-- **Guida d'onda rettangolare** WR della banda (dimensiona piastrina, foratura e base).
+- **Guida d'onda rettangolare** WR della banda (dimensiona piastrina, foratura e base); da 47 GHz in su, dove le flange sono rotonde, il campo si chiama **Guida d'onda, flangia rotonda**.
 - **Base del feed** circolare o quadrata come la flangia.
 - **Lingua** (Italiano / English), **ℹ️ Credits**, **🔄 Controlla aggiornamenti**, **📖 Manuale**, **🐞 Segnala un problema**, **🩺 Info diagnostica**, stato di openEMS, **⏻ Chiudi FeedLab** (versione nel browser).
 
@@ -357,7 +358,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
 | **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico; all'avvio **Alluminio 6082/6061 T6** | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
-| **Guida d'onda rettangolare** | la guida WR a cui si fissa il feed tramite la piastrina λ/4 | solo le guide della banda: 10 GHz **WR-90** o **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** o **WR-19**, 76 GHz **WR-12** o **WR-10**… Dimensiona piastrina, foratura e base quadrata |
+| **Guida d'onda rettangolare** (da 47 GHz: **Guida d'onda, flangia rotonda**) | la guida WR a cui si fissa il feed tramite la piastrina λ/4 | solo le guide della banda: 10 GHz **WR-90** o **WR-75**, 24 GHz **WR-42**, 47 GHz **WR-22** o **WR-19**, 76 GHz **WR-12** o **WR-10**… Dimensiona piastrina, foratura e base quadrata (da 47 GHz flangia rotonda MIL e base circolare) |
 | **Base del feed** | **Circolare** o **Quadrata** | quadrata (predefinita a 10 e 24 GHz) solo per le flange standard quadrate: lato uguale alla flangia (WR-90 41.40 mm, WR-75 38.30 mm, WR-42 22.41 mm); si allarga da sola se fori o lamature lo richiedono. Con le flange rotonde (da 47 GHz) la base è circolare |
 
 ### 6.2 Informazioni sui materiali

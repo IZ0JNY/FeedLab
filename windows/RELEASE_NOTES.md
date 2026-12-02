@@ -1,3 +1,17 @@
+## FeedLab 1.0.2 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-1.0.2.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.2-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.2-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Guida con flangia rotonda**: da 47 GHz in su (flange rotonde MIL, WR-22 … WR-6) il campo della barra laterale si chiama «Guida d'onda, flangia rotonda» invece di «Guida d'onda rettangolare».
+
+### 🇬🇧 What's new
+- **Waveguide with round flange**: from 47 GHz up (round MIL flanges, WR-22 … WR-6) the sidebar field is called «Waveguide, round flange» instead of «Rectangular waveguide».
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 1.0.1 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.1.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.1-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.1-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
