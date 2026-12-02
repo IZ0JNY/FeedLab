@@ -1704,12 +1704,13 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
         fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                           scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                      camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-        return _far(fig)
-    # camera fitted to the part: 90 % of the frame, whole (frame ≈ 1.15 : 1, a column of a 1920 px screen)
+        return _far(fig, width_px=440)            # half a 1500 px window: whole on narrow screens too
+    # camera fitted to the part: 90 % of the frame, whole (frame ≈ 0.9 : 1, half a 1500 px window: on wider
+    # screens the frame is wider and the part stays whole, a little narrower than 90 %)
     from feedlab import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       scene=dict(xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm"))
-    view3d.fit(fig, eye, ratio=1.15)
+    view3d.fit(fig, eye, ratio=0.9)
     return fig
 
 
@@ -1902,14 +1903,14 @@ with tabs[6], contextlib.suppress(_Skip):
             try:
                 pv, pf = plate.mesh(plv)
                 v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.3, -1.45, 1.2), far=False), width="stretch")
+                                          (1.3, -1.45, 1.2)), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
                 bv, bf = cad.mesh(gfeed)
                 v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.4, -1.4, 0.55), far=False), width="stretch")
+                                          (1.4, -1.4, 0.55)), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
