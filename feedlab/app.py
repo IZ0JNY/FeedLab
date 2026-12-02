@@ -695,6 +695,22 @@ with st.sidebar:
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
+    _of = S.get("overrides_f")
+    if S.f_ghz and _of and abs(S.f_ghz - _of) > 0.005 * _of:
+        # another band: the dimensions of the old one (an opened project, the user's edits) never stay with the new
+        # frequency — the feed is designed again for it, and the sidebar says so (Ivan: never a mixed state)
+        _had = any((S.get("overrides") or {}).values()) or S.get("proj_loaded") or S.get("wall") or S.get("base_t")
+        S["overrides"] = {}
+        S["wall"], S["base_t"] = None, None
+        _pre = tuple(f"{p_}_{k_}_" for p_ in ("in", "lab") for k_ in geometry.FEED_TYPES)   # dimension fields
+        for _k in [k_ for k_ in list(S.keys()) if str(k_).startswith(_pre)] + \
+                ["wall_in", "base_t_in", "pdf", "step", "stl"]:
+            S.pop(_k, None)
+        if _had:
+            S["band_reset"] = {"from": _of, "to": S.f_ghz, "proj": (S.get("proj_loaded") or {}).get("name")}
+        S.pop("proj_loaded", None)
+    if S.f_ghz:
+        S["overrides_f"] = S.f_ghz
     if S.f_ghz:
         st.metric("λ", f"{wavelength_mm(S.f_ghz):.3f} mm")
     if S.dish:
@@ -703,6 +719,15 @@ with st.sidebar:
                     f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
     if S.feed_kind:
         st.markdown(f"**Feed:** {geometry.FEED_TYPES[S.feed_kind]}")
+    if S.get("proj_loaded"):                         # where the dimensions come from, always visible
+        st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
+                   "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
+    elif S.get("band_reset"):
+        _br = S["band_reset"]
+        st.warning(_T("Banda cambiata da {a:g} a {b:g} GHz: progetto scaricato, quote ricalcolate per {b:g} GHz.",
+                      a=_br["from"], b=_br["to"]) if _br.get("proj") else
+                   _T("Banda cambiata da {a:g} a {b:g} GHz: quote ricalcolate per {b:g} GHz (le modifiche fatte a "
+                      "{a:g} GHz non valgono più).", a=_br["from"], b=_br["to"]))
     if st.button("ℹ️ Informazioni sui materiali", key="mat_info_btn", width="stretch",
                  help="tabella per scegliere il materiale: conducibilità, rugosità, peso, lavorabilità, prezzo, "
                       "reperibilità, resistenza agli agenti atmosferici, pro e contro"):
@@ -882,6 +907,9 @@ def _apply_project(p: dict):
     S["band_sel"] = lab or "Altra frequenza…"
     if lab is None:
         S["f_other"] = f
+    S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
+    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f}
+    S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
         S[f"wr_wg_{'_'.join(_sug(f))}"] = i["wr_wg"]
@@ -1165,7 +1193,9 @@ with tabs[1], contextlib.suppress(_Skip):
             else:
                 lab = f":blue[{_nm} (mm)]"
             _guide = k in ("input_length", "L_guide") or (k == "length" and S.feed_kind in ("open_circular", *geometry.CHOKE_KINDS))
-            nv = st.number_input(lab, value=float(round(v, 4)), format="%.4f", key=f"in_{S.feed_kind}_{k}",
+            if f"in_{S.feed_kind}_{k}" not in S:   # set through the state (not value=): the browser shows the new
+                S[f"in_{S.feed_kind}_{k}"] = float(round(v, 4))   # value after a band change or «Ripristina»
+            nv = st.number_input(lab, format="%.4f", key=f"in_{S.feed_kind}_{k}",
                                  help="angolo del cono: cambiandolo FeedLab ricalcola la lunghezza del cono "
                                       "(i diametri restano)" if k.endswith("_deg") else
                                  ("lunghezza della guida circolare d'ingresso: allungala se vuoi un feed più lungo; "
@@ -1178,6 +1208,7 @@ with tabs[1], contextlib.suppress(_Skip):
                 del S[_k]
         cc1, cc2 = st.columns(2)
         if cc1.button("Applica modifiche"):
+            S.pop("band_reset", None)
             S.wall = float(S["wall_in"])
             S["base_t"] = S.get("base_t_in")
             ov = S.overrides.setdefault(S.feed_kind, {})
@@ -1973,10 +2004,12 @@ with tabs[7], contextlib.suppress(_Skip):
         pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True, key="plate_w_pol")
         _dc0 = float(round(2 * geo.r_input, 3))   # another feed (or input Ø): the plate follows it, never the old one
         if S.get("plate_w_dcirc_src") != _dc0:
-            if S.get("plate_w_dcirc_src") is not None and "plate_w_dcirc" in S:   # None: just opened a project
+            if S.get("plate_w_dcirc_src") is not None:   # None: a project was just opened, its Ø stays
                 S["plate_w_dcirc"] = _dc0
             S["plate_w_dcirc_src"] = _dc0
-        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, _dc0, 0.001,
+        if "plate_w_dcirc" not in S:
+            S["plate_w_dcirc"] = _dc0
+        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, step=0.001,
                                 format="%.3f", key="plate_w_dcirc")
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, float(round(min(2.0, 0.08 * RECT_WG[wg].a_mm), 2)), 0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")

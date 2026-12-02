@@ -351,3 +351,28 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
     assert saved[0].parent == out / "FeedLab_w2imu_24.048GHz"
     assert any(str(saved[0].parent) in i.value and "1 file salvato in" in i.value for i in at.info)
     assert any(b.label == "📂 Apri la cartella" for b in at.button)
+
+
+def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkeypatch):
+    """A 10 GHz project opened, then 47 GHz chosen: the 10 GHz dimensions must not stay with the new frequency
+    (Ivan: you could not tell whether the dimensions came from the project or from the band). The sidebar says
+    where the dimensions come from, and after the band change that they were recomputed."""
+    from feedlab import geometry, wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    over = {"pitch": 9.45}
+    _open(at, monkeypatch, _project_file(10.368, "axial_corrugated", wizard.dish_from_prime(1200, 0.45),
+                                         "Alluminio 6082/6061 T6", "WR-90", ("V", 21.0, 1.5, True), wall=3.0, over=over))
+    assert at.session_state["overrides"] == {"axial_corrugated": over}
+    assert any("Quote dal progetto aperto" in i.value and "10.368 GHz" in i.value for i in at.info)
+    b = at.selectbox(key="band_sel")
+    b.select(next(o for o in b.options if o.startswith("47.088"))).run()
+    assert not at.exception, _errors(at)
+    ss = at.session_state
+    assert ss["f_ghz"] == 47.088 and ss["overrides"] == {} and not ss["wall"]
+    assert not any("Quote dal progetto aperto" in i.value for i in at.info)
+    assert any("progetto scaricato, quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
+    old = geometry.build("axial_corrugated", 10.368, fD=0.45, wall=3.0, **over)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 10 GHz feed any more
