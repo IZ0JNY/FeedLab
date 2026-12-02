@@ -6,3 +6,4 @@ efficiency_curves.png
 build/
 dist/
 feedlab/paypal.txt
+output/

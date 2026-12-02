@@ -1,9 +1,10 @@
-# Modifiche per la prossima versione (1.0.1)
+# Modifiche per la prossima versione (1.1.0)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Cartella output predefinita** per 📦 Output di progetto: con «💾 Salva anche nella cartella output» (attiva) i file generati vanno in `output/<nome file>/` dentro la cartella di installazione di FeedLab (accanto al file .AppImage su Linux); se non è scrivibile (installazione per tutti gli utenti in Programmi, /opt) si usa Documenti/FeedLab/output. Il percorso è mostrato con il pulsante «📂 Apri la cartella» | ✅ fatto |
 
 ---
 
