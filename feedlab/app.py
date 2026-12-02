@@ -336,86 +336,145 @@ def model3d_fig(geo, cut: bool):
 
 
 def section_fig(geo):
-    fig = go.Figure()
     if isinstance(geo, geometry.RectHornGeometry):
         return None
+    from plotly.subplots import make_subplots
+    fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.05,
+                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista frontale (dalla bocca del feed)")))
     for poly in geo.polygons:
         for s in (1, -1):
             P = np.vstack([poly, poly[:1]])
             fig.add_trace(go.Scatter(x=P[:, 1], y=s * P[:, 0], fill="toself", mode="lines",
                                      line=dict(color="black", width=1), fillcolor=materials.rgba(S.get("material", ""), 0.75),
                                      showlegend=False, hoverinfo="skip"))
-    fig.add_hline(y=0, line_dash="dashdot", line_color="gray")
+    fig.add_hline(y=0, line_dash="dashdot", line_color="gray", row=1, col=1)
+    _front_view(fig, geo)
     _section_mark_traces(fig, geo)
     t = float(geo.params.get("wall", 0) or 0)
-    feats = geometry.wall_features(geo.profile)
-    if geo.kind in geometry.CORRUGATED_KINDS:      # slots: no smooth-horn step/flare labels
-        feats = {**feats, "steps": [], "flares": []}
-    ann = dict(showarrow=True, arrowhead=0, arrowwidth=1, ax=0, ay=-28, font=dict(size=11), bgcolor="rgba(255,255,255,0.8)")
-    for z, ra, rb in feats["steps"]:
-        z0 = z - t if rb > ra else z
-        fig.add_annotation(x=z0 + t / 2, y=(min(ra, rb) + t + max(ra, rb)) / 2, text=f"gradino {t:.2f} mm", **ann)
-    for z0, r0, z1, r1, a in feats["flares"]:
-        fig.add_annotation(x=(z0 + z1) / 2, y=-(r0 + r1) / 2, text=f"flare α = {abs(a):.2f}°",
-                           **{**ann, "ay": 28, "font": dict(size=11, color="red"), "arrowcolor": "red"})
-    # names of the design dimensions (as in the PDF drawing): axial lengths above, diameters on the part
-    if geo.kind not in geometry.CORRUGATED_KINDS:
-        prof = geo.profile
-        Rmax = max(geo.outer_radius, max(r for _, r in prof))
-        zs = sorted({round(z, 4) for z, _ in prof})
-        named, lev = set(), 0
-        for z0, z1 in zip(zs[:-1], zs[1:]):
-            k = drawing._param_for(geo, z1 - z0, False)
-            if not k or k in named:
-                continue
-            named.add(k)
-            y = Rmax * (1.18 + 0.16 * (lev % 2)); lev += 1
-            fig.add_shape(type="line", x0=z0, x1=z1, y0=y, y1=y, line=dict(color="royalblue", width=1))
-            for zz in (z0, z1):
-                fig.add_shape(type="line", x0=zz, x1=zz, y0=y - 0.04 * Rmax, y1=y + 0.04 * Rmax,
-                              line=dict(color="royalblue", width=1))
-            fig.add_annotation(x=(z0 + z1) / 2, y=y, text=f"{k} {z1 - z0:.2f}", showarrow=False, yshift=9,
-                               font=dict(size=10, color="royalblue"), bgcolor="rgba(255,255,255,0.7)")
-        seen = set()
-        for z, r in prof:
-            k = drawing._param_for(geo, 2 * r, True)
-            if not k or k in seen:
-                continue
-            seen.add(k)
-            fig.add_shape(type="line", x0=z, x1=z, y0=-r, y1=r, line=dict(color="seagreen", width=1, dash="dot"))
-            fig.add_annotation(x=z, y=0, text=f"Ø {k} {2 * r:.2f}", showarrow=False, textangle=-90, xshift=-8,
-                               font=dict(size=10, color="seagreen"), bgcolor="rgba(255,255,255,0.7)")
-        if geo.kind == "iz0jny":                      # inner step: height and length
-            pp = geo.params
-            zs, ri, rs, ls = pp["input_length"], pp["Di_input"] / 2, pp["Ds_step"] / 2, pp["Ls"]
-            fig.add_shape(type="line", x0=zs + ls / 2, x1=zs + ls / 2, y0=ri, y1=rs, line=dict(color="red", width=2))
-            fig.add_annotation(x=zs + ls / 2, y=(ri + rs) / 2, ax=60, ay=40, showarrow=True, arrowcolor="red",
-                               text=_T("scalino interno h {h:.2f} · Ls {l:.2f}", h=rs - ri, l=ls),
-                               font=dict(size=10, color="red"), bgcolor="rgba(255,255,255,0.8)")
-        fig.update_yaxes(range=[-Rmax * 1.25, Rmax * 1.5])
-    fig.update_layout(height=380, yaxis=dict(scaleanchor="x"), xaxis_title="z (mm)", yaxis_title="r (mm)",
-                      title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=40, b=10))
+    # axes fitted to the part (same scale on z and r): the part fills 90 % of the frame
+    R_all, z_lo, z_hi = _section_frame(geo)
+    span = z_hi - z_lo
+    pad = 0.0556 * span
+    xr, yr = [z_lo - pad, z_hi + pad], [-R_all * 1.111, R_all * 1.111]
+    # height from the shape of the part: about 900 px wide for the section, 360…720 px high
+    height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
+    fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
+    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
+    fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
+    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
+                     row=1, col=2)
+    fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
+                      hovermode="closest")
     return fig
 
 
+def _section_frame(geo):
+    """Outer radius (flange included) and axial extent of the drawn part."""
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+    z_lo = min(float(np.min(p_[:, 1])) for p_ in geo.polygons)
+    z_hi = max(float(np.max(p_[:, 1])) for p_ in geo.polygons)
+    return R_all, z_lo, z_hi
+
+
+def _front_view(fig, geo):
+    """Front view (looking into the mouth of the feed): metal face, the circles of every inner diameter
+    (steps, slots, rings) and the outer rim. Right-hand subplot."""
+    ph = np.linspace(0, 2 * np.pi, 145)
+    col = materials.rgba(S.get("material", ""), 0.75)
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+
+    def disk(r, fill, line="black", width=1, dash=None):
+        fig.add_trace(go.Scatter(x=r * np.cos(ph), y=r * np.sin(ph), mode="lines", fill="toself", fillcolor=fill,
+                                 line=dict(color=line, width=width, dash=dash), hoverinfo="skip", showlegend=False),
+                      row=1, col=2)
+
+    if R_all > geo.outer_radius + 1e-6:                       # base / flange behind the horn
+        disk(R_all, "rgba(128,128,128,0.15)", line="gray", dash="dot")
+    disk(geo.outer_radius, col)
+    if geo.kind in geometry.CORRUGATED_KINDS:                 # slots: darker rings between the walls
+        p = geo.params
+        a_s = max(p["Ds"], p["Di"]) / 2
+        for k in range(7, -1, -1):
+            r_in = a_s + p["delta"] + k * p["pitch"]
+            disk(r_in + p["w"], "rgba(60,60,60,0.45)")
+            disk(r_in, col)
+        disk(a_s, "white")
+        if p["Di"] / 2 < a_s - 1e-6:
+            disk(p["Di"] / 2, "white")
+    else:
+        if geo.kind in geometry.CHOKE_KINDS:                  # choke rings around the horn
+            p = geo.params
+            t = float(p.get("wall", 0) or 0)
+            r_in = p["horn_diam"] / 2 + t
+            rings = []
+            for _ in range(int(p.get("rings", 1) or 1)):
+                rings.append((r_in, r_in + p["ring_width"]))
+                r_in += p["ring_width"] + p.get("ring_wall", t)
+            disk(r_in, col)
+            for a, b in reversed(rings):
+                disk(b, "rgba(60,60,60,0.45)")
+                disk(a, col)
+        r_ap = max(r for _, r in geo.profile)
+        disk(r_ap, "white")
+        for r in sorted({round(r, 4) for _, r in geo.profile}, reverse=True)[1:]:   # steps seen inside
+            disk(r, "rgba(0,0,0,0)", line="gray")
+    fig.add_shape(type="line", x0=-R_all * 1.1, x1=R_all * 1.1, y0=0, y1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+    fig.add_shape(type="line", y0=-R_all * 1.1, y1=R_all * 1.1, x0=0, x1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+
+
+# how the part being edited is highlighted (mouse over its field or over the part)
+#   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
+#   "glow": light-blue halo with a dark-blue core
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # style A, chosen by Ivan (2026-12-02)
+HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#e6007e")
+
+
 def _section_mark_traces(fig, geo):
-    """One hidden orange line per editable dimension (section_marks): the mouse over the part shows the name
-    and value of the dimension, and _section_hover_js() lights it up from the field on the left."""
+    """Per editable dimension (section_marks) a highlight of the part it changes, hidden until the mouse
+    passes over its field or over the part (it is also the hover target that shows name and value). On the
+    section and, for diameters and radial sizes, on the front view."""
+    ang = np.radians(35)
+    style = HIGHLIGHT_STYLE
+
+    def dense(segs):
+        xs, ys = [], []
+        for x0, y0, x1, y1 in segs:
+            n = 16
+            xs += [x0 + (x1 - x0) * i / n for i in range(n + 1)] + [None]
+            ys += [y0 + (y1 - y0) * i / n for i in range(n + 1)] + [None]
+        return xs, ys
+
+    def band(k, segs, hover, col):
+        xs, ys = dense(segs)
+        if style == "glow":
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(66,165,245,0.35)", width=16),
+                                     opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
+            line = dict(color="#0d47a1", width=3)
+        else:
+            line = dict(color=HIGHLIGHT_COLOR, width=6)
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=line, opacity=0,
+                                 showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+
     for k, segs in section_marks.marks(geo).items():
         v = float(geo.params.get(k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
-        xs, ys = [], []
-        both = segs + [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]   # mirrored half too
-        for z0, r0, z1, r1 in both:
-            n = 16
-            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
-            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
-        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=5), opacity=0,
-                                 showlegend=False, meta={"fl": k}, name=k,
-                                 hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
-                                 hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000"))))
+        hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
+                     hoverlabel=dict(bgcolor="#e3f2fd", bordercolor="#1565c0", font=dict(color="#000")))
+        mirror = [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]
+        band(k, segs + mirror, hover, 1)
+        if all(abs(z1 - z0) < 1e-6 for z0, _, z1, _ in segs):   # radial: also on the front view
+            fr = []
+            for _, r0, _, r1 in segs[-1:]:
+                if r0 < 0 < r1 or r1 < 0 < r0:
+                    fr.append((min(r0, r1), 0.0, max(r0, r1), 0.0))
+                else:
+                    fr.append((r0 * np.cos(ang), r0 * np.sin(ang), r1 * np.cos(ang), r1 * np.sin(ang)))
+            band(k, fr, hover, 2)
+    fig.update_layout(meta={"fl_fade": style == "fade", "fl_color": HIGHLIGHT_COLOR})
 
 
 def _section_hover_js():
@@ -447,23 +506,32 @@ def _section_hover_js():
     cur = key;
     const gd = plot();
     if (gd) {
-      const tr = gd.querySelectorAll('.scatterlayer .trace');
-      gd.data.forEach((t, i) => {
-        if (t.meta && t.meta.fl && tr[i]) tr[i].style.opacity = (t.meta.fl === key) ? 1 : 0;
+      const amap = (gd.layout && gd.layout.meta && gd.layout.meta.fl_ann) || {};
+      const on = new Set((amap[key] || []).map(String)), all = new Set([].concat(...Object.values(amap)).map(String));
+      gd.querySelectorAll('.annotation').forEach(node => {
+        const i = node.getAttribute('data-index');
+        if (all.has(i)) node.style.opacity = on.has(i) ? 1 : 0;
+      });
+      const fade = !!(gd.layout && gd.layout.meta && gd.layout.meta.fl_fade);
+      gd.querySelectorAll('.scatterlayer .trace').forEach(node => {
+        const d = node.__data__, t = d && d[0] && d[0].trace;
+        if (t && t.meta && t.meta.fl) node.style.opacity = (t.meta.fl === key) ? 1 : 0;
+        else if (fade) node.style.opacity = key ? 0.25 : 1;     // the rest of the feed fades out
       });
     }
     boxes().forEach(b => {
       const on = key && keyOf(b) === key;
-      b.style.outline = on ? '2px solid #ff7f0e' : '';
+      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#e6007e';
+      b.style.outline = on ? '2px solid ' + c : '';
       b.style.outlineOffset = on ? '3px' : '';
       b.style.borderRadius = on ? '6px' : '';
     });
   };
   const hook = () => {
     const box = D.querySelector('.st-key-fl_axial_section'), app = D.querySelector('.stApp');
-    if (box && app && !box.style.backgroundColor) box.style.backgroundColor = P.getComputedStyle(app).backgroundColor;
-    const wrap = box && box.parentElement;     // sticky needs a tall parent: the wrapper sticks inside the column
-    if (wrap && P.getComputedStyle(wrap).position !== 'sticky') { wrap.style.position = 'sticky'; wrap.style.top = '3.75rem'; wrap.style.zIndex = 3; }
+    const wrap = box && box.parentElement;     // the sticky panel: same background as the app (theme chosen in the app)
+    const bg = app && P.getComputedStyle(app).backgroundColor;
+    if (wrap && bg && !/^rgba\(.*,\s*0\)$|^transparent$/.test(bg)) wrap.style.backgroundColor = bg;
     const gd = plot();
     if (!gd || gd.__flHooked || !gd.on) return;
     gd.__flHooked = true;
@@ -1149,12 +1217,16 @@ with tabs[1], contextlib.suppress(_Skip):
         fig = section_fig(geo)
         if fig:
             # the drawing stays in view while the fields on the left are scrolled (to see what each one changes)
-            _st.markdown("<style>div:has(> .st-key-fl_axial_section), .st-key-fl_axial_section "
-                         "{position: sticky; top: 3.75rem; z-index: 3}</style>", unsafe_allow_html=True)
+            # with an opaque background: the text below slides under the drawing, never shows through it
+            _st.markdown("<style>div:has(> .st-key-fl_axial_section) {position: sticky; top: 3.75rem; z-index: 3; "
+                         "background-color: #ffffff; padding-bottom: 0.5rem; "
+                         "box-shadow: 0 1px 0 rgba(128, 128, 128, 0.3)} "
+                         "@media (prefers-color-scheme: dark) {div:has(> .st-key-fl_axial_section) "
+                         "{background-color: #0e1117}}</style>", unsafe_allow_html=True)
             with st.container(key="fl_axial_section"):
                 st.plotly_chart(fig, width="stretch")
                 st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
-                           "di arancione e compare il nome della quota.")
+                           "e compare il nome della quota.")
                 _section_hover_js()
         _ii = S.get("ill_info")
         if _ii:
