@@ -78,3 +78,15 @@ def test_figure_every_cut(pol):
             "Filetti piastrina → feed", "Viti piastrina → feed", "Assi dei fori"} <= names
     fig = A.assembly_fig(plv, g, cut=None, screws=False, guide=False)
     assert "Flangia della guida" not in {d.name for d in fig.data}
+
+
+def test_plate_counterbores_face_the_waveguide():
+    """The plate → feed screws enter from the waveguide side: their counterbores are on the plate face at z = −T."""
+    import numpy as np
+    plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed")
+    T = A.stack(plv, g)["T"]
+    v, _ = A.parts_mesh(plv, g)["plate"]
+    for h in (h for h in plv.mount.plate_holes if h.kind == "cbore"):
+        r = np.hypot(v[:, 0] - h.x, v[:, 1] - h.y)
+        z = v[np.abs(r - h.cb_dia / 2) < 0.02, 2]
+        assert len(z) and z.min() > -T - 1e-6 and z.max() < -T + h.cb_depth + 1e-6
