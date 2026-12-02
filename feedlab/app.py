@@ -1575,7 +1575,7 @@ with tabs[2], contextlib.suppress(_Skip):
     kind = S.feed_kind
     if kind not in explore.TUNABLE:
         st.warning("Il laboratorio interattivo usa il simulatore rapido: disponibile per guida aperta, W2IMU, "
-                   "Large W2IMU, Skobelev, Pickett-Potter, conico, tromba rettangolare e tromba diagonale. Per VE4MA/Chaparral usa openEMS.")
+                   "Large W2IMU, Skobelev, Pickett-Potter e Dual-Flare. Per VE4MA, Chaparral e corrugato assiale usa openEMS.")
     else:
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         lam = wavelength_mm(S.f_ghz)
