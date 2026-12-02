@@ -461,9 +461,9 @@ def _section_hover_js():
   };
   const hook = () => {
     const box = D.querySelector('.st-key-fl_axial_section'), app = D.querySelector('.stApp');
-    if (box && app && !box.style.backgroundColor) box.style.backgroundColor = P.getComputedStyle(app).backgroundColor;
-    const wrap = box && box.parentElement;     // sticky needs a tall parent: the wrapper sticks inside the column
-    if (wrap && P.getComputedStyle(wrap).position !== 'sticky') { wrap.style.position = 'sticky'; wrap.style.top = '3.75rem'; wrap.style.zIndex = 3; }
+    const wrap = box && box.parentElement;     // the sticky panel: same background as the app (theme chosen in the app)
+    const bg = app && P.getComputedStyle(app).backgroundColor;
+    if (wrap && bg && !/^rgba\(.*,\s*0\)$|^transparent$/.test(bg)) wrap.style.backgroundColor = bg;
     const gd = plot();
     if (!gd || gd.__flHooked || !gd.on) return;
     gd.__flHooked = true;
@@ -1149,8 +1149,12 @@ with tabs[1], contextlib.suppress(_Skip):
         fig = section_fig(geo)
         if fig:
             # the drawing stays in view while the fields on the left are scrolled (to see what each one changes)
-            _st.markdown("<style>div:has(> .st-key-fl_axial_section), .st-key-fl_axial_section "
-                         "{position: sticky; top: 3.75rem; z-index: 3}</style>", unsafe_allow_html=True)
+            # with an opaque background: the text below slides under the drawing, never shows through it
+            _st.markdown("<style>div:has(> .st-key-fl_axial_section) {position: sticky; top: 3.75rem; z-index: 3; "
+                         "background-color: #ffffff; padding-bottom: 0.5rem; "
+                         "box-shadow: 0 1px 0 rgba(128, 128, 128, 0.3)} "
+                         "@media (prefers-color-scheme: dark) {div:has(> .st-key-fl_axial_section) "
+                         "{background-color: #0e1117}}</style>", unsafe_allow_html=True)
             with st.container(key="fl_axial_section"):
                 st.plotly_chart(fig, width="stretch")
                 st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
