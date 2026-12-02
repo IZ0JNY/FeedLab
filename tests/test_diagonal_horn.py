@@ -1,4 +1,5 @@
-"""Diagonal horn (A.W. Love): feed type, aperture model, efficiency, wizard, lab, drawing and CAD."""
+"""Diagonal horn (A.W. Love): aperture model, efficiency, lab, drawing and CAD. Taken out of the feed list in
+1.0.3 (geometry.RETIRED_FEED_TYPES): the builder stays for the code that still uses it."""
 import math
 
 import numpy as np
@@ -8,10 +9,14 @@ from feedlab import efficiency, explore, geometry, i18n, patterns, wizard
 from feedlab.waveguide import wavelength_mm
 
 
-def test_in_feed_list_with_english_name():
-    assert "diagonal_horn" in geometry.FEED_TYPES
-    assert "diagonal_horn" in geometry.RECT_KINDS
-    assert i18n.tr(geometry.FEED_TYPES["diagonal_horn"], "en") == "Diagonal horn, Love"
+def test_out_of_feed_list_and_wizard():
+    for kind in ("conical", "rect_horn", "diagonal_horn"):
+        assert kind not in geometry.FEED_TYPES and kind in geometry.RETIRED_FEED_TYPES
+    assert i18n.tr(geometry.RETIRED_FEED_TYPES["diagonal_horn"], "en") == "Diagonal horn, Love"
+    for fD in (0.35, 0.6, 1.0):
+        for pol in ("linear", "circular"):
+            c = wizard.recommend(wizard.dish_from_prime(1200, fD), 10.368, polarization=pol, quick_sim=False)
+            assert not {x.kind for x in c} & set(geometry.RETIRED_FEED_TYPES)
 
 
 @pytest.mark.parametrize("fD", [0.45, 0.6, 0.8, 1.0])
@@ -63,10 +68,7 @@ def test_efficiency_plausible_and_best_fD_near_design(fD):
     assert best.fD == pytest.approx(fD, rel=0.2)
 
 
-def test_wizard_and_lab():
-    d = wizard.dish_from_prime(1200, 0.6)
-    c = [x for x in wizard.recommend(d, 10.368) if x.kind == "diagonal_horn"]
-    assert c and 0.6 < c[0].eta_est < 0.8
+def test_lab():
     sc = explore.Scenario(D_mm=1200, fD=0.6)
     r = explore.evaluate("diagonal_horn", 10.368, sc)
     assert 0.6 < r.eta < 0.8

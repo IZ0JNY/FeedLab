@@ -2447,6 +2447,8 @@ with tabs[10]:
                 from feedlab import project as _project
                 _apply_project(_project.load(S["proj_up"].getvalue()))
                 S["proj_msg"] = ("ok", None)
+            except _project.RetiredFeedError as e:
+                S["proj_msg"] = ("retired", e.message())
             except Exception as e:
                 _diag.log_exc("opening a project file")
                 S["proj_msg"] = ("err", str(e))
@@ -2454,6 +2456,8 @@ with tabs[10]:
         _pm = S.pop("proj_msg", None)
         if _pm and _pm[0] == "ok":
             st.success("Progetto aperto.")
+        elif _pm and _pm[0] == "retired":
+            st.error(_pm[1])
         elif _pm:
             st.error(i18n.tr("File non valido") + f": {_pm[1]}")
     with _oc[1]:
@@ -2481,6 +2485,8 @@ with tabs[10]:
                     f = _recent[S["proj_recent"]][0]
                     _apply_project(_project.load(f.read_bytes()))
                     S["proj_msg_mine"] = ("ok", None)
+                except _project.RetiredFeedError as e:
+                    S["proj_msg_mine"] = ("retired", e.message())
                 except Exception as e:
                     _diag.log_exc("opening a project file from the output folder")
                     S["proj_msg_mine"] = ("err", str(e))
@@ -2488,6 +2494,8 @@ with tabs[10]:
             _pm = S.pop("proj_msg_mine", None)
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
+            elif _pm and _pm[0] == "retired":
+                st.error(_pm[1])
             elif _pm:
                 st.error(i18n.tr("File non valido") + f": {_pm[1]}")
         else:
@@ -2517,6 +2525,8 @@ with tabs[10]:
                     from feedlab import project as _project
                     _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
                     S["proj_msg_pub"] = ("ok", None)
+                except _project.RetiredFeedError as e:
+                    S["proj_msg_pub"] = ("retired", e.message())
                 except Exception as e:
                     _diag.log_exc("opening a public project")
                     S["proj_msg_pub"] = ("err", str(e))
@@ -2524,6 +2534,8 @@ with tabs[10]:
             _pm = S.pop("proj_msg_pub", None)
             if _pm and _pm[0] == "ok":
                 st.success("Progetto aperto.")
+            elif _pm and _pm[0] == "retired":
+                st.error(_pm[1])
             elif _pm:
                 st.error(i18n.tr("File non valido") + f": {_pm[1]}")
             c = st.columns(2)              # one level of nesting inside the outer columns

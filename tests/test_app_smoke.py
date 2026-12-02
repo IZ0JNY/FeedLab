@@ -2,6 +2,7 @@
 completed simulation, so that the deep-analysis views are rendered too. Skipped where streamlit is missing."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -265,21 +266,15 @@ def test_measurements_tab_overlays_simulation(isolated):
 
 
 @pytest.mark.parametrize("lang", ["it", "en"])
-def test_app_runs_with_diagonal_horn(isolated, monkeypatch, lang):
-    """The diagonal horn (Love) goes through every tab: design, fast simulation, lab, drawing and CAD."""
+def test_simple_horns_not_in_feed_list(isolated, monkeypatch, lang):
+    """1.0.3: conical, rectangular and diagonal horns are no longer offered in the feed type list."""
     monkeypatch.setenv("FEEDLAB_LANG", lang)
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
-    b = at.selectbox(key="band_sel"); b.select(next(o for o in b.options if o.startswith("10.368"))).run()
-    at.selectbox(key="material_sel").select("Ottone CuZn39Pb3").run()
-    at.selectbox(key="dish_maker").select("Channel Master").run()
-    m = at.selectbox(key="dish_model_Channel Master")
-    m.select(next(o for o in m.options if "243" in o)).run()
     k = next(s for s in at.selectbox if s.label in ("Tipo di feed", "Feed type"))
-    k.select("diagonal_horn").run()
+    assert len(k.options) == 10, k.options
+    assert not [o for o in k.options if re.search(r"\bhorn\b|tromba", o, re.I)], k.options
     assert not at.exception, _errors(at)
-    labels = [m.label for m in at.metric]
-    assert ("η sulla tua parabola" if lang == "it" else "η on your dish") in labels, labels
 
 
 def _project_file(f, kind, dish, material, wg, plate_rf, wall=None, over=None):

@@ -4,6 +4,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Trombe tolte dalla lista dei feed**: Horn conico, Tromba rettangolare (G3RPE) e Tromba diagonale (Love) non sono più nel Tipo di feed né nella procedura guidata; un progetto .json salvato con una di queste trombe non si apre e FeedLab lo dice chiaramente (il progetto aperto resta com'è) | ✅ fatto |
 
 ---
 
