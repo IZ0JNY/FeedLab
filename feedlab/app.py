@@ -353,7 +353,8 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     fig.update_layout(title=title, height=460, polar=dict(
         angularaxis=dict(rotation=90, direction="clockwise", tickmode="array",
                          tickvals=list(range(0, 360, 30))),
-        radialaxis=dict(tickvals=[0, 10, 20, 30, 40], ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}",
+        # dB scale along 135° (between the 120° and 150° labels, where the lobe is weak): not on top of "90°"
+        radialaxis=dict(angle=-45, tickvals=[0, 10, 20, 30, 40], ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}",
                                                                  f"{floor + 30}", "0 dB"])))
     return fig
 
@@ -1093,7 +1094,7 @@ with tabs[0]:
                               title=i18n.tr("Parabola illuminata (chiaro = più segnale)"),
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
-            g2.plotly_chart(_far(fd3, width_px=520), width="stretch")
+            g2.plotly_chart(_far(fd3, width_px=440), width="stretch")
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -2129,7 +2130,7 @@ with tabs[7], contextlib.suppress(_Skip):
             fig.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
             if pl.mount is not None:
                 for hl in pl.mount.plate_holes:
-                    col_ = {"flange": "black", "plate": "magenta", "pin": "green"}[flanges.hole_role(hl)]
+                    col_ = {"flange": "black", "plate": "magenta", "pin": "#8a9099"}[flanges.hole_role(hl)]   # pins: silver, never green
                     fig.add_shape(type="circle", x0=hl.x - hl.dia / 2, y0=hl.y - hl.dia / 2, x1=hl.x + hl.dia / 2,
                                   y1=hl.y + hl.dia / 2, line=dict(color=col_))
                     if hl.kind in ("cbore", "csk"):
@@ -2151,7 +2152,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
                                  scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                             camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
-                v2.plotly_chart(_far(f3, width_px=520), width="stretch")
+                v2.plotly_chart(_far(f3, width_px=440), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
