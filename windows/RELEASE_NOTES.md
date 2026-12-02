@@ -1,3 +1,21 @@
+## FeedLab 1.0.1 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-1.0.1.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.1-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.1-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **📦 Output di progetto: cartella output predefinita.** Con «💾 Salva anche nella cartella output» (attiva di default) i file generati vanno anche in `output\<nome file>\` dentro la cartella di FeedLab (su Linux accanto al file .AppImage). Se la cartella non è scrivibile (installazione per tutti gli utenti in Programmi) si usa `Documenti\FeedLab\output`. Il percorso viene mostrato, con il pulsante «📂 Apri la cartella».
+- **🔩 3D accoppiamento piastrina – feed**: lamature e apertura λ/4 dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; viste 3D più larghe.
+- **Sezione assiale**: passando il mouse su una quota la parte si colora di arancione e sul disegno compare il nome della quota.
+
+### 🇬🇧 What's new
+- **📦 Project outputs: default output folder.** With «💾 Also save to the output folder» (on by default) the generated files are also saved to `output\<file name>\` inside the FeedLab folder (on Linux next to the .AppImage file). If that folder is not writable (all-users install in Program Files) `Documents\FeedLab\output` is used. The path is shown, with an «📂 Open the folder» button.
+- **🔩 3D plate – feed coupling**: counterbores and λ/4 aperture on the waveguide side, as in the drawing; no more flickering between screws and threads; wider 3D views.
+- **Axial section**: hovering over a dimension highlights the part in orange and shows the dimension's name on the drawing.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 1.0.0 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.0.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.0-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.0-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
