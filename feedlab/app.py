@@ -2331,66 +2331,109 @@ with tabs[10]:
                         else "application/octet-stream")
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
     st.divider()
-    st.subheader("📂 Apri un file di progetto")
-    up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
+    # the three ways to open a project, side by side (they wrap on narrow windows)
+    _oc = st.columns(3, gap="large")
+    with _oc[0]:
+        st.subheader("📂 Apri un file di progetto")
+        up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
 
-    def _open_cb():
-        """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
-        try:
-            from feedlab import project as _project
-            _apply_project(_project.load(S["proj_up"].getvalue()))
-            S["proj_msg"] = ("ok", None)
-        except Exception as e:
-            _diag.log_exc("opening a project file")
-            S["proj_msg"] = ("err", str(e))
-    st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
-    _pm = S.pop("proj_msg", None)
-    if _pm and _pm[0] == "ok":
-        st.success("Progetto aperto.")
-    elif _pm:
-        st.error(i18n.tr("File non valido") + f": {_pm[1]}")
-
-    st.divider()
-    st.subheader("🌐 Progetti dal repository pubblico")
-    from feedlab import public_projects as _pub
-    st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
-                  "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
-                  url=_pub.PAGE))
-    if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list_btn"):
-        try:
-            S["pub_list"] = _pub.list_projects()
-            S.pop("pub_err", None)
-        except Exception as e:
-            _diag.log_exc("list of the public projects")
-            S["pub_err"] = str(e)
-    if S.get("pub_err"):
-        st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
-    if S.get("pub_list"):
-        _pl = S["pub_list"]
-        _pick = st.selectbox(_T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
-                             format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
-
-        def _pub_open_cb():
+        def _open_cb():
+            """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
             try:
                 from feedlab import project as _project
-                _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
+                _apply_project(_project.load(S["proj_up"].getvalue()))
                 S["proj_msg"] = ("ok", None)
             except Exception as e:
-                _diag.log_exc("opening a public project")
+                _diag.log_exc("opening a project file")
                 S["proj_msg"] = ("err", str(e))
-        c = st.columns(3)
-        c[0].button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
-        if _pl[_pick].get("pdf"):
-            c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
-        if _pl[_pick].get("step"):
-            c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
-        if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+        st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
+        _pm = S.pop("proj_msg", None)
+        if _pm and _pm[0] == "ok":
+            st.success("Progetto aperto.")
+        elif _pm:
+            st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+    with _oc[1]:
+        st.subheader("📁 Apri dai miei feed")
+        st.caption("Progetti salvati da FeedLab nella cartella output, i più recenti in cima.")
+        try:
+            _recent = _outdir.project_files()
+        except Exception:
+            _diag.log_exc("list of the project files in the output folder")
+            _recent = []
+        if _recent:
+            def _rel(i):
+                f, b = _recent[i]
+                try:
+                    r = f.relative_to(b)
+                except ValueError:
+                    r = Path(f.name)
+                return f"{r.as_posix()}   ({time.strftime('%Y-%m-%d %H:%M', time.localtime(f.stat().st_mtime))})"
+            _st.selectbox(_T("{n} progetti", n=len(_recent)),        # raw streamlit: file names must not be translated
+                          range(len(_recent)), key="proj_recent", format_func=_rel)
+
+            def _open_recent_cb():
+                try:
+                    from feedlab import project as _project
+                    f = _recent[S["proj_recent"]][0]
+                    _apply_project(_project.load(f.read_bytes()))
+                    S["proj_msg_mine"] = ("ok", None)
+                except Exception as e:
+                    _diag.log_exc("opening a project file from the output folder")
+                    S["proj_msg_mine"] = ("err", str(e))
+            st.button("📂 Apri in FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
+            _pm = S.pop("proj_msg_mine", None)
+            if _pm and _pm[0] == "ok":
+                st.success("Progetto aperto.")
+            elif _pm:
+                st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+        else:
+            st.info("Nessun progetto nella cartella output: i progetti compaiono qui dopo «⚙️ Genera».")
+    with _oc[2]:
+        st.subheader("🌐 Progetti dal repository pubblico")
+        from feedlab import public_projects as _pub
+        st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
+                      "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
+                      url=_pub.PAGE))
+        if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list_btn"):
             try:
-                _it = S["pub_list"][S["pub_pick"]]
-                S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+                S["pub_list"] = _pub.list_projects()
+                S.pop("pub_err", None)
             except Exception as e:
-                _diag.log_exc("adding a public project to the comparison")
-                st.warning(str(e))
+                _diag.log_exc("list of the public projects")
+                S["pub_err"] = str(e)
+        if S.get("pub_err"):
+            st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
+        if S.get("pub_list"):
+            _pl = S["pub_list"]
+            _pick = st.selectbox(_T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
+                                 format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
+
+            def _pub_open_cb():
+                try:
+                    from feedlab import project as _project
+                    _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
+                    S["proj_msg_pub"] = ("ok", None)
+                except Exception as e:
+                    _diag.log_exc("opening a public project")
+                    S["proj_msg_pub"] = ("err", str(e))
+            st.button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
+            _pm = S.pop("proj_msg_pub", None)
+            if _pm and _pm[0] == "ok":
+                st.success("Progetto aperto.")
+            elif _pm:
+                st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+            c = st.columns(2)              # one level of nesting inside the outer columns
+            if _pl[_pick].get("pdf"):
+                c[0].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
+            if _pl[_pick].get("step"):
+                c[1].link_button("🧊 Modello STEP", _pl[_pick]["step"])
+            if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+                try:
+                    _it = S["pub_list"][S["pub_pick"]]
+                    S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+                except Exception as e:
+                    _diag.log_exc("adding a public project to the comparison")
+                    st.warning(str(e))
 
     st.divider()
     _compare_section()

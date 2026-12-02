@@ -73,3 +73,21 @@ def test_source_checkout_uses_repo_folder(clean_env):
     if os.environ.get("APPIMAGE") or getattr(sys, "frozen", False):
         pytest.skip("not running from the sources")
     assert outdir.install_dir() == outdir.PKG.parent
+
+
+def test_project_files_output_and_downloads(monkeypatch, clean_env):
+    out = clean_env / "out"
+    dl = clean_env / "dl"
+    (out / "FeedLab_a").mkdir(parents=True)
+    (dl / "sub").mkdir(parents=True)
+    old = out / "FeedLab_a" / "a.feedlab.json"
+    new = dl / "b.feedlab.json"
+    old.write_text("{}")
+    new.write_text("{}")
+    (dl / "sub" / "deep.feedlab.json").write_text("{}")      # Downloads: first level only
+    (out / "other.json").write_text("{}")                    # not a project file
+    os.utime(old, (1_000_000, 1_000_000))
+    monkeypatch.setenv("FEEDLAB_OUTPUT", str(out))
+    monkeypatch.setenv("FEEDLAB_DOWNLOADS", str(dl))
+    assert outdir.project_files() == [(old, out)]                    # «Open from my feeds»: output only
+    assert outdir.project_files(downloads=True) == [(new, dl), (old, out)]

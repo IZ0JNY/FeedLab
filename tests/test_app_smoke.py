@@ -40,6 +40,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENEMS_INSTALL_PATH", raising=False)
     monkeypatch.setenv("FEEDLAB_LANG", "it")          # CI runners have an English locale
     monkeypatch.setenv("FEEDLAB_NO_UPDATE_CHECK", "1")  # no network call / new-version popup in tests
+    monkeypatch.setenv("FEEDLAB_DOWNLOADS", str(tmp_path / "dl"))  # not the real Downloads folder
     monkeypatch.chdir(ROOT)
     return tmp_path
 
@@ -350,3 +351,9 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
     assert saved[0].parent == out / "FeedLab_w2imu_24.048GHz"
     assert any(str(saved[0].parent) in i.value and "1 file salvato in" in i.value for i in at.info)
     assert any(b.label == "📂 Apri la cartella" for b in at.button)
+    # the saved project now appears in the list of «Open a project file» and opens from there
+    at.run()
+    assert at.selectbox(key="proj_recent").value == 0
+    next(b for b in at.button if b.key == "proj_open_recent").click().run()
+    assert not at.exception, _errors(at)
+    assert any("Progetto aperto." in s.value for s in at.success)
