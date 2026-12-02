@@ -339,7 +339,7 @@ def section_fig(geo):
     if isinstance(geo, geometry.RectHornGeometry):
         return None
     from plotly.subplots import make_subplots
-    fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.05,
+    fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.09,
                         subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista dalla bocca")))
     for poly in geo.polygons:
         for s in (1, -1):
@@ -347,7 +347,6 @@ def section_fig(geo):
             fig.add_trace(go.Scatter(x=P[:, 1], y=s * P[:, 0], fill="toself", mode="lines",
                                      line=dict(color="black", width=1), fillcolor=materials.rgba(S.get("material", ""), 0.75),
                                      showlegend=False, hoverinfo="skip"))
-    fig.add_hline(y=0, line_dash="dashdot", line_color="gray", row=1, col=1)
     _front_view(fig, geo)
     _section_mark_traces(fig, geo)
     t = float(geo.params.get("wall", 0) or 0)
@@ -356,6 +355,8 @@ def section_fig(geo):
     span = z_hi - z_lo
     pad = 0.0556 * span
     xr, yr = [z_lo - pad, z_hi + pad], [-R_all * 1.111, R_all * 1.111]
+    fig.add_trace(go.Scatter(x=xr, y=[0, 0], mode="lines", line=dict(color="gray", dash="dashdot", width=1),
+                             showlegend=False, hoverinfo="skip"), row=1, col=1)   # centreline, only over the section
     # height from the shape of the part: about 900 px wide for the section, 360…720 px high
     height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
     fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
