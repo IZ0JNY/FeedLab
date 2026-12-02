@@ -739,7 +739,7 @@ def _spacemap_section(S, geo, dish):
     env = _env_state(S)
     kind = geo.kind
     if kind not in geometry.MODEMATCH_OK or kind not in explore.TUNABLE or isinstance(geo, geometry.RectHornGeometry):
-        st.info("Lo space mapping usa il modello rapido: disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter, conico.")
+        st.info("Lo space mapping usa il modello rapido: disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter.")
     else:
         c = st.columns(4, vertical_alignment="bottom")
         objective = c[0].selectbox("Obiettivo", list(explore.OBJECTIVES), format_func=lambda k: explore.OBJECTIVES[k],

@@ -31,7 +31,7 @@ FEEDS = [
     ("corrugated", "axial_corrugated", 10.368, 0.60, COPPER, (1.2, 1.5, 0.75), True, 1200, 1200),
     ("ve4ma", "ve4ma", 10.368, 0.40, SILVER, (1.0, 1.3, 1.5), True, 1200, 1200),
     ("chaparral", "chaparral", 10.368, 0.32, ALU, (1.0, 1.3, 1.5), True, 1200, 1200),
-    ("diagonal", "diagonal_horn", 10.368, 0.70, BRASS, (1.5, -1.3, 0.8), False, 1200, 1200),
+    ("skobelev", "skobelev", 10.368, 0.95, BRASS, (1.2, 1.5, 0.75), True, 1200, 1200),
     ("pickett", "pickett_potter", 24.048, 0.70, SILVER, (1.2, 1.5, 0.75), True, 1200, 1200),
 ]
 
