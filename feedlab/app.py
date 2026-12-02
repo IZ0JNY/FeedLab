@@ -427,7 +427,8 @@ def _front_view(fig, geo):
 # how the part being edited is highlighted (mouse over its field or over the part)
 #   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
 #   "glow": light-blue halo with a dark-blue core
-HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # chosen by Ivan (2026-12-02)
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # style A, chosen by Ivan (2026-12-02)
+HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#e6007e")
 
 
 def _section_mark_traces(fig, geo):
@@ -452,7 +453,7 @@ def _section_mark_traces(fig, geo):
                                      opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
             line = dict(color="#0d47a1", width=3)
         else:
-            line = dict(color="#1565c0", width=6)
+            line = dict(color=HIGHLIGHT_COLOR, width=6)
         fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=line, opacity=0,
                                  showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
 
@@ -473,7 +474,7 @@ def _section_mark_traces(fig, geo):
                 else:
                     fr.append((r0 * np.cos(ang), r0 * np.sin(ang), r1 * np.cos(ang), r1 * np.sin(ang)))
             band(k, fr, hover, 2)
-    fig.update_layout(meta={"fl_fade": style == "fade"})
+    fig.update_layout(meta={"fl_fade": style == "fade", "fl_color": HIGHLIGHT_COLOR})
 
 
 def _section_hover_js():
@@ -520,7 +521,8 @@ def _section_hover_js():
     }
     boxes().forEach(b => {
       const on = key && keyOf(b) === key;
-      b.style.outline = on ? '2px solid #ff7f0e' : '';
+      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#e6007e';
+      b.style.outline = on ? '2px solid ' + c : '';
       b.style.outlineOffset = on ? '3px' : '';
       b.style.borderRadius = on ? '6px' : '';
     });
@@ -1224,7 +1226,7 @@ with tabs[1], contextlib.suppress(_Skip):
             with st.container(key="fl_axial_section"):
                 st.plotly_chart(fig, width="stretch")
                 st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
-                           "di arancione e compare il nome della quota.")
+                           "e compare il nome della quota.")
                 _section_hover_js()
         _ii = S.get("ill_info")
         if _ii:
