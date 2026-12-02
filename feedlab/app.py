@@ -17,6 +17,7 @@ import streamlit as _st
 import feedlab
 from feedlab import credits as _credits_mod
 from feedlab import filenames as _filenames
+from feedlab import outdir as _outdir
 from feedlab import sim_export as _sim_export
 
 from feedlab import i18n
@@ -2065,6 +2066,16 @@ def _compare_section():
                        file_name="FeedLab_confronto.csv", mime="text/csv", key="cmp_csv")
 
 
+def _out_save(files: dict, name: str) -> None:
+    """Project outputs → <output folder>/<name>/; the result is shown under the generated files."""
+    try:
+        d = _outdir.save(files, name)
+        S["outputs_saved"] = ("ok", name, str(d), len(files))
+    except Exception as e:
+        _diag.log_exc("saving project outputs to the output folder")
+        S["outputs_saved"] = ("err", name, str(e))
+
+
 with tabs[10]:
     st.header("📦 Output di progetto")
     st.caption("Scegli quali documenti generare: PDF delle simulazioni e dei disegni, tabella di tutte le quote e i dati, "
@@ -2111,6 +2122,21 @@ with tabs[10]:
             st.caption(i18n.tr("La piastrina si progetta nella scheda 🔲 Piastrina WR: aprila una volta per includerla."))
         base_name = f"FeedLab_{S.feed_kind}_{S.f_ghz:.3f}GHz"
         out_name = _filenames.pick(st, base_name, "outputs")
+        try:
+            _odir, _ofb = _outdir.default_dir()
+        except OSError:
+            _odir, _ofb = None, False
+        S.setdefault("out_save", True)
+        st.checkbox("💾 Salva anche nella cartella output", key="out_save", disabled=_odir is None,
+                    help=i18n.tr("I file vanno in una sottocartella col nome scelto qui sopra; "
+                                 "quelli con lo stesso nome vengono sostituiti."))
+        if _odir is None:
+            st.caption("Nessuna cartella scrivibile per salvare i file: usa i pulsanti di download.")
+        else:
+            st.caption(_T("📁 Cartella: `{p}`", p=_odir / out_name))
+            if _ofb:
+                st.caption(_T("La cartella di installazione ({p}) è in sola lettura, per questo i file vanno in "
+                              "Documenti.", p=_outdir.install_dir()))
         if st.button("⚙️ Genera", type="primary", key="out_go"):
             files = {}
             with st.spinner("Calcolo del progetto e generazione dei documenti…"):
@@ -2161,10 +2187,26 @@ with tabs[10]:
                     files[f"{base_name}_cst.zip"] = _sim_export.cst_zip(geo_o, name=base_name)
             S["outputs"] = files
             S["outputs_base"] = base_name
+            S.pop("outputs_saved", None)
+            if files and S.get("out_save") and _odir is not None:
+                _out_save(files, out_name)
         if S.get("outputs"):
             _ob = S.get("outputs_base", base_name)
             files = {(out_name + n[len(_ob):] if n.startswith(_ob) else n): d for n, d in S["outputs"].items()}
-            st.success(_T("{n} file pronti.", n=len(files)))
+            st.success(_T("{n} file pronti.", n=len(files)) if len(files) != 1 else i18n.tr("1 file pronto."))
+            _sv = S.get("outputs_saved")
+            if _sv and _sv[0] == "ok" and _sv[1] == out_name:
+                st.info(_T("💾 {n} file salvati in: `{p}`", n=_sv[3], p=_sv[2]) if _sv[3] != 1
+                        else _T("💾 1 file salvato in: `{p}`", p=_sv[2]))
+                if st.button("📂 Apri la cartella", key="out_open_dir"):
+                    if not _outdir.open_folder(Path(_sv[2])):
+                        st.warning("Non riesco ad aprire la cartella: aprila dal percorso qui sopra.")
+            elif _sv and _sv[0] == "err":
+                st.warning(_T("Salvataggio nella cartella output non riuscito: {e}", e=_sv[2]))
+            if _odir is not None and not (_sv and _sv[0] == "ok" and _sv[1] == out_name):
+                if st.button("💾 Salva nella cartella output", key="out_save_now"):
+                    _out_save(files, out_name)
+                    st.rerun()
             st.download_button("⬇️ Scarica tutto (ZIP)", _report.zip_all(files), file_name=f"{out_name}.zip",
                                mime="application/zip", type="primary")
             for name, data in files.items():

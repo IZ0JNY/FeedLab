@@ -330,3 +330,21 @@ def test_second_project_does_not_keep_data_of_the_first(isolated, monkeypatch):
     assert ss["dish"].D_mm == 900 and ss["dish"] is not dish
     assert ss["wall"] == 1.2 and ss["overrides"] == {"iz0jny": {}} and ss["plate_w_pol"] == "Orizzontale"
     assert at.number_input(key="in_iz0jny_input_length").value != 10.0
+
+
+def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
+    """📦 Project outputs: «Genera» also writes the files in <output folder>/<file name>/ and shows the path."""
+    out = isolated / "inst" / "output"
+    monkeypatch.setenv("FEEDLAB_OUTPUT", str(out))
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    at.checkbox(key="out_full").uncheck().run()          # only the project file: fast
+    assert at.checkbox(key="out_save").value is True
+    next(b for b in at.button if b.label == "⚙️ Genera").click().run()
+    assert not at.exception, _errors(at)
+    saved = [p for p in out.rglob("*") if p.is_file()]
+    assert [p.name for p in saved] == ["FeedLab_w2imu_24.048GHz.feedlab.json"]
+    assert saved[0].parent == out / "FeedLab_w2imu_24.048GHz"
+    assert any(str(saved[0].parent) in i.value and "1 file salvato in" in i.value for i in at.info)
+    assert any(b.label == "📂 Apri la cartella" for b in at.button)
