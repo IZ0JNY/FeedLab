@@ -254,8 +254,7 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
 
 
 FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
-_FOVY = math.radians(45.0)   # plotly's perspective camera (vertical field of view)
-_BOX = 0.47            # half size of plotly's scene box for a cube (aspectmode "data"), measured
+_ORTHO = 0.463         # orthographic camera: an axis with aspectratio 1 spans this fraction of the plot height (measured)
 
 
 def _bbox3d(fig):
@@ -278,10 +277,13 @@ def _bbox3d(fig):
 
 
 def _far(fig, fill: float = FILL_3D, width_px: int = 900, h_min: int = 360, h_max: int = 820):
-    """Fit a 3D view: the camera keeps its direction and moves so that the whole part fills `fill` of the plot, and
-    the plot height follows the part's shape (a squat feed gets a lower plot instead of a big empty page).
+    """Fit a 3D view: the whole part fills `fill` of the plot, centred, and the plot height follows the part's
+    shape (a squat feed gets a lower plot instead of a big empty page).
 
-    The part fills the height on any screen; `width_px` is the narrowest plot width it must also fit in."""
+    Orthographic camera (Ivan, 2026-12-02): with plotly's perspective camera the part had to be seen from close
+    up to fill the frame, and a round plate looked bent. In orthographic projection the size on screen does not
+    depend on the camera distance or on the plot width: aspectratio 1 is _ORTHO of the plot height, and the part is scaled through
+    aspectratio. `width_px` is the narrowest plot width the part must also fit in."""
     bb = _bbox3d(fig)
     eye = fig.layout.scene.camera.eye
     e = np.array([eye.x, eye.y, eye.z], float) if eye.x is not None else np.array([1.25, 1.25, 1.25])
@@ -289,39 +291,26 @@ def _far(fig, fill: float = FILL_3D, width_px: int = 900, h_min: int = 360, h_ma
         return fig
     span = bb[1] - bb[0]
     span = np.maximum(span, 1e-3 * span.max() + 1e-12)
-    dn = span / np.prod(span) ** (1 / 3) * _BOX   # plotly scales the box so that the product of its sides is 1
-    corners = (bb[2] - (bb[0] + bb[1]) / 2) / (span / 2) * dn   # the part's own points, in scene units
+    dn = span / span.max()                          # true proportions, longest side 1
+    pts = (bb[2] - (bb[0] + bb[1]) / 2) / span * dn  # the part's own points, box centred on the origin
     f_ = -e / np.linalg.norm(e)
     up = np.array([0.0, 0.0, 1.0]) if abs(f_[2]) < 0.999 else np.array([0.0, 1.0, 0.0])
     r_ = np.cross(f_, up); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f_)
-    t_ = math.tan(_FOVY / 2)
-
-    def ext(dist, sh):                              # projected part: x/y half sizes and centre offsets (view units)
-        v = corners - sh + dist * f_
-        zc = v @ f_
-        x_, y_ = v @ r_ / zc / t_, v @ u_ / zc / t_
-        return (x_.max() - x_.min()) / 2, (y_.max() - y_.min()) / 2, (x_.max() + x_.min()) / 2, (y_.max() + y_.min()) / 2
-
+    px, py = pts @ r_, pts @ u_
+    ex, ey = float(np.ptp(px)), float(np.ptp(py))   # projected size (longest side of the part = 1)
     top = (fig.layout.margin.t if fig.layout.margin.t is not None else 40) if fig.layout.title.text else 0
-    sh = np.zeros(3)
-    xr, yr, _, _ = ext(50.0, sh)                    # shape of the part as seen from far away
-    h = int(min(max(0.75 * width_px * yr / max(xr, 1e-9) + top, h_min), h_max))   # height binds, not the width
-    aspect = width_px / max(h - top, 1)
-    for _ in range(3):                              # nearest camera at which the part fits in `fill`, centred
-        lo_, hi_ = 0.05, 50.0
-        for _ in range(60):
-            mid = 0.5 * (lo_ + hi_)
-            x_, y_, _, _ = ext(mid, sh)
-            if max(y_, x_ / aspect) > fill:
-                lo_ = mid
-            else:
-                hi_ = mid
-        _, _, ox, oy = ext(hi_, sh)
-        sh = sh + (ox * r_ + oy * u_) * t_ * hi_    # move the camera (eye and centre) onto the part's middle
-    d_ = hi_ * -f_ + sh
+    leg = 40 if any(getattr(t, "showlegend", None) for t in fig.data) and fig.layout.legend.orientation == "h" else 0
+    h = int(min(max(0.75 * width_px * ey / max(ex, 1e-9) + top + leg, h_min), h_max))
+    hs = max(h - top - leg, 1)
+    k = fill / (_ORTHO * max(ey, ex * hs / width_px))   # scene units per unit of the part
+    sh = k * ((px.max() + px.min()) / 2 * r_ + (py.max() + py.min()) / 2 * u_)   # middle of the part
+    d_ = sh - f_ * 4.0 * k                          # far enough not to clip; the distance does not zoom
     fig.update_layout(height=h, margin=dict(l=0, r=0, b=0, t=top),
+                      scene_aspectmode="manual", scene_aspectratio=dict(x=float(dn[0] * k), y=float(dn[1] * k),
+                                                                        z=float(dn[2] * k)),
                       scene_camera=dict(eye=dict(x=float(d_[0]), y=float(d_[1]), z=float(d_[2])),
-                                        center=dict(x=float(sh[0]), y=float(sh[1]), z=float(sh[2]))))
+                                        center=dict(x=float(sh[0]), y=float(sh[1]), z=float(sh[2])),
+                                        projection=dict(type="orthographic")))
     return fig
 
 
