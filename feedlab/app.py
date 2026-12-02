@@ -354,14 +354,8 @@ def section_fig(geo):
     feats = geometry.wall_features(geo.profile)
     if geo.kind in geometry.CORRUGATED_KINDS:      # slots: no smooth-horn step/flare labels
         feats = {**feats, "steps": [], "flares": []}
-    ann = dict(showarrow=True, arrowhead=0, arrowwidth=1, ax=0, ay=-28, font=dict(size=11), bgcolor="rgba(255,255,255,0.8)")
-    for z, ra, rb in feats["steps"]:
-        z0 = z - t if rb > ra else z
-        fig.add_annotation(x=z0 + t / 2, y=(min(ra, rb) + t + max(ra, rb)) / 2, text=f"gradino {t:.2f} mm", **ann)
-    for z0, r0, z1, r1, a in feats["flares"]:
-        fig.add_annotation(x=(z0 + z1) / 2, y=-(r0 + r1) / 2, text=f"flare α = {abs(a):.2f}°",
-                           **{**ann, "ay": 28, "font": dict(size=11, color="red"), "arrowcolor": "red"})
-    # names of the design dimensions (as in the PDF drawing): axial lengths above, diameters on the part
+    # names of the axial lengths above the part (as in the PDF drawing); every dimension, diameters and angles
+    # included, also appears as a full dimension when the mouse passes over its field or over the part
     if geo.kind not in geometry.CORRUGATED_KINDS:
         prof = geo.profile
         Rmax = max(geo.outer_radius, max(r for _, r in prof))
@@ -378,41 +372,32 @@ def section_fig(geo):
                 fig.add_shape(type="line", x0=zz, x1=zz, y0=y - 0.04 * Rmax, y1=y + 0.04 * Rmax,
                               line=dict(color="royalblue", width=1))
             fig.add_annotation(x=(z0 + z1) / 2, y=y, text=f"{k} {z1 - z0:.2f}", showarrow=False, yshift=9,
-                               font=dict(size=10, color="royalblue"), bgcolor="rgba(255,255,255,0.7)")
-        seen = set()
-        for z, r in prof:
-            k = drawing._param_for(geo, 2 * r, True)
-            if not k or k in seen:
-                continue
-            seen.add(k)
-            fig.add_shape(type="line", x0=z, x1=z, y0=-r, y1=r, line=dict(color="seagreen", width=1, dash="dot"))
-            fig.add_annotation(x=z, y=0, text=f"Ø {k} {2 * r:.2f}", showarrow=False, textangle=-90, xshift=-8,
-                               font=dict(size=10, color="seagreen"), bgcolor="rgba(255,255,255,0.7)")
-        if geo.kind == "iz0jny":                      # inner step: height and length
-            pp = geo.params
-            zs, ri, rs, ls = pp["input_length"], pp["Di_input"] / 2, pp["Ds_step"] / 2, pp["Ls"]
-            fig.add_shape(type="line", x0=zs + ls / 2, x1=zs + ls / 2, y0=ri, y1=rs, line=dict(color="red", width=2))
-            fig.add_annotation(x=zs + ls / 2, y=(ri + rs) / 2, ax=60, ay=40, showarrow=True, arrowcolor="red",
-                               text=_T("scalino interno h {h:.2f} · Ls {l:.2f}", h=rs - ri, l=ls),
-                               font=dict(size=10, color="red"), bgcolor="rgba(255,255,255,0.8)")
-    # axes fitted to the part (same scale on z and r): the drawing fills the frame instead of a thin strip
-    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
-    z_lo = min(float(np.min(p_[:, 1])) for p_ in geo.polygons)
-    z_hi = max(float(np.max(p_[:, 1])) for p_ in geo.polygons)
-    pad = 0.0556 * (z_hi - z_lo)                       # the part fills 90 % of the frame (Ivan)
+                               font=dict(size=12, color="royalblue"), bgcolor="rgba(255,255,255,0.85)")
+    # axes fitted to the part (same scale on z and r): the part fills 90 % of the frame; the strips on the
+    # right and below hold the dimensions shown on hover (outside the outline of the part)
+    R_all, z_lo, z_hi = _section_frame(geo)
+    span = z_hi - z_lo
+    pad = 0.0556 * span
     y_top = R_all * (1.4 if geo.kind not in geometry.CORRUGATED_KINDS else 1.111)   # room for the length labels
-    y_bot = -R_all * (1.111 if geo.kind not in geometry.CORRUGATED_KINDS else 1.111)
-    xr, yr = [z_lo - pad, z_hi + pad], [y_bot, y_top]
-    # height from the shape of the part: about 700 px wide for the section, 320…540 px high (whole part in view)
-    height = int(min(540, max(320, 700 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
+    xr, yr = [z_lo - pad, z_hi + 0.32 * span], [-R_all * 1.42, y_top]
+    # height from the shape of the part: about 900 px wide for the section, 360…720 px high
+    height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
     fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
     fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
-    Rf = R_all * 1.111
-    fig.update_xaxes(range=[-Rf, Rf], constrain="domain", title_text="x (mm)", row=1, col=2)
-    fig.update_yaxes(range=[-Rf, Rf], scaleanchor="x2", scaleratio=1, title_text="y (mm)", row=1, col=2)
+    fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
+    fig.update_yaxes(range=[-R_all * 1.42, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
+                     row=1, col=2)
     fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
     return fig
+
+
+def _section_frame(geo):
+    """Outer radius (flange included) and axial extent of the drawn part."""
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+    z_lo = min(float(np.min(p_[:, 1])) for p_ in geo.polygons)
+    z_hi = max(float(np.max(p_[:, 1])) for p_ in geo.polygons)
+    return R_all, z_lo, z_hi
 
 
 def _front_view(fig, geo):
@@ -465,70 +450,107 @@ def _front_view(fig, geo):
 
 def _section_mark_traces(fig, geo):
     """Per editable dimension (section_marks), hidden until the mouse passes over its field or over the part:
-    an orange band on the part (also the hover target that shows name and value) and a dimension line with
-    arrows and the value, on the section and, for radial dimensions, on the front view."""
-    ang = np.radians(35)                                      # radial dimensions on the front view: at 35°
+    an orange band on the part (also the hover target that shows name and value) and a technical dimension
+    outside the outline: extension lines, dimension line with arrows, value in a white box. Radial dimensions
+    also on the front view. The annotation indices go in layout.meta for _section_hover_js()."""
+    RED = "#c0392b"
+    R_all, z_lo, z_hi = _section_frame(geo)
+    span = z_hi - z_lo
+    xd = z_hi + 0.07 * span                                   # radial dimensions: right of the part
+    yd = -R_all * 1.2                                         # axial dimensions and front diameters: below
+    ang = np.radians(35)
+    ann_idx = {}
 
     def dense(segs):
         xs, ys = [], []
-        for z0, r0, z1, r1 in segs:
+        for x0, y0, x1, y1 in segs:
             n = 16
-            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
-            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
+            xs += [x0 + (x1 - x0) * i / n for i in range(n + 1)] + [None]
+            ys += [y0 + (y1 - y0) * i / n for i in range(n + 1)] + [None]
         return xs, ys
 
-    def arrows(segs, label, vertical):
-        xs, ys, sz, tx = [], [], [], []
-        for n_, (x0, y0, x1, y1) in enumerate(segs):
-            if abs(x1 - x0) + abs(y1 - y0) < 1e-6:
-                continue
-            f = 0.75 if (y0 < 0 < y1 or y1 < 0 < y0 or x0 < 0 < x1 or x1 < 0 < x0) else 0.5   # not on the axis
-            xm, ym = x0 + f * (x1 - x0), y0 + f * (y1 - y0)
-            xs += [xm, x0, None, xm, x1, None]
-            ys += [ym, y0, None, ym, y1, None]
-            sz += [0, 11, 0, 0, 11, 0]
-            tx += [label if n_ == 0 else "", "", "", "", "", ""]
-        return xs, ys, sz, tx
+    def band(k, segs, hover, col):
+        xs, ys = dense(segs)
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=5), opacity=0,
+                                 showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+
+    def dim(k, a, b, ext, col):
+        """Dimension line a→b with arrows at both ends; ext = extension lines [(p, q), ...]."""
+        L = float(np.hypot(b[0] - a[0], b[1] - a[1]))
+        if L < 1e-9:
+            return
+        if L < 0.1 * span:                                    # short: arrows outside, pointing inwards
+            ux, uy, e = (b[0] - a[0]) / L, (b[1] - a[1]) / L, 0.07 * span
+            xs = [a[0] - ux * e, a[0], b[0], None, b[0] + ux * e, b[0], None]
+            ys = [a[1] - uy * e, a[1], b[1], None, b[1] + uy * e, b[1], None]
+            sz = [0, 13, 0, 0, 0, 13, 0]
+        else:
+            xm, ym = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            xs = [xm, a[0], None, xm, b[0], None]
+            ys = [ym, a[1], None, ym, b[1], None]
+            sz = [0, 13, 0, 0, 13, 0]
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", line=dict(color=RED, width=2),
+                                 marker=dict(symbol="arrow", angleref="previous", size=sz, color=RED),
+                                 opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
+        if ext:
+            ex, ey = [], []
+            for p_, q_ in ext:
+                ex += [p_[0], q_[0], None]
+                ey += [p_[1], q_[1], None]
+            fig.add_trace(go.Scatter(x=ex, y=ey, mode="lines", line=dict(color=RED, width=1, dash="dot"),
+                                     opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
+
+    def label(k, x, y, text, col, **kw):
+        ann_idx.setdefault(k, []).append(len(fig.layout.annotations))
+        ax_ = "" if col == 1 else "2"
+        fig.add_annotation(x=x, y=y, xref="x" + ax_, yref="y" + ax_, text=text, opacity=0,
+                           font=dict(size=15, color=RED), bgcolor="white", bordercolor=RED, borderwidth=1,
+                           borderpad=3, **{"showarrow": False, **kw})
 
     for k, segs in section_marks.marks(geo).items():
         v = float(geo.params.get(k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
-        label = f"<b>{k} {v:.2f}{'°' if k.endswith('_deg') else ''}</b>"
         hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
                      hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000")))
         mirror = [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]
-        xs, ys = dense(segs + mirror)
-        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=4), opacity=0,
-                                 showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=1)
+        band(k, segs + mirror, hover, 1)
         vertical = all(abs(z1 - z0) < 1e-6 for z0, _, z1, _ in segs)
-        xs, ys, sz, tx = arrows(segs, label, vertical)
-        if xs:
-            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=tx, cliponaxis=False,
-                                     textposition="middle right" if vertical else "top center",
-                                     textfont=dict(color="#c0392b", size=13),
-                                     line=dict(color="#c0392b", width=2),
-                                     marker=dict(symbol="arrow", angleref="previous", size=sz, color="#c0392b"),
-                                     opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=1)
-        # front view: radial dimensions (vertical in the section) become radii / diameters
+        diam = any(r0 < 0 < r1 or r1 < 0 < r0 for _, r0, _, r1 in segs)
+        txt = f"<b>{k} = {v:.2f}{'°' if k.endswith('_deg') else ' mm'}</b>"
+        if k.endswith("_deg"):                                # cone angle: arrow onto the cone, box below
+            z0, r0, z1, r1 = segs[0]
+            label(k, (z0 + z1) / 2, -(r0 + r1) / 2, txt, 1, showarrow=True, arrowcolor=RED, arrowwidth=2,
+                  arrowhead=2, ax=0, ay=70)
+            continue
         if vertical:
-            fr = []
-            for _, r0, _, r1 in segs[-1:]:                  # one ray is enough: the outermost slot / ring
-                if r0 < 0 < r1 or r1 < 0 < r0:                # a diameter: across the centre, horizontal
-                    fr.append((min(r0, r1), 0.0, max(r0, r1), 0.0))
-                else:
-                    fr.append((r0 * np.cos(ang), r0 * np.sin(ang), r1 * np.cos(ang), r1 * np.sin(ang)))
-            xs, ys = dense(fr)
-            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=4), opacity=0,
-                                     showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=2)
-            xs, ys, sz, tx = arrows(fr, label, False)
-            if xs:
-                fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=tx, cliponaxis=False,
-                                         textposition="top center", textfont=dict(color="#c0392b", size=13),
-                                         line=dict(color="#c0392b", width=2),
-                                         marker=dict(symbol="arrow", angleref="previous", size=sz, color="#c0392b"),
-                                         opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=2)
+            z0, r0, z1, r1 = segs[-1] if not diam else segs[0]
+            lo, hi = min(r0, r1), max(r0, r1)
+            dim(k, (xd, lo), (xd, hi), [((z0, lo), (xd + 0.015 * span, lo)), ((z0, hi), (xd + 0.015 * span, hi))], 1)
+            label(k, xd, (lo + hi) / 2 if not diam else hi * 0.55, ("Ø " if diam else "") + txt, 1,
+                  xanchor="left", xshift=10)
+            # front view: diameter below the circle, radial dimension along a 35° ray
+            if diam:
+                dim(k, (-hi, yd), (hi, yd), [((-hi, 0), (-hi, yd - 0.04 * R_all)), ((hi, 0), (hi, yd - 0.04 * R_all))], 2)
+                label(k, 0, yd, "Ø " + txt, 2, yshift=-16)
+                band(k, [(-hi, 0, hi, 0)], hover, 2)
+            else:
+                a = (lo * np.cos(ang), lo * np.sin(ang)); b = (hi * np.cos(ang), hi * np.sin(ang))
+                band(k, [(a[0], a[1], b[0], b[1])], hover, 2)
+                dim(k, a, b, [], 2)
+                label(k, b[0], b[1], txt, 2, showarrow=True, arrowcolor=RED, arrowwidth=1, ax=-30, ay=-60)
+        else:                                                 # axial length: below the part
+            zz = [z for z0, _, z1, _ in segs for z in (z0, z1)]
+            rr = [abs(r) for _, r0, _, r1 in segs for r in (r0, r1)]
+            seg = segs[-1] if len(segs) > 1 and k in ("axi",) else None
+            if seg is not None:
+                zz, rr = [seg[0], seg[2]], [abs(seg[1]), abs(seg[3])]
+            a_, b_ = min(zz), max(zz)
+            ra = rr[zz.index(a_)]; rb = rr[zz.index(b_)]
+            dim(k, (a_, yd), (b_, yd), [((a_, -ra), (a_, yd - 0.04 * R_all)), ((b_, -rb), (b_, yd - 0.04 * R_all))], 1)
+            label(k, (a_ + b_) / 2, yd, txt, 1, yshift=-18)
+    fig.update_layout(meta={"fl_ann": ann_idx})
 
 
 def _section_hover_js():
@@ -560,6 +582,12 @@ def _section_hover_js():
     cur = key;
     const gd = plot();
     if (gd) {
+      const amap = (gd.layout && gd.layout.meta && gd.layout.meta.fl_ann) || {};
+      const on = new Set((amap[key] || []).map(String)), all = new Set([].concat(...Object.values(amap)).map(String));
+      gd.querySelectorAll('.annotation').forEach(node => {
+        const i = node.getAttribute('data-index');
+        if (all.has(i)) node.style.opacity = on.has(i) ? 1 : 0;
+      });
       gd.querySelectorAll('.scatterlayer .trace').forEach(node => {
         const d = node.__data__, t = d && d[0] && d[0].trace;
         if (t && t.meta && t.meta.fl) node.style.opacity = (t.meta.fl === key) ? 1 : 0;
