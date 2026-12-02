@@ -1828,10 +1828,16 @@ with tabs[6], contextlib.suppress(_Skip):
                                            max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
                                            placeholder=i18n.tr("automatico (λ/4)"))
         with a2:
-            _fig = mounting.section_fig(scheme, i18n.tr)
-            st.pyplot(_fig, width="stretch")
+            # fixed size (not stretched to the column): on wide screens the sketch and its text stayed huge
+            import io as _io
+
             import matplotlib.pyplot as _plt
+            _fig = mounting.section_fig(scheme, i18n.tr, notes=False)
+            _buf = _io.BytesIO()
+            _fig.savefig(_buf, format="png", dpi=150, facecolor="white")
             _plt.close(_fig)
+            st.image(_buf.getvalue(), width=560)
+            st.caption(" · ".join(mounting.section_notes(scheme, i18n.tr)))
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
