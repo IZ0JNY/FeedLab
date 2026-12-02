@@ -45,23 +45,20 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in version 1.0.0
+### 1.4 What's new in version 1.0.1
+
+| What's new | Where | Section |
+|---|---|---|
+| **Default output folder**: with **💾 Also save to the output folder** (on by default) the generated files are also saved to `output\<file name>\` inside the FeedLab folder (on Linux next to the .AppImage file); if it is not writable, *Documents\FeedLab\output* is used. The path is shown, with an **📂 Open the folder** button | 📦 Project outputs | §17.1 |
+| **Interactive axial section**: hovering over a dimension highlights the part in orange on the drawing; hovering over the drawing shows the dimension's name and value | 📐 Feed design | §8.2 |
+| **3D plate – feed coupling**: counterbores and λ/4 aperture of the plate on the waveguide side, as in the drawing; no more flickering between screws and threads; the 3D views start further back and show the whole part | 🔩 Feed + plate assembly | §13.3, §13.4 |
+
+### 1.5 What's new in version 1.0.0
 
 | What's new | Where | Section |
 |---|---|---|
 | **FeedLab 1.0.0**: first stable version, no longer labelled BETA TEST (follows 0.4.35) | sidebar · ℹ️ Credits | §4.4 |
 | **☕ Buy me a coffee**: FeedLab stays free; whoever wants can support it with a PayPal donation (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits. The same buttons are at the bottom of the download page | ℹ️ Credits | §19 |
-
-### 1.5 What's new in version 0.4.35
-
-| New | Where | Section |
-|---|---|---|
-| **Quarter cut** also for the **rectangular horn** and the **diagonal horn** | 🧊 3D model | §12 |
-| **Real flange on the rectangular horn**: the base is the standard flange of the chosen waveguide (square UBR/UG, round MIL UG-383/385/387 from WR-22) with its holes; also in STEP, STL and drawing | sidebar · 🧊 3D model · 📄 Drawing & STEP | §12, §14 |
-| **Diagonal horn with a WR waveguide**: base = the waveguide's flange rotated by 45°, WR aperture through the base stepping into the square guide | sidebar · 🧊 3D model · 🔲 WR plate | §12, §14 |
-| **OE2IGL W2IMU and axial corrugated**: the note gives the full opening angle the feed is designed for; with an offset dish a warning about the datasheet F/D | 📐 Feed design | §2.2, §8.2 |
-| **📦 Project outputs** reordered, with **Select all** at the top; 3D model of the plate as STEP + STL | 📦 Project outputs | §17.1 |
-| **Credits**: Barry VE4MA for his feedback on 0.4.34 | ℹ️ Credits | §19 |
 
 ## 2. Feed theory in brief
 
@@ -187,7 +184,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 ### 3.1 Sidebar (§6)
 
 - Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
-- **Name and version** at the top of the sidebar (📡 FeedLab 0.4.34): you always see which version you are using.
+- **Name and version** at the top of the sidebar (📡 FeedLab 1.0.1): you always see which version you are using.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
 - **ℹ️ About materials**: comparison table of 27 materials (conductivity, roughness, losses relative to copper, machinability, price, availability, weather resistance, treatments, pros and cons).
 - **Feed material** (at start-up **Aluminium 6082/6061 T6**) with σ, skin depth δ at your frequency and a practical note.
@@ -208,7 +205,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 - **Feed type** (13 types), **internal dimensions** all editable with name and symbol, colours for lengths, diameters and angles.
 - **Wall thickness** and **base thickness** (automatic or yours).
-- **Dimensioned axial section**, total length, size, recommended tolerance, design-rule notes, "Designed for f/D …".
+- **Dimensioned axial section**, with the dimension under the mouse highlighted in orange and its name on the drawing; total length, size, recommended tolerance, design-rule notes, "Designed for f/D …".
 - **🛠️ CNC machining of the outside**: simplified outer profile and fillets, without touching the inside.
 - **Apply changes / Reset design**; openEMS reminder for large changes.
 
@@ -228,7 +225,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 ### 3.6 🔩 Assembly · 🔲 WR plate · 📄 Drawing & STEP (§13–§15)
 
-- Five **assembly schemes**, metric or UNC screws, **Advanced** menu with every hole, thread, counterbore, screw, pin, plate size and thickness; **section of the stack** and **live 3D** with warnings; **🔍 3D detail of the plate – feed coupling** with the threads, view from above or **from below (waveguide side)** and hole check.
+- Five **assembly schemes**, metric or UNC screws, **Advanced** menu with every hole, thread, counterbore, screw, pin, plate size and thickness; **section of the stack** and **live 3D** with warnings; **🔍 3D detail of the plate – feed coupling** with the threads, plate counterbores on the waveguide side, view from above or **from below (waveguide side)** and hole check.
 - **λ/4 plate**: polarisation, circular-guide Ø, cutter radius, version optimised with openEMS, views, plate **PDF** and **STEP**.
 - Feed **PDF drawing** (dimensioned section, table of dimensions, title block, sheet of the drilled flange, tolerance table), **STEP**, **STL**, **JSON parameters**, **openEMS script** and **CST macro** with an estimate of cells, RAM and run time.
 
@@ -242,7 +239,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 ### 3.8 📦 Project outputs · 🧪 Measurements vs simulation · ℹ️ Credits (§17–§19)
 
-- Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts; the plate as PDF + STEP), a **ZIP** with everything, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
+- Eleven **documents** to choose from (PDF, CSV, JSON, STEP/STL, scripts; the plate as PDF + STEP), a **ZIP** with everything, automatic copy to the **output folder** with **📂 Open the folder**, **📂 Open a project file**, **🌐 Projects from the public repository**, **📊 Compare projects**.
 - Measured **① S11 / VSWR** (Touchstone or CSV) with cable correction; measured **② Radiation pattern**; **③ Sun and cold sky** (antenna temperature and efficiency from the measurement); **④ Pattern from CST / HFSS / GRASP**; practical measurement guide; measurements saved in the project.
 - **Credits**: author, GPL v3 licence, contributors, technical sources, dish data, libraries.
 
@@ -299,7 +296,7 @@ GitHub's certificate is checked by **the operating system**, as the browser does
 | Settings, current project saved automatically, log | configuration folder: `%APPDATA%\FeedLab` on Windows, `~/.config/FeedLab` on Linux |
 | openEMS simulations (one folder per simulation) | *Documents\FeedLab\openEMS*; each simulation opens with **📂 Open folder** in ③ Simulations |
 | openEMS installed by the guided procedure | `%LOCALAPPDATA%\Programs\openEMS` (proposed, can be changed) |
-| Generated files (PDF, STEP, STL, ZIP) | you download them with the ⬇️ buttons |
+| Files generated in 📦 Project outputs (PDF, STEP, STL, ZIP) | `output\<file name>` folder inside the FeedLab folder (on Linux next to the .AppImage file); if it is not writable, *Documents\FeedLab\output* (§17.1). You can also download them with the ⬇️ buttons |
 
 The **open project** is saved automatically, in the background, every time it changes: **EMELab** (the twin program for EME link budgets) also reads it with its *Take from FeedLab* button.
 
@@ -539,6 +536,12 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 
 On the right you find the **axial section** of the feed with every dimension, the **total length**, the **size**, the **recommended tolerance** for the band, the notes of the design rule (open **Design rule data** for the starting values) and the line **"Designed for f/D …"** that comes from the illumination (§7.5). The base holes are chosen in the **🔩 Assembly** tab (§13).
 
+**Which dimension is which (1.0.1).** Hover over a dimension field on the left (for example «cone 1 length · L1»): the matching part turns **orange** on the drawing, in both halves of the section, and the field gets an orange outline. The other way round, hovering over the drawing shows a box with the **dimension's name** and its **value**, and lights up the field to edit. The drawing stays in view while you scroll through the fields further down. This works for every feed with an axial section.
+
+![Mouse on a dimension field: the part turns orange on the section]({IMG}/s50_design_hover.jpg)
+
+![Mouse on the drawing: name and value of the dimension]({IMG}/s51_design_hover_plot.jpg)
+
 > **openEMS reminder.** If you change a dimension by more than 5 % or an angle by more than 2°, a note suggests checking the feed with openEMS. It is only advice: the fast solver remains valid, but far from the published rules a full-wave confirmation is wise.
 
 ### 8.3 CNC machining of the outside (optional)
@@ -765,7 +768,7 @@ Below, the **plate** and the **feed with the drilled base** in 3D are **updated 
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-### 13.4 🔍 3D detail of the plate – feed coupling (0.4.34)
+### 13.4 🔍 3D detail of the plate – feed coupling (0.4.34, updated in 1.0.1)
 
 ![3D detail: flange, plate and feed base cut through the holes]({IMG}/s45_mount_detail.jpg)
 
@@ -785,7 +788,7 @@ Below the 3D views, FeedLab assembles **external waveguide flange, plate and fee
 
 ![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
 
-The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. In any case the view rotates by dragging with the mouse and zooms with the wheel.
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. Since **1.0.1** the plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse and zooms with the wheel.
 
 ![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
 
@@ -976,6 +979,18 @@ Choose which documents to generate (**✅ Select all** at the top ticks them all
 | **💾 Project file (.json)** | the whole project: data entered and results computed |
 
 The use case of the simulations (elevation, NF, losses, surface, attenuation) is the one of the **Laboratory**; if you have not opened it, its default values apply.
+
+**Output folder (1.0.1).** With **💾 Also save to the output folder** (on by default), **⚙️ Generate** also saves the files to a subfolder named after the chosen **file name**, inside FeedLab's `output` folder; files with the same name are replaced. Before generating, the line **📁 Folder: …** shows the path; afterwards **💾 *n* files saved to: …** appears with the **📂 Open the folder** button. If you change the file name after generating, **💾 Save to the output folder** saves them to the new subfolder.
+
+| Installation | Output folder |
+|---|---|
+| Windows, installer (in `%LOCALAPPDATA%\Programs\FeedLab`) or portable zip | `<FeedLab folder>\output` |
+| Linux, AppImage | `output` next to the `.AppImage` file |
+| Folder not writable (all-users install in Program Files, /opt…) | *Documents\FeedLab\output*, with a note explaining it |
+
+The `output` folder is left untouched by updates and by uninstalling.
+
+![Output folder: path and Open the folder button]({IMG}/s52_output_folder.jpg)
 
 ### 17.2 The project file
 

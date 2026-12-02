@@ -36,7 +36,7 @@ IT = {
     "asm_detail": "🔍 Dettaglio 3D dell'accoppiamento piastrina – feed",
     "asm_below": "Da sotto (lato guida: lamature della piastrina)",
     "oems_plate": "Includi piastrina λ/4 + guida WR (assieme completo)",
-    "cut_up": "File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", "credits_btn": "ℹ️ Credits", "dlall": "⬇️ Scarica tutto (ZIP)",
+    "cut_up": "File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", "credits_btn": "ℹ️ Credits", "opendir": "📂 Apri la cartella", "dlall": "⬇️ Scarica tutto (ZIP)",
     "tabs": ["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
              "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
              "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"],
@@ -68,7 +68,8 @@ def run(lang, port=8700):
     out = ROOT / "docs" / "manual" / "img" / lang
     out.mkdir(parents=True, exist_ok=True)
     cfg = tempfile.mkdtemp(prefix="feedlab_cfg_")
-    env = {**os.environ, "FEEDLAB_LANG": lang, "FEEDLAB_CONFIG": cfg}
+    outdir = Path(os.environ.get("FEEDLAB_SHOT_OUTPUT", "/opt/FeedLab/output"))   # shown path, as in an install
+    env = {**os.environ, "FEEDLAB_LANG": lang, "FEEDLAB_CONFIG": cfg, "FEEDLAB_OUTPUT": str(outdir)}
     srv = subprocess.Popen([sys.executable, "-m", "streamlit", "run", str(ROOT / "feedlab" / "app.py"),
                             "--server.port", str(port), "--server.headless", "true"], env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
