@@ -49,3 +49,14 @@ def test_signing_is_optional():
     assert i_sign < i_sums < i_install
     assert (ROOT / "windows" / "signpath" / "artifact-configuration.xml").exists()
     assert "SignPath Foundation" in (ROOT / "docs" / "CODE_SIGNING.md").read_text(encoding="utf-8")
+
+
+def test_existing_folder_is_reported_and_output_kept():
+    """Installing over an existing FeedLab says so (IT/EN) and asks; only python\\ and app\\ are wiped, never output\\."""
+    iss = (ROOT / "windows" / "feedlab.iss").read_text(encoding="utf-8-sig")
+    assert "italian.AlreadyThere=" in iss and "english.AlreadyThere=" in iss
+    assert "CustomMessage('AlreadyThere')" in iss and "function InitializeSetup" in iss and "wpReady" in iss
+    assert "WizardSilent" in iss                      # silent installs/updates never stop on the question
+    assert "{6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47}_is1" in iss and "AppId={{6E3F2A41-9B0C-4E5D-A7C2-2F1E0D5B8C47}" in iss
+    wiped = [l for l in iss.splitlines() if l.startswith("Type: filesandordirs")]
+    assert wiped and all("output" not in l for l in wiped)
