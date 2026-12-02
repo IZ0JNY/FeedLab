@@ -336,16 +336,19 @@ def model3d_fig(geo, cut: bool):
 
 
 def section_fig(geo):
-    fig = go.Figure()
     if isinstance(geo, geometry.RectHornGeometry):
         return None
+    from plotly.subplots import make_subplots
+    fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.05,
+                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista frontale (dalla bocca del feed)")))
     for poly in geo.polygons:
         for s in (1, -1):
             P = np.vstack([poly, poly[:1]])
             fig.add_trace(go.Scatter(x=P[:, 1], y=s * P[:, 0], fill="toself", mode="lines",
                                      line=dict(color="black", width=1), fillcolor=materials.rgba(S.get("material", ""), 0.75),
                                      showlegend=False, hoverinfo="skip"))
-    fig.add_hline(y=0, line_dash="dashdot", line_color="gray")
+    fig.add_hline(y=0, line_dash="dashdot", line_color="gray", row=1, col=1)
+    _front_view(fig, geo)
     _section_mark_traces(fig, geo)
     t = float(geo.params.get("wall", 0) or 0)
     feats = geometry.wall_features(geo.profile)
@@ -392,30 +395,140 @@ def section_fig(geo):
             fig.add_annotation(x=zs + ls / 2, y=(ri + rs) / 2, ax=60, ay=40, showarrow=True, arrowcolor="red",
                                text=_T("scalino interno h {h:.2f} · Ls {l:.2f}", h=rs - ri, l=ls),
                                font=dict(size=10, color="red"), bgcolor="rgba(255,255,255,0.8)")
-        fig.update_yaxes(range=[-Rmax * 1.25, Rmax * 1.5])
-    fig.update_layout(height=380, yaxis=dict(scaleanchor="x"), xaxis_title="z (mm)", yaxis_title="r (mm)",
-                      title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=40, b=10))
+    # axes fitted to the part (same scale on z and r): the drawing fills the frame instead of a thin strip
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+    z_lo = min(float(np.min(p_[:, 1])) for p_ in geo.polygons)
+    z_hi = max(float(np.max(p_[:, 1])) for p_ in geo.polygons)
+    pad = 0.0556 * (z_hi - z_lo)                       # the part fills 90 % of the frame (Ivan)
+    y_top = R_all * (1.4 if geo.kind not in geometry.CORRUGATED_KINDS else 1.111)   # room for the length labels
+    y_bot = -R_all * (1.111 if geo.kind not in geometry.CORRUGATED_KINDS else 1.111)
+    xr, yr = [z_lo - pad, z_hi + pad], [y_bot, y_top]
+    # height from the shape of the part: about 700 px wide for the section, 320…540 px high (whole part in view)
+    height = int(min(540, max(320, 700 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
+    fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
+    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
+    Rf = R_all * 1.111
+    fig.update_xaxes(range=[-Rf, Rf], constrain="domain", title_text="x (mm)", row=1, col=2)
+    fig.update_yaxes(range=[-Rf, Rf], scaleanchor="x2", scaleratio=1, title_text="y (mm)", row=1, col=2)
+    fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
+                      hovermode="closest")
     return fig
 
 
+def _front_view(fig, geo):
+    """Front view (looking into the mouth of the feed): metal face, the circles of every inner diameter
+    (steps, slots, rings) and the outer rim. Right-hand subplot."""
+    ph = np.linspace(0, 2 * np.pi, 145)
+    col = materials.rgba(S.get("material", ""), 0.75)
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+
+    def disk(r, fill, line="black", width=1, dash=None):
+        fig.add_trace(go.Scatter(x=r * np.cos(ph), y=r * np.sin(ph), mode="lines", fill="toself", fillcolor=fill,
+                                 line=dict(color=line, width=width, dash=dash), hoverinfo="skip", showlegend=False),
+                      row=1, col=2)
+
+    if R_all > geo.outer_radius + 1e-6:                       # base / flange behind the horn
+        disk(R_all, "rgba(128,128,128,0.15)", line="gray", dash="dot")
+    disk(geo.outer_radius, col)
+    if geo.kind in geometry.CORRUGATED_KINDS:                 # slots: darker rings between the walls
+        p = geo.params
+        a_s = max(p["Ds"], p["Di"]) / 2
+        for k in range(7, -1, -1):
+            r_in = a_s + p["delta"] + k * p["pitch"]
+            disk(r_in + p["w"], "rgba(60,60,60,0.45)")
+            disk(r_in, col)
+        disk(a_s, "white")
+        if p["Di"] / 2 < a_s - 1e-6:
+            disk(p["Di"] / 2, "white")
+    else:
+        if geo.kind in geometry.CHOKE_KINDS:                  # choke rings around the horn
+            p = geo.params
+            t = float(p.get("wall", 0) or 0)
+            r_in = p["horn_diam"] / 2 + t
+            rings = []
+            for _ in range(int(p.get("rings", 1) or 1)):
+                rings.append((r_in, r_in + p["ring_width"]))
+                r_in += p["ring_width"] + p.get("ring_wall", t)
+            disk(r_in, col)
+            for a, b in reversed(rings):
+                disk(b, "rgba(60,60,60,0.45)")
+                disk(a, col)
+        r_ap = max(r for _, r in geo.profile)
+        disk(r_ap, "white")
+        for r in sorted({round(r, 4) for _, r in geo.profile}, reverse=True)[1:]:   # steps seen inside
+            disk(r, "rgba(0,0,0,0)", line="gray")
+    fig.add_shape(type="line", x0=-R_all * 1.1, x1=R_all * 1.1, y0=0, y1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+    fig.add_shape(type="line", y0=-R_all * 1.1, y1=R_all * 1.1, x0=0, x1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+
+
 def _section_mark_traces(fig, geo):
-    """One hidden orange line per editable dimension (section_marks): the mouse over the part shows the name
-    and value of the dimension, and _section_hover_js() lights it up from the field on the left."""
+    """Per editable dimension (section_marks), hidden until the mouse passes over its field or over the part:
+    an orange band on the part (also the hover target that shows name and value) and a dimension line with
+    arrows and the value, on the section and, for radial dimensions, on the front view."""
+    ang = np.radians(35)                                      # radial dimensions on the front view: at 35°
+
+    def dense(segs):
+        xs, ys = [], []
+        for z0, r0, z1, r1 in segs:
+            n = 16
+            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
+            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
+        return xs, ys
+
+    def arrows(segs, label, vertical):
+        xs, ys, sz, tx = [], [], [], []
+        for n_, (x0, y0, x1, y1) in enumerate(segs):
+            if abs(x1 - x0) + abs(y1 - y0) < 1e-6:
+                continue
+            f = 0.75 if (y0 < 0 < y1 or y1 < 0 < y0 or x0 < 0 < x1 or x1 < 0 < x0) else 0.5   # not on the axis
+            xm, ym = x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+            xs += [xm, x0, None, xm, x1, None]
+            ys += [ym, y0, None, ym, y1, None]
+            sz += [0, 11, 0, 0, 11, 0]
+            tx += [label if n_ == 0 else "", "", "", "", "", ""]
+        return xs, ys, sz, tx
+
     for k, segs in section_marks.marks(geo).items():
         v = float(geo.params.get(k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
-        xs, ys = [], []
-        both = segs + [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]   # mirrored half too
-        for z0, r0, z1, r1 in both:
-            n = 16
-            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
-            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
-        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=5), opacity=0,
-                                 showlegend=False, meta={"fl": k}, name=k,
-                                 hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
-                                 hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000"))))
+        label = f"<b>{k} {v:.2f}{'°' if k.endswith('_deg') else ''}</b>"
+        hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
+                     hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000")))
+        mirror = [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]
+        xs, ys = dense(segs + mirror)
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=4), opacity=0,
+                                 showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=1)
+        vertical = all(abs(z1 - z0) < 1e-6 for z0, _, z1, _ in segs)
+        xs, ys, sz, tx = arrows(segs, label, vertical)
+        if xs:
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=tx, cliponaxis=False,
+                                     textposition="middle right" if vertical else "top center",
+                                     textfont=dict(color="#c0392b", size=13),
+                                     line=dict(color="#c0392b", width=2),
+                                     marker=dict(symbol="arrow", angleref="previous", size=sz, color="#c0392b"),
+                                     opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=1)
+        # front view: radial dimensions (vertical in the section) become radii / diameters
+        if vertical:
+            fr = []
+            for _, r0, _, r1 in segs[-1:]:                  # one ray is enough: the outermost slot / ring
+                if r0 < 0 < r1 or r1 < 0 < r0:                # a diameter: across the centre, horizontal
+                    fr.append((min(r0, r1), 0.0, max(r0, r1), 0.0))
+                else:
+                    fr.append((r0 * np.cos(ang), r0 * np.sin(ang), r1 * np.cos(ang), r1 * np.sin(ang)))
+            xs, ys = dense(fr)
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=4), opacity=0,
+                                     showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=2)
+            xs, ys, sz, tx = arrows(fr, label, False)
+            if xs:
+                fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers+text", text=tx, cliponaxis=False,
+                                         textposition="top center", textfont=dict(color="#c0392b", size=13),
+                                         line=dict(color="#c0392b", width=2),
+                                         marker=dict(symbol="arrow", angleref="previous", size=sz, color="#c0392b"),
+                                         opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=2)
 
 
 def _section_hover_js():
@@ -447,9 +560,9 @@ def _section_hover_js():
     cur = key;
     const gd = plot();
     if (gd) {
-      const tr = gd.querySelectorAll('.scatterlayer .trace');
-      gd.data.forEach((t, i) => {
-        if (t.meta && t.meta.fl && tr[i]) tr[i].style.opacity = (t.meta.fl === key) ? 1 : 0;
+      gd.querySelectorAll('.scatterlayer .trace').forEach(node => {
+        const d = node.__data__, t = d && d[0] && d[0].trace;
+        if (t && t.meta && t.meta.fl) node.style.opacity = (t.meta.fl === key) ? 1 : 0;
       });
     }
     boxes().forEach(b => {
