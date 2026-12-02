@@ -379,13 +379,13 @@ def section_fig(geo):
     span = z_hi - z_lo
     pad = 0.0556 * span
     y_top = R_all * (1.4 if geo.kind not in geometry.CORRUGATED_KINDS else 1.111)   # room for the length labels
-    xr, yr = [z_lo - pad, z_hi + 0.32 * span], [-R_all * 1.42, y_top]
+    xr, yr = [z_lo - pad, z_hi + 0.25 * span], [-R_all * 1.45, y_top]
     # height from the shape of the part: about 900 px wide for the section, 360…720 px high
     height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
     fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
     fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, title_text="r (mm)", row=1, col=1)
     fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
-    fig.update_yaxes(range=[-R_all * 1.42, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
+    fig.update_yaxes(range=[-R_all * 1.5, R_all * 1.111], scaleanchor="x2", scaleratio=1, title_text="y (mm)",
                      row=1, col=2)
     fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
                       hovermode="closest")
@@ -456,7 +456,7 @@ def _section_mark_traces(fig, geo):
     RED = "#c0392b"
     R_all, z_lo, z_hi = _section_frame(geo)
     span = z_hi - z_lo
-    xd = z_hi + 0.07 * span                                   # radial dimensions: right of the part
+    xd = z_hi + 0.09 * span                                   # radial dimensions: right of the part
     yd = -R_all * 1.2                                         # axial dimensions and front diameters: below
     ang = np.radians(35)
     ann_idx = {}
@@ -504,8 +504,8 @@ def _section_mark_traces(fig, geo):
         ann_idx.setdefault(k, []).append(len(fig.layout.annotations))
         ax_ = "" if col == 1 else "2"
         fig.add_annotation(x=x, y=y, xref="x" + ax_, yref="y" + ax_, text=text, opacity=0,
-                           font=dict(size=15, color=RED), bgcolor="white", bordercolor=RED, borderwidth=1,
-                           borderpad=3, **{"showarrow": False, **kw})
+                           font=dict(size=15, color=RED, family="Arial"), bgcolor="rgba(255,255,255,0.75)", borderwidth=0,
+                           borderpad=1, **{"showarrow": False, **kw})
 
     for k, segs in section_marks.marks(geo).items():
         v = float(geo.params.get(k, 0) or 0)
@@ -518,28 +518,29 @@ def _section_mark_traces(fig, geo):
         band(k, segs + mirror, hover, 1)
         vertical = all(abs(z1 - z0) < 1e-6 for z0, _, z1, _ in segs)
         diam = any(r0 < 0 < r1 or r1 < 0 < r0 for _, r0, _, r1 in segs)
-        txt = f"<b>{k} = {v:.2f}{'°' if k.endswith('_deg') else ' mm'}</b>"
+        short = {"flare_half_deg": "α", "cone1_half_deg": "α1", "cone2_half_deg": "α2"}.get(k, k)
+        txt = f"{short} {v:.2f}{'°' if k.endswith('_deg') else ''}"
         if k.endswith("_deg"):                                # cone angle: arrow onto the cone, box below
             z0, r0, z1, r1 = segs[0]
-            label(k, (z0 + z1) / 2, -(r0 + r1) / 2, txt, 1, showarrow=True, arrowcolor=RED, arrowwidth=2,
-                  arrowhead=2, ax=0, ay=70)
+            label(k, (z0 + z1) / 2, -(r0 + r1) / 2, txt, 1, showarrow=True, arrowcolor=RED, arrowwidth=1.5,
+                  arrowhead=2, ax=30, ay=55)
             continue
         if vertical:
             z0, r0, z1, r1 = segs[-1] if not diam else segs[0]
             lo, hi = min(r0, r1), max(r0, r1)
             dim(k, (xd, lo), (xd, hi), [((z0, lo), (xd + 0.015 * span, lo)), ((z0, hi), (xd + 0.015 * span, hi))], 1)
-            label(k, xd, (lo + hi) / 2 if not diam else hi * 0.55, ("Ø " if diam else "") + txt, 1,
-                  xanchor="left", xshift=10)
+            # value along the dimension line (rotated, like a technical drawing), on its outer side
+            label(k, xd, (lo + hi) / 2 if not diam else hi * 0.5, ("Ø " if diam else "") + txt, 1,
+                  textangle=-90, xshift=13)
             # front view: diameter below the circle, radial dimension along a 35° ray
             if diam:
                 dim(k, (-hi, yd), (hi, yd), [((-hi, 0), (-hi, yd - 0.04 * R_all)), ((hi, 0), (hi, yd - 0.04 * R_all))], 2)
-                label(k, 0, yd, "Ø " + txt, 2, yshift=-16)
+                label(k, 0, yd, "Ø " + txt, 2, yshift=-13)
                 band(k, [(-hi, 0, hi, 0)], hover, 2)
             else:
                 a = (lo * np.cos(ang), lo * np.sin(ang)); b = (hi * np.cos(ang), hi * np.sin(ang))
                 band(k, [(a[0], a[1], b[0], b[1])], hover, 2)
                 dim(k, a, b, [], 2)
-                label(k, b[0], b[1], txt, 2, showarrow=True, arrowcolor=RED, arrowwidth=1, ax=-30, ay=-60)
         else:                                                 # axial length: below the part
             zz = [z for z0, _, z1, _ in segs for z in (z0, z1)]
             rr = [abs(r) for _, r0, _, r1 in segs for r in (r0, r1)]
@@ -549,7 +550,7 @@ def _section_mark_traces(fig, geo):
             a_, b_ = min(zz), max(zz)
             ra = rr[zz.index(a_)]; rb = rr[zz.index(b_)]
             dim(k, (a_, yd), (b_, yd), [((a_, -ra), (a_, yd - 0.04 * R_all)), ((b_, -rb), (b_, yd - 0.04 * R_all))], 1)
-            label(k, (a_ + b_) / 2, yd, txt, 1, yshift=-18)
+            label(k, (a_ + b_) / 2, yd, txt, 1, yshift=-13)
     fig.update_layout(meta={"fl_ann": ann_idx})
 
 
