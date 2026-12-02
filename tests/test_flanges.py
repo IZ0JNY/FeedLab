@@ -40,7 +40,7 @@ def test_mount_every_waveguide(wg, system):
         assert m.screw.startswith("M") == (system == "metric")
     elif not square:                             # round MIL: no plate screws, the 4 alignment-pin holes
         assert not m.plate_screw and kinds.count("dowel") == 4 and kinds.count("cbore") == 0
-        assert m.screw == "4-40 UNC"
+        assert m.screw == ("4-40 UNC" if system == "imperial" else "M2.5")   # metric: M2.5 in the Ø3.05 holes
     # every plate hole keeps clear of the others and of the circular guide
     hs = m.plate_holes
     for i, a in enumerate(hs):
@@ -198,7 +198,7 @@ def test_round_flange_stack_no_plate_screws():
     assert all(h.depth is None for h in m.feed_holes if h.kind == "tap")
     assert p.body_t == pytest.approx(p.thickness, abs=0.01)
     try:
-        geometry.MOUNT.update({"wg": "WR-22", "system": "metric", "pol": "V", "base_holes": "tap"})
+        geometry.MOUNT.update({"wg": "WR-22", "system": "imperial", "pol": "V", "base_holes": "tap"})   # 4-40 (default)
         for th, expect in ((None, 4.3), (2.0, 2.0), (0.4, 1.0)):
             geometry.BASE.update({"shape": "round", "wg": None, "thickness": th})
             g = geometry.build("iz0jny", 47.088, fD=0.65)
@@ -255,8 +255,10 @@ def test_base_hole_modes(wg, f, tmp_path):
     m = flanges.mount(wg, "metric", "V", d, f, base_holes="clear", hole_dia=99)          # capped: 1 mm to the edge
     assert max(h.dia for h in m.plate_holes if h.kind == "clear") == pytest.approx(dmax)
     opts = flanges.base_thread_options(wg, f)
-    assert opts == {"WR-90": ["M4", "M3"], "WR-42": ["M3", "M2.5", "M2"], "WR-22": ["4-40 UNC"]}[wg]
-    if wg != "WR-22":
+    assert opts == {"WR-90": ["M4", "M3"], "WR-42": ["M3", "M2.5", "M2"], "WR-22": ["M2.5"]}[wg]
+    if wg == "WR-22":
+        assert flanges.base_thread_options(wg, f, "imperial") == ["4-40 UNC"]
+    else:
         assert flanges.base_thread_options(wg, f, "imperial") == [flanges.UNC_FOR_METRIC[x] for x in opts]
     m = flanges.mount(wg, "metric", "V", d, f, base_holes="tap", thread=opts[-1])
     assert m.thread == opts[-1] and all(h.depth is None for h in m.feed_holes if h.kind == "tap")
@@ -265,3 +267,17 @@ def test_base_hole_modes(wg, f, tmp_path):
         assert not [h for h in flanges.mount(wg, "metric", "V", d, f, pins=False).plate_holes if h.kind == "dowel"]
     p = plate.design_plate(f, wg, d, "V", holes="metric", base_holes="clear")
     assert plate.drawing_pdf(p, tmp_path / "p.pdf").stat().st_size > 5000
+
+
+def test_flange_screws_unc_default_and_metric_that_fits():
+    """UNC is the screw of every standard flange; «Metriche» gives the metric screw that passes the standard
+    holes with play: M4 on WR-90, M3 on WR-75…WR-34, M2.5 on UG-599 (Ø2.98) and the round MIL flanges (Ø3.05)."""
+    want = {"WR-90": "M4", "WR-75": "M3", "WR-42": "M3", "WR-34": "M3", "WR-28": "M2.5", "WR-22": "M2.5",
+            "WR-15": "M2.5", "WR-12": "M2.5", "WR-8": "M2.5"}
+    for wg, m in want.items():
+        assert flanges.screw_for(wg, "metric") == m
+        assert flanges.screw_for(wg, "imperial") == flanges.FLANGES[wg].imperial
+        assert all(flanges.SCREWS[t][0] < (flanges.FLANGES[wg].hole or flanges.MIL_HOLE)
+                   for t in flanges.base_thread_options(wg, 47.088, "metric"))
+    fl = flanges.FLANGES["WR-28"]                      # Flann 12/2025: UG-599/U 19.05 mm, 4 × Ø2.98, 4-40
+    assert (fl.A, fl.E, fl.F, fl.hole, fl.imperial) == (19.05, 6.73, 6.35, 2.98, "4-40 UNC")

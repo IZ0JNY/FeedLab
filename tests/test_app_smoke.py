@@ -163,7 +163,12 @@ def test_square_flange_feed_counterbore_in_plate_tab(isolated):
         assert not at.exception, _errors(at)
         assert not [e.value for e in at.error]
         assert at.session_state["mount_cfg"]["wg"] == "WR-42"
-    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"
+    # UNC by default (as the waveguide flanges); «Metriche» really switches to metric screws
+    assert at.session_state["mount_sys"] == "imperial" and at.session_state["mount_cfg"]["system"] == "imperial"
+    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"   # metric name, converted to UNC in mount()
+    at.radio(key="mount_sys").set_value("metric").run()
+    assert not at.exception, _errors(at)
+    assert at.session_state["mount_cfg"]["system"] == "metric" and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"
     geometry.BASE.update({"shape": "round", "wg": None})
     geometry.MOUNT.clear()
     geometry.MOUNT.update({"wg": None})
