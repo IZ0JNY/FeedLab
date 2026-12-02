@@ -1,6 +1,7 @@
 """FeedLab GUI — run with:  feedlab-gui   (or: streamlit run feedlab/app.py)"""
 from __future__ import annotations
 
+import html
 import io
 import json
 import math
@@ -13,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as _st
+import streamlit.components.v1 as _components
 
 import feedlab
 from feedlab import credits as _credits_mod
@@ -21,6 +23,7 @@ from feedlab import sim_export as _sim_export
 
 from feedlab import i18n
 from feedlab import diagnostics as _diag
+from feedlab import section_marks
 
 _diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
@@ -329,8 +332,9 @@ def section_fig(geo):
             P = np.vstack([poly, poly[:1]])
             fig.add_trace(go.Scatter(x=P[:, 1], y=s * P[:, 0], fill="toself", mode="lines",
                                      line=dict(color="black", width=1), fillcolor=materials.rgba(S.get("material", ""), 0.75),
-                                     showlegend=False))
+                                     showlegend=False, hoverinfo="skip"))
     fig.add_hline(y=0, line_dash="dashdot", line_color="gray")
+    _section_mark_traces(fig, geo)
     t = float(geo.params.get("wall", 0) or 0)
     feats = geometry.wall_features(geo.profile)
     if geo.kind in geometry.CORRUGATED_KINDS:      # slots: no smooth-horn step/flare labels
@@ -380,6 +384,93 @@ def section_fig(geo):
     fig.update_layout(height=380, yaxis=dict(scaleanchor="x"), xaxis_title="z (mm)", yaxis_title="r (mm)",
                       title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=40, b=10))
     return fig
+
+
+def _section_mark_traces(fig, geo):
+    """One hidden orange line per editable dimension (section_marks): the mouse over the part shows the name
+    and value of the dimension, and _section_hover_js() lights it up from the field on the left."""
+    for k, segs in section_marks.marks(geo).items():
+        v = float(geo.params.get(k, 0) or 0)
+        name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
+            (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
+        val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
+        xs, ys = [], []
+        both = segs + [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]   # mirrored half too
+        for z0, r0, z1, r1 in both:
+            n = 16
+            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
+            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=5), opacity=0,
+                                 showlegend=False, meta={"fl": k}, name=k,
+                                 hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
+                                 hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000"))))
+
+
+def _section_hover_js():
+    """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
+    dimension in the drawing (orange); the mouse over the drawing lights up the field and shows the name.
+    Streamlit has no hover events, so a tiny script in a 0-height component listens in the page."""
+    _components.html(r"""<script>
+(function () {
+  const P = window.parent, D = P.document;
+  if (P.__flAxialInit) return;
+  P.__flAxialInit = true;
+  const keyOf = box => {
+    const lab = box && box.querySelector('label');
+    if (!lab) return null;
+    const t = lab.innerText.trim();
+    let m = t.match(/·\s*([A-Za-z0-9_]+)\s*\((?:mm|°)\)\s*$/);
+    if (m) return m[1];
+    return /^(Spessore parete|Wall thickness) \(mm\)$/.test(t) ? 'wall' : null;
+  };
+  const plot = () => {
+    for (const gd of D.querySelectorAll('.js-plotly-plot'))
+      if (gd.data && gd.data.some(t => t.meta && t.meta.fl)) return gd;
+    return null;
+  };
+  const boxes = () => D.querySelectorAll('[data-testid="stNumberInput"]');
+  let cur = null;
+  const show = (key) => {
+    if (key === cur) return;
+    cur = key;
+    const gd = plot();
+    if (gd) {
+      const tr = gd.querySelectorAll('.scatterlayer .trace');
+      gd.data.forEach((t, i) => {
+        if (t.meta && t.meta.fl && tr[i]) tr[i].style.opacity = (t.meta.fl === key) ? 1 : 0;
+      });
+    }
+    boxes().forEach(b => {
+      const on = key && keyOf(b) === key;
+      b.style.outline = on ? '2px solid #ff7f0e' : '';
+      b.style.outlineOffset = on ? '3px' : '';
+      b.style.borderRadius = on ? '6px' : '';
+    });
+  };
+  const hook = () => {
+    const box = D.querySelector('.st-key-fl_axial_section'), app = D.querySelector('.stApp');
+    if (box && app && !box.style.backgroundColor) box.style.backgroundColor = P.getComputedStyle(app).backgroundColor;
+    const wrap = box && box.parentElement;     // sticky needs a tall parent: the wrapper sticks inside the column
+    if (wrap && P.getComputedStyle(wrap).position !== 'sticky') { wrap.style.position = 'sticky'; wrap.style.top = '3.75rem'; wrap.style.zIndex = 3; }
+    const gd = plot();
+    if (!gd || gd.__flHooked || !gd.on) return;
+    gd.__flHooked = true;
+    gd.on('plotly_hover', e => {
+      const p = e.points && e.points[0];
+      const k = p && p.data && p.data.meta && p.data.meta.fl;
+      if (k) show(k);
+    });
+    gd.on('plotly_unhover', () => show(null));
+  };
+  D.addEventListener('mouseover', e => {
+    hook();
+    const box = e.target.closest && e.target.closest('[data-testid="stNumberInput"]');
+    if (box) { const k = keyOf(box); if (k) show(k); return; }
+    if (cur && !(e.target.closest && e.target.closest('.js-plotly-plot'))) show(null);
+  }, true);
+  new P.MutationObserver(hook).observe(D.body, {childList: true, subtree: true});
+})();
+</script>""", height=0)
 
 
 # readable name of each feed dimension (the code next to it is the label on the section drawing)
@@ -1038,7 +1129,14 @@ with tabs[1], contextlib.suppress(_Skip):
     with c2:
         fig = section_fig(geo)
         if fig:
-            st.plotly_chart(fig, width="stretch")
+            # the drawing stays in view while the fields on the left are scrolled (to see what each one changes)
+            _st.markdown("<style>div:has(> .st-key-fl_axial_section), .st-key-fl_axial_section "
+                         "{position: sticky; top: 3.75rem; z-index: 3}</style>", unsafe_allow_html=True)
+            with st.container(key="fl_axial_section"):
+                st.plotly_chart(fig, width="stretch")
+                st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
+                           "di arancione e compare il nome della quota.")
+                _section_hover_js()
         _ii = S.get("ill_info")
         if _ii:
             st.caption(_T("Progettato per f/D {fd:.3f}: taper al bordo {t:.1f} dB sulla parabola (f/D {f0:.3f}) — "
