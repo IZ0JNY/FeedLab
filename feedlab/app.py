@@ -1690,14 +1690,36 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
+def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               color=materials.color(S.get("material", "")), flatshading=True,
                               lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return _far(fig)
+    return _far(fig) if far else fig
+
+
+def _section_card(mounting, scheme):
+    """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 520 px wide whatever
+    the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
+    import base64
+    import io as _io
+
+    import matplotlib.pyplot as _plt
+    fig = mounting.section_fig(scheme, i18n.tr, notes=False)
+    buf = _io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, facecolor="white")
+    _plt.close(fig)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    note = html.escape(" · ".join(mounting.section_notes(scheme, i18n.tr)))
+    title = html.escape(i18n.tr("Sezione dello schema (non in scala)"))
+    with st.container(border=True):
+        st.markdown(f'<div style="text-align:center">'
+                    f'<div style="font-size:0.8rem;color:#6b7785;margin-bottom:4px">{title}</div>'
+                    f'<img src="data:image/png;base64,{b64}" style="width:100%;max-width:520px;height:auto"/>'
+                    f'<div style="font-size:0.8rem;color:#6b7785;max-width:520px;margin:6px auto 0">{note}</div></div>',
+                    unsafe_allow_html=True)
 
 
 def _assembly_detail(plv, gfeed):
@@ -1756,7 +1778,7 @@ with tabs[6], contextlib.suppress(_Skip):
         st.caption(_T("Come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno {wg} (flangia {name}). "
                       "Scegli lo schema: FeedLab imposta da solo i fori della base del feed e della piastrina (stesso "
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
-        a1, a2 = st.columns([1, 1])
+        a1, a2 = st.columns([1, 1], gap="large")
         with a1:
             system = st.radio("Viti", ["metric", "imperial"], horizontal=True, key="mount_sys",
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
@@ -1773,7 +1795,9 @@ with tabs[6], contextlib.suppress(_Skip):
         _dmax = flanges.max_hole_dia(wg, dcirc_)
         _dmin = round(flanges.SCREWS[_scr][0] + 0.1, 1)
         k_ = f"{scheme}_{wg}_{system}"                       # every scheme keeps its own advanced settings
-        with a1.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
+        with a2:
+            _section_card(mounting, scheme)
+        with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
             if d["holes"]:
                 if d["base_holes"] == "tap":
                     _th = flanges.base_thread_options(wg, S.f_ghz, system)
@@ -1827,17 +1851,6 @@ with tabs[6], contextlib.suppress(_Skip):
             d["plate_t"] = st.number_input("Spessore della piastrina (mm, vuoto = λ/4 calcolato)", min_value=0.5,
                                            max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
                                            placeholder=i18n.tr("automatico (λ/4)"))
-        with a2:
-            # fixed size (not stretched to the column): on wide screens the sketch and its text stayed huge
-            import io as _io
-
-            import matplotlib.pyplot as _plt
-            _fig = mounting.section_fig(scheme, i18n.tr, notes=False)
-            _buf = _io.BytesIO()
-            _fig.savefig(_buf, format="png", dpi=150, facecolor="white")
-            _plt.close(_fig)
-            st.image(_buf.getvalue(), width=560)
-            st.caption(" · ".join(mounting.section_notes(scheme, i18n.tr)))
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
@@ -1875,15 +1888,15 @@ with tabs[6], contextlib.suppress(_Skip):
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
-                v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 430,
-                                          (1.2, -1.4, 1.1)), width="stretch")
+                v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 600,
+                                          (1.3, -1.45, 1.2), far=False), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
                 bv, bf = cad.mesh(gfeed)
-                v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 430,
-                                          (1.6, -1.6, 0.6)), width="stretch")
+                v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
+                                          (1.4, -1.4, 0.55), far=False), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
