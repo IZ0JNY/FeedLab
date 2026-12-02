@@ -427,7 +427,7 @@ def _front_view(fig, geo):
 # how the part being edited is highlighted (mouse over its field or over the part)
 #   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
 #   "glow": light-blue halo with a dark-blue core
-HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "fade")
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "blue")   # chosen by Ivan (2026-12-02)
 
 
 def _section_mark_traces(fig, geo):
