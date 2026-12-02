@@ -248,6 +248,17 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
+ZOOM_3D = 1.4          # every 3D view starts this much further back than plotly's default, so the whole part fits
+
+
+def _far(fig, k: float = ZOOM_3D):
+    """Move the camera of a 3D figure k times further from the centre (same direction)."""
+    eye = fig.layout.scene.camera.eye
+    x, y, z = (eye.x, eye.y, eye.z) if eye.x is not None else (1.25, 1.25, 1.25)
+    fig.update_layout(scene_camera_eye=dict(x=k * x, y=k * y, z=k * z))
+    return fig
+
+
 def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: float | None = None):
     e, h = p.db()
     fig = go.Figure()
@@ -1573,17 +1584,6 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-ZOOM_3D = 1.4          # every 3D view starts this much further back than plotly's default, so the whole part fits
-
-
-def _far(fig, k: float = ZOOM_3D):
-    """Move the camera of a 3D figure k times further from the centre (same direction)."""
-    eye = fig.layout.scene.camera.eye
-    x, y, z = (eye.x, eye.y, eye.z) if eye.x is not None else (1.25, 1.25, 1.25)
-    fig.update_layout(scene_camera_eye=dict(x=k * x, y=k * y, z=k * z))
-    return fig
-
-
 def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               color=materials.color(S.get("material", "")), flatshading=True,
