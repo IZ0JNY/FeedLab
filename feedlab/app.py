@@ -1851,16 +1851,36 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
+# the mouse wheel scrolls the page, it does not zoom the 3D views (Ivan, 2026-12-03: scrolling the page over the
+# feed view zoomed it into the base, all one grey); zoom with the toolbar or by dragging with the right button
+_NO_WHEEL = {"scrollZoom": False}
+
+
+def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=None, flip=False):
+    """holes: optional holes3d.annotate(...) result: hole faces with a hover label (diameter, thread pitch),
+    the tapped bores replaced by their coloured threads (plate and feed views of the mounting tab).
+    flip: turned over (180° about x) after the holes are found in the part's own frame."""
     v, f = np.asarray(v), np.asarray(f)
     used = np.unique(f)                        # drop vertices no face uses: they would widen the axes and the fit
     if len(used) < len(v):
         remap = np.full(len(v), -1)
         remap[used] = np.arange(len(used))
         v, f = v[used], remap[f]
-    fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
-                              color=materials.color(S.get("material", "")), flatshading=True,
-                              lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
+    light = dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)
+    col = materials.color(S.get("material", ""))
+    mk = lambda vv, ff, c=col, **kw: go.Mesh3d(x=vv[:, 0], y=vv[:, 1], z=vv[:, 2], i=ff[:, 0], j=ff[:, 1], k=ff[:, 2],
+                                               color=c, flatshading=True, lighting=light, **kw)
+    if holes is None:
+        fig = go.Figure(mk(v, f))
+    else:
+        h = holes(v, f)
+        if flip:
+            v = v * np.array([1.0, -1.0, -1.0])
+            h["threads"] = [(tv * np.array([1.0, -1.0, -1.0]), tf, c, tt) for tv, tf, c, tt in h["threads"]]
+        lab = dict(hovertemplate="%{hovertext}<extra></extra>", hoverlabel=dict(bgcolor="white", font=dict(size=13)))
+        tr = [mk(v, f[h["plain"]], hoverinfo="skip"), mk(v, f[h["hole"]], hovertext=h["text"], **lab)]
+        tr += [mk(tv, tf, c, hovertext=[tt] * len(tv), **lab) for tv, tf, c, tt in h["threads"]]
+        fig = go.Figure(tr)
     if far:
         fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                           scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
@@ -1921,7 +1941,7 @@ def _assembly_detail(plv, gfeed):
     try:
         fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), screws=screws, guide=guide, explode=explode,
                                       feed_color=materials.color(S.get("material", "")), below=below)
-        st.plotly_chart(fig, width="stretch")
+        st.plotly_chart(fig, width="stretch", config=_NO_WHEEL)
     except Exception as ex_:
         _diag.log_exc("assembly 3D view")
         st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -1941,7 +1961,7 @@ def _assembly_detail(plv, gfeed):
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
-    from feedlab import flanges, mounting
+    from feedlab import flanges, holes3d, mounting
     from feedlab.waveguide import RECT_WG as _RWG
     geo = current_geometry()
     wg = S.get("wr_wg")
@@ -2067,14 +2087,22 @@ with tabs[6], contextlib.suppress(_Skip):
             try:
                 pv, pf = plate.mesh(plv)
                 v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.3, -1.45, 1.2), far=False), width="stretch")
+                                          (1.3, -1.45, 1.2), far=False,
+                                          holes=holes3d.annotate("plate", plv, gfeed, system, i18n.tr)),
+                                width="stretch", config=_NO_WHEEL)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
-                bv, bf = cad.mesh(gfeed)
+                # the drilled base and the first millimetres of the horn, turned over (base up, lit from above): a
+                # corrugated horn is far wider than its base and hid it; seen from below it was all one dark grey
+                _w = max(plv.outer, float(gfeed.params.get("flange_diam") or 0.0),
+                         float(gfeed.params.get("base_square") or 0.0)) + 2.0
+                bv, bf = cad.mesh_base(gfeed, 4.0, None, _w)
                 v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.4, -1.4, 0.55), far=False), width="stretch")
+                                          (1.3, -1.45, 1.2), far=False, flip=True,
+                                          holes=holes3d.annotate("feed", plv, gfeed, system, i18n.tr)),
+                                width="stretch", config=_NO_WHEEL)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
