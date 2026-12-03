@@ -910,11 +910,17 @@ if not _missing():
     S["tweak_sig"] = _sig
 
 # Barra dei tab su più righe: tutti i tab visibili senza scroll orizzontale.
+# Niente rettangolo grigio intorno alla pagina: è il contorno di focus del contenitore scorrevole di Streamlit
+# (anello disegnato da stMain::before, stMain ha tabindex=0) che compare dopo un clic seguito da un tasto (PagGiù, frecce, spazio).
 _st.markdown("""<style>
 [data-testid="stTabs"] [role="tablist"] {flex-wrap:wrap !important; overflow:visible !important; row-gap:2px}
 [data-testid="stTabs"] [role="tablist"] ~ button {display:none}
 div[data-baseweb="tab-highlight"] {display:none}
 button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 currentColor}
+[data-testid="stMain"]:focus, [data-testid="stMain"]:focus-visible,
+[data-testid="stSidebarContent"]:focus, [data-testid="stSidebarContent"]:focus-visible {outline:none !important}
+[data-testid="stMain"]::before, [data-testid="stMain"]::after,
+[data-testid="stSidebarContent"]::before, [data-testid="stSidebarContent"]::after {box-shadow:none !important}
 </style>""", unsafe_allow_html=True)
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
