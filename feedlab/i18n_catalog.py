@@ -2003,4 +2003,15 @@ ENTRIES = [
     ('fori spostati di', 'holes offset by'),
     ('troppo piccolo per la vite', 'too small for the screw'),
     ('filettato prof.', 'threaded, depth'),
+    ('Unità di misura', 'Units'),
+    ('Pollici (inch)', 'Inch'),
+    ('Metrico (mm)', 'Metric (mm)'),
+    ("ogni misura è mostrata in mm e in pollici: prima l'unità scelta, l'altra tra parentesi. "
+     "È la stessa scelta delle viti (Pollici UNC / Metriche) nella scheda del montaggio",
+     "every length is shown in mm and in inches: the chosen unit first, the other one in brackets. "
+     "It is the same choice as the screws (Inch UNC / Metric) in the mounting tab"),
+    ("è anche l'unità di misura dell'interfaccia: con Pollici (UNC) le misure sono "
+     "in pollici con i mm tra parentesi, con Metriche in mm con i pollici tra parentesi",
+     "it is also the unit of the interface: with Inch (UNC) lengths are in inches with mm in brackets, "
+     "with Metric in mm with inches in brackets"),
 ]

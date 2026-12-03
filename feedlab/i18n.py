@@ -16,6 +16,8 @@ import locale
 import os
 import re
 
+from . import units
+
 LANGS = {"it": "Italiano", "en": "English"}
 INNO_LANG = {"italian": "it", "english": "en"}
 
@@ -130,38 +132,45 @@ def default_lang() -> str:
 
 
 def translate_figure_mpl(fig) -> None:
-    """Translate every text of a matplotlib figure (PDF drawings, report plots)."""
-    if _lang == "it":
-        return
+    """Translate every text of a matplotlib figure (PDF drawings, report plots); lengths also in inches."""
     from matplotlib.text import Text
     for t in fig.findobj(Text):
         s = t.get_text()
         if s:
-            t.set_text(tr(s))
+            n = _t(s)
+            if n != s:
+                t.set_text(n)
 
 
 def translate_plotly(fig):
-    if _lang == "it" or fig is None:
+    """Plotly figure: texts translated, lengths («N mm») also in inches — titles, annotations, hover texts."""
+    if fig is None:
         return fig
     try:
         lay = fig.layout
         if lay.title and lay.title.text:
-            lay.title.text = tr(lay.title.text)
+            lay.title.text = _t(lay.title.text)
         for ax in ("xaxis", "yaxis", "yaxis2"):
             a = getattr(lay, ax, None)
             if a is not None and a.title and a.title.text:
-                a.title.text = tr(a.title.text)
+                a.title.text = _t(a.title.text)
         if lay.scene:
             for ax in ("xaxis", "yaxis", "zaxis"):
                 a = getattr(lay.scene, ax)
                 if a.title and a.title.text:
-                    a.title.text = tr(a.title.text)
+                    a.title.text = _t(a.title.text)
         for an in lay.annotations or []:
             if an.text:
-                an.text = tr(an.text)
+                an.text = _t(an.text)
         for d in fig.data:
             if getattr(d, "name", None):
-                d.name = tr(d.name)
+                d.name = _t(d.name)
+            for k in ("hovertemplate", "hovertext", "text"):
+                v = getattr(d, k, None) if k in d else None
+                if isinstance(v, str) and "mm" in v:
+                    setattr(d, k, _t(v))
+                elif isinstance(v, (list, tuple)) and v and any(isinstance(x, str) and "mm" in x for x in v):
+                    setattr(d, k, [_t(x) for x in v])
     except Exception:
         pass
     return fig
@@ -176,59 +185,74 @@ _CHOICE = {"selectbox", "radio", "multiselect", "select_slider", "pills", "segme
 _CONTAINERS = {"columns", "tabs", "expander", "popover", "container", "empty", "form"}
 _KW = ("help", "label", "text", "placeholder", "caption")
 _HANDLED = _ARG0 | _CHOICE | _CONTAINERS | {"metric", "write", "tabs", "dataframe", "table", "plotly_chart", "progress",
-                                            "set_page_config"}
+                                            "set_page_config", "data_editor"}
 
 
 def _tr_data(data):
-    if _lang == "it":
-        return data
-    if isinstance(data, list) and data and all(isinstance(r, dict) for r in data):
-        return [{tr(k): (tr(v) if isinstance(v, str) else v) for k, v in r.items()} for r in data]
-    if isinstance(data, dict):
-        return {tr(k): ([tr(x) if isinstance(x, str) else x for x in v] if isinstance(v, list) else
-                        (tr(v) if isinstance(v, str) else v)) for k, v in data.items()}
-    return data
-
-
-def _call(fn, name, *args, **kw):
     if _lang != "it":
-        args = list(args)
-        if name in _ARG0 and args and isinstance(args[0], str):
-            args[0] = tr(args[0])
-        for k in _KW:
+        if isinstance(data, list) and data and all(isinstance(r, dict) for r in data):
+            data = [{tr(k): (tr(v) if isinstance(v, str) else v) for k, v in r.items()} for r in data]
+        elif isinstance(data, dict):
+            data = {tr(k): ([tr(x) if isinstance(x, str) else x for x in v] if isinstance(v, list) else
+                            (tr(v) if isinstance(v, str) else v)) for k, v in data.items()}
+    return units.dual_rows(data)            # every length also in inches (units.py)
+
+
+def _t(s):
+    """Interface text: translated, and every «N mm» also in inches (chosen unit first)."""
+    return units.dual(tr(s)) if isinstance(s, str) else s
+
+
+_MM_LABEL = re.compile(r"\((?:mm|mm,[^)]*)\)|\bmm\)|\(mm\b")
+
+
+def _call(fn, name, *args, _box=None, **kw):
+    args = list(args)
+    if name in _ARG0 and args and isinstance(args[0], str):
+        args[0] = _t(args[0])
+    for k in _KW:
+        if isinstance(kw.get(k), str):
+            kw[k] = _t(kw[k])
+    if name in _CHOICE:
+        ff = kw.get("format_func", str)
+        kw["format_func"] = lambda v, _f=ff: _t(str(_f(v)))
+    elif name == "metric":
+        for i in range(min(len(args), 3)):
+            if isinstance(args[i], str):
+                args[i] = _t(args[i])
+        for k in ("value", "delta"):
             if isinstance(kw.get(k), str):
-                kw[k] = tr(kw[k])
-        if name in _CHOICE:
-            ff = kw.get("format_func", str)
-            kw["format_func"] = lambda v, _f=ff: tr(str(_f(v)))
-        elif name == "metric":
-            for i in range(min(len(args), 3)):
-                if isinstance(args[i], str):
-                    args[i] = tr(args[i])
-            if isinstance(kw.get("delta"), str):
-                kw["delta"] = tr(kw["delta"])
-        elif name == "write":
-            args = [tr(a) if isinstance(a, str) else _tr_data(a) if isinstance(a, dict) else a for a in args]
-        elif name == "tabs" and args:
-            args[0] = [tr(x) for x in args[0]]
-        elif name in ("dataframe", "table"):
-            if args:
-                args[0] = _tr_data(args[0])
-            elif "data" in kw:
-                kw["data"] = _tr_data(kw["data"])
-        elif name == "plotly_chart" and args:
-            translate_plotly(args[0])
-        elif name == "progress" and len(args) > 1 and isinstance(args[1], str):
-            args[1] = tr(args[1])
-        elif name == "set_page_config" and isinstance(kw.get("page_title"), str):
-            kw["page_title"] = tr(kw["page_title"])
-        elif name in ("text_input", "text_area") and len(args) > 1 and isinstance(args[1], str):
-            args[1] = tr(args[1])
+                kw[k] = _t(kw[k])
+    elif name == "write":
+        args = [_t(a) if isinstance(a, str) else _tr_data(a) if isinstance(a, dict) else a for a in args]
+    elif name == "tabs" and args:
+        args[0] = [_t(x) for x in args[0]]
+    elif name in ("dataframe", "table"):
+        if args:
+            args[0] = _tr_data(args[0])
+        elif "data" in kw:
+            kw["data"] = _tr_data(kw["data"])
+    elif name == "plotly_chart" and args:
+        translate_plotly(args[0])
+    elif name == "progress" and len(args) > 1 and isinstance(args[1], str):
+        args[1] = _t(args[1])
+    elif name == "set_page_config" and isinstance(kw.get("page_title"), str):
+        kw["page_title"] = tr(kw["page_title"])
+    elif name in ("text_input", "text_area") and len(args) > 1 and isinstance(args[1], str):
+        args[1] = tr(args[1])
     res = fn(*args, **kw)
     if name in _CONTAINERS:
         if isinstance(res, (list, tuple)):
             return [Proxy(r) for r in res]
         return Proxy(res)
+    if name in ("number_input", "slider") and _box is not None and isinstance(res, (int, float)) \
+            and not isinstance(res, bool):
+        lab = args[0] if args and isinstance(args[0], str) else kw.get("label", "")
+        if isinstance(lab, str) and _MM_LABEL.search(lab) and not kw.get("label_visibility") == "collapsed":
+            try:                                # a length typed in mm: its value in inches right below
+                _box.caption("= " + units.other(float(res), 3))
+            except Exception:
+                pass
     return res
 
 
@@ -243,7 +267,7 @@ class Proxy:
         if name == "sidebar":
             return Proxy(a)
         if name in _HANDLED and callable(a):
-            return functools.partial(_call, a, name)
+            return functools.partial(_call, a, name, _box=self._o)
         return a
 
     def __setattr__(self, name, value):

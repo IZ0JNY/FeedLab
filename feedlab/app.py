@@ -37,7 +37,7 @@ def _T(tpl: str, **kw) -> str:
 st = i18n.wrap(_st)
 
 from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
-                     reflector, wizard)
+                     reflector, units, wizard)
 from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
 
 S = st.session_state
@@ -51,6 +51,18 @@ def _fragment(fn):
 if "lang" not in S:
     S.lang = i18n.default_lang()
 i18n.set_lang(S.lang)
+# lengths in mm and inch everywhere (feedlab/units.py): the chosen unit first. The choice is the «Viti» one of
+# the Mounting tab (Pollici (UNC) / Metriche (M)), also offered in the sidebar; it survives tab changes.
+if "unit_pref" not in S:
+    try:
+        S["unit_pref"] = openems_local.load_settings().get("units") or "imperial"
+    except Exception:
+        S["unit_pref"] = "imperial"
+if "mount_sys" in S:
+    S["unit_pref"] = S["mount_sys"]
+else:
+    S["mount_sys"] = S["unit_pref"]
+units.set_system(S["unit_pref"])
 st.set_page_config(page_title="FeedLab — Laboratorio di Progettazione di feed/illuminatori a microonde", page_icon="📡", layout="wide")
 from feedlab import beta as _beta
 _bst = _beta.status()
@@ -660,6 +672,16 @@ PARAM_NAMES = {
 
 
 # ---------------------------------------------------------------- sidebar
+def _set_units(src: str = "units_sys"):
+    v = S.get(src) or "imperial"
+    S["unit_pref"] = S["mount_sys"] = v
+    units.set_system(v)
+    try:
+        openems_local.save_settings(units=v)
+    except Exception:
+        pass
+
+
 def _set_lang():
     i18n.set_lang(S.lang)
     try:
@@ -869,6 +891,11 @@ with st.sidebar:
     st.caption(f"Versione {feedlab.__version__}{' BETA TEST' if _bst['beta'] else ''} · © Ivan De Cesaris IZ0JNY")
     st.selectbox("Lingua / Language", list(i18n.LANGS), key="lang", format_func=lambda k: i18n.LANGS[k],
                  on_change=_set_lang)       # chosen in the installer; here for the portable version
+    S["units_sys"] = S["mount_sys"]
+    st.radio("Unità di misura", list(units.SYSTEMS), key="units_sys", horizontal=True, on_change=_set_units,
+             format_func=lambda k: {"imperial": "Pollici (inch)", "metric": "Metrico (mm)"}[k],
+             help="ogni misura è mostrata in mm e in pollici: prima l'unità scelta, l'altra tra parentesi. "
+                  "È la stessa scelta delle viti (Pollici UNC / Metriche) nella scheda del montaggio")
     if st.button("ℹ️ Credits", key="credits_btn", help="Autore, versione e tutte le fonti"):
         _credits_dialog()
     if st.button("🔄 Controlla aggiornamenti", key="upd_btn", help="chiede a GitHub se c'è una versione più nuova"):
@@ -1957,8 +1984,11 @@ with tabs[6], contextlib.suppress(_Skip):
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
             if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
-                S["mount_sys"] = "imperial"
+                S["mount_sys"] = S.get("unit_pref", "imperial")
             system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
+                              on_change=_set_units, args=("mount_sys",),
+                              help="è anche l'unità di misura dell'interfaccia: con Pollici (UNC) le misure sono "
+                                   "in pollici con i mm tra parentesi, con Metriche in mm con i pollici tra parentesi",
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
