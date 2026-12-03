@@ -40,13 +40,14 @@ def test_good_assemblies_are_ready(kind, f, wg, scheme):
     assert all(i.checked for i in items)                   # every point says what it verified
 
 
-def test_no_commercial_length_is_a_problem_with_its_fix():
-    """WR-42 waveguide screwed into a 3.6 mm plate: no 4-40 length fits a 4.6 mm flange; the fix proposes the relief holes."""
+def test_no_exact_length_takes_a_washer():
+    """WR-42 waveguide screwed into a 3.6 mm plate, 4.6 mm flange: no 4-40 length fits exactly; 5/16" with a #4
+    washer does (a warning, not «not ready»); a 1 mm plate has no solution at all."""
     items = {i.key: i for i in P.check(*_build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial"))}
-    assert items["length"].status == "fail"
-    assert "Fori passanti (solo sfogo" in items["length"].problems[0][2]
-    plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed", "imperial", base_holes="flange")
-    assert {i.key: i for i in P.check(plv, g)}["length"].status == "ok"
+    assert items["length"].status == "warn"
+    assert any("rondella" in p[1] and '5/16"' in p[1] for p in items["length"].problems)
+    from feedlab import flanges
+    assert flanges.guide_screw_length("4-40 UNC", 4.6, 1.0, 0.0, "imperial") is None      # not even with a washer
 
 
 def test_moved_hole_and_small_clearance_are_found():

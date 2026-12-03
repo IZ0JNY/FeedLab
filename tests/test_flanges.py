@@ -31,7 +31,9 @@ def test_mount_every_waveguide(wg, system):
     kinds = [h.kind for h in m.plate_holes]
     # the 4 holes of the flange, same size and position in plate and feed base
     assert kinds.count("clear") == 4
-    assert all(h.dia == pytest.approx(flanges.flange_hole(wg)) for h in m.plate_holes if h.kind == "clear")
+    # metric: the flange hole rounded to 0.1 mm; UNC: the standard inch drill (round MIL Ø3.05 → #31 0.120")
+    want = flanges.flange_hole(wg) if system == "metric" else flanges.clear_drill_in(flanges.flange_hole(wg), wg)[2]
+    assert all(h.dia == pytest.approx(want) for h in m.plate_holes if h.kind == "clear")
     assert flanges.flange_hole(wg) == pytest.approx(math.ceil((flanges.FLANGES[wg].hole or flanges.MIL_HOLE) * 10 - 1e-6) / 10)
     assert sum(h.kind == "cbore_back" for h in m.feed_holes) == 4
     if square and fit:                           # + 4 optional plate→feed flat-head screws, countersunk in the plate
@@ -288,3 +290,16 @@ def test_round_guide_side_thread_follows_the_screw_system():
     from feedlab import mounting
     assert mounting.defaults("round_guide_side", "WR-22", 47.088, "imperial")["thread"] == "4-40 UNC"
     assert mounting.defaults("round_guide_side", "WR-12", 76.032, "metric")["thread"] == "M2.5"
+
+
+def test_unc_holes_are_standard_inch_drills():
+    """Ivan: with UNC screws every hole is a standard inch drill (number drills / tap drills)."""
+    m = flanges.mount("WR-12", "imperial")
+    assert {round(h.dia, 3) for h in m.plate_holes if h.kind == "clear"} == {3.048}       # #31 = 0.120"
+    assert all("punta #31" in h.callout for h in m.plate_holes if h.kind == "clear")
+    t = flanges.mount("WR-75", "imperial", plate_tap=True, base_holes="none")
+    taps = [h for h in t.plate_holes if h.kind == "tap"]
+    assert taps and all(h.dia == pytest.approx(0.1065 * 25.4, abs=1e-3) and "punta #36" in h.callout for h in taps)
+    assert flanges.inch_drill(0, flanges.TAP_DRILL_IN["4-40 UNC"])[0] == "#43"
+    mm = flanges.mount("WR-12", "metric")                 # metric: unchanged, no inch drill
+    assert not [h for h in mm.plate_holes + mm.feed_holes if "punta" in h.callout]
