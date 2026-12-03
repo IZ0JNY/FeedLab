@@ -156,3 +156,16 @@ def test_plate_screw_size_changes_plate_and_base():
         out[ps] = [(h.dia, h.cb_dia) for h in p.mount.plate_holes if A.hole_role(h) == "plate"]
         assert p.mount.plate_screw == ps
     assert out["M3"][0] == (3.2, 6.5) and out["M4"][0][0] > 4.0 and out["M4"][0][1] > 6.5
+
+
+def test_neck_for_screw_heads_keeps_the_inside():
+    """WR-12 Skobelev, screws from the feed side (Ivan, 2026-12-03): the 4-40/M2.5 heads would sit inside the horn
+    body; only the OUTSIDE is narrowed above the base, the inner (RF) profile stays exactly the same."""
+    import numpy as np
+    plv, g = _build("skobelev", 76.032, "WR-12", "round_feed_side")
+    assert g.params.get("head_neck") and any("interno invariato" in n for n in g.notes)
+    n = len(g.profile)
+    assert np.allclose(np.asarray(g.polygons[0])[:n], [(r, z) for z, r in g.profile])   # inner wall = RF profile
+    rn, z1 = g.params["head_neck"][0] / 2, g.params["head_neck"][1]
+    inner = [(z, r) for z, r in g.profile if z <= z1]
+    assert all(rn > r + 0.8 for _, r in inner)                         # wall left in the neck
