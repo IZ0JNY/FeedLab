@@ -1943,7 +1943,7 @@ def _hole_caption(dia, screw, system):
     if not dia:
         return
     if system == "imperial":
-        st.caption(_T('Ø{d:.2f} mm = {i:.3f}" · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
+        st.caption(_T('Ø{i:.3f}" ({d:.2f} mm) · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
     else:
         st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
 
