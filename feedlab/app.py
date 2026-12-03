@@ -1921,10 +1921,21 @@ def _assembly_detail(plv, gfeed):
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
                      help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con la rotella")
     try:
-        fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), screws=screws, guide=guide, explode=explode,
-                                      feed_color=materials.color(S.get("material", "")), below=below,
-                                      transparent=transp)
-        st.plotly_chart(fig, width="stretch")
+        # cut-away detail and, beside it, the whole feed mounted on the plate (not cut, light mesh: smooth to rotate)
+        kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
+                  below=below, frame_w=520)
+        fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), transparent=transp, **kw)
+        fig_w = assembly3d.assembly_fig(plv, gfeed, whole=True, **kw)
+        h_ = max(fig.layout.height, fig_w.layout.height)          # same height side by side, each part refitted
+        if fig.layout.height != h_:
+            fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), transparent=transp, height=h_, **kw)
+        if fig_w.layout.height != h_:
+            fig_w = assembly3d.assembly_fig(plv, gfeed, whole=True, height=h_, **kw)
+        d1, d2 = st.columns(2, gap="medium")
+        d1.caption("Spaccato")
+        d1.plotly_chart(fig, width="stretch")
+        d2.caption("Feed + piastrina montati, interi")
+        d2.plotly_chart(fig_w, width="stretch")
     except Exception as ex_:
         _diag.log_exc("assembly 3D view")
         st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
