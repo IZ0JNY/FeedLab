@@ -807,6 +807,8 @@ Below, the **hole table** compares flange, plate and base **hole by hole**: posi
 
 ### 13.5 🏭 Check: ready for production? (1.0.3)
 
+![«Ready for production» check with the result of each item]({IMG}/s53_mount_check.jpg)
+
 Below the recommended screws, the **🏭 Check: ready for production?** box tells you at a glance whether plate and feed can go to the workshop as they are. The same check is on an extra page of the **assembly PDF**.
 
 - **Green, «Ready for production»**: every item is fine.
