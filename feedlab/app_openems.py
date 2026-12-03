@@ -277,7 +277,7 @@ def _plate_option(S, f0, key: str = "oems_plate") -> dict:
                           "scheda 🔲 Piastrina WR, base e feed. S11 è quello visto dalla guida WR. Spento: solo il feed, "
                           "alimentato dalla sua guida circolare (porta TE11)")
     if pl is None:
-        st.caption(i18n.tr("Per includere la piastrina, progettala prima nella scheda 🔲 Piastrina WR (basta aprirla una volta)."))
+        st.caption(i18n.tr("Per includere la piastrina scegli la guida d'onda nella barra laterale."))
         return {}
     if not on:
         return {}

@@ -172,22 +172,30 @@ def stack(plv, gfeed) -> dict:
 
 
 # ------------------------------------------------------------------ hole check
-def _desc(h, name: str = "", tap_len: float | None = None) -> str:
+def _dia(mm: float, system: str = "metric") -> str:
+    """Hole diameter for the hole table: always mm, with UNC screws the inch value too (Ivan's rule: both units
+    only on holes and screws); the same 2 decimals in every column (the table showed «Ø3.05» for the flange and
+    «Ø3.048» for the plate, without unit, check 1.0.4)."""
+    t = f"Ø{mm:.2f} mm"
+    return f'{t} ({mm / 25.4:.3f}")' if system == "imperial" else t
+
+
+def _desc(h, name: str = "", tap_len: float | None = None, system: str = "metric") -> str:
     if h is None:
         return "—"
     if h.kind == "tap":
-        return f"{name} filettato" + (" passante" if tap_len is None else f" prof. {tap_len:.1f}")
+        return f"{name} filettato" + (" passante" if tap_len is None else f" prof. {tap_len:.1f} mm")
     if h.kind in ("dowel", "pin"):
-        return f"Ø{h.dia:g} pin"
-    s = f"Ø{h.dia:g} passante"
+        return f"{_dia(h.dia, system)} pin"
+    s = f"{_dia(h.dia, system)} passante"
     if h.kind == "csk":
-        s += f", svasatura Ø{h.cb_dia:g}"
+        s += f", svasatura {_dia(h.cb_dia, system)}"
     elif h.cb_dia and h.cb_depth:
-        s += f", lamatura Ø{h.cb_dia:g}"
+        s += f", lamatura {_dia(h.cb_dia, system)}"
     return s
 
 
-def hole_check(plv, gfeed) -> tuple[list[dict], float, list[str]]:
+def hole_check(plv, gfeed, system: str | None = None) -> tuple[list[dict], float, list[str]]:
     """Rows (one per hole position) comparing waveguide flange, plate and feed base; the largest position
     offset (mm) and the problems found (holes missing in a part, through holes too small for the screw)."""
     st = stack(plv, gfeed)
@@ -195,6 +203,8 @@ def hole_check(plv, gfeed) -> tuple[list[dict], float, list[str]]:
     if pm is None or fm is None:
         return [], 0.0, []
     rows, problems, worst = [], [], 0.0
+    if system is None:
+        system = "imperial" if "UNC" in (fm.screw or "") else "metric"
     guide = st["guide"]["holes"] if st["guide"] else []
     screws = {(round(s.x, 3), round(s.y, 3)): s for s in st["screws"]}
 
@@ -237,20 +247,20 @@ def hole_check(plv, gfeed) -> tuple[list[dict], float, list[str]]:
                 crossed.append(type(ph)(gh[0], gh[1], gh[2], "clear", ""))
             small = [h.dia for h in crossed if h.dia <= dmaj]
             if small:
-                ok, why = False, f"foro Ø{min(small):g} troppo piccolo per la vite {sc.name}"
+                ok, why = False, f"foro {_dia(min(small), system)} troppo piccolo per la vite {sc.name}"
         if not ok:
             problems.append(why)
         worst = max(worst, off if math.isfinite(off) else 0.0)
         g_txt = "—"
         if gh is not None:
             g_txt = (f"{st['guide']['screw']} filettato passante" if gh[3] == "tap" else
-                     f"Ø{gh[2]:g} pin" if gh[3] == "dowel" else f"Ø{gh[2]:g} passante")
+                     f"{_dia(gh[2], system)} pin" if gh[3] == "dowel" else f"{_dia(gh[2], system)} passante")
         f_name = (fm.thread if fm.base_holes == "tap" else "") if role == "flange" else (fm.plate_screw or "")
         f_len = None if (fh is None or fh.depth is None) else (fm.tap_depth or fh.depth)
         rows.append({"Foro": ROLE_NAME[role], "x (mm)": round(ph.x, 2), "y (mm)": round(ph.y, 2),
                      "Flangia della guida": g_txt if role != "plate" else "—",
-                     "Piastrina": _desc(ph, fm.screw),
-                     "Base del feed": "nessun foro (vite nella piastrina)" if no_base else _desc(fh, f_name, f_len),
+                     "Piastrina": _desc(ph, fm.screw, system=system),
+                     "Base del feed": "nessun foro (vite nella piastrina)" if no_base else _desc(fh, f_name, f_len, system),
                      "Vite": name or "—",
                      "Esito": "✓ coincidono" if ok else "⚠ " + why})
     return rows, worst, problems
