@@ -45,10 +45,17 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in versions 1.0.2 and 1.0.1
+### 1.4 What's new in versions 1.0.3, 1.0.2 and 1.0.1
 
 | What's new | Where | Section |
 |---|---|---|
+| **1.0.3 · «Ready for production» check**: a box checks hole alignment, screws and threads, screw lengths, heads, minimum walls, counterbores and the RF interior; green, yellow or red result with the fix for each problem, also on a page of the assembly PDF | 🔩 Feed + matching plate assembly | §13.5 |
+| **1.0.3 · Recommended screws and recommended scheme**: for each scheme FeedLab proposes the commercial screw length (e.g. «4 × M3×12») and marks the recommended scheme with the reason; new field for the thickness of your waveguide flange | 🔩 Feed + matching plate assembly | §13.1, §13.2 |
+| **1.0.3 · Plate screwed to the base**: the feed base can stay without holes (default) or have clearance holes only for the tips of the waveguide screws; warning when the counterbore exceeds 40% of the plate thickness; when the screw heads would end up inside the horn the outside of the feed is narrowed above the base (interior unchanged); M2 thread also on round flanges | 🔩 Feed + matching plate assembly | §13.2, §13.3 |
+| **1.0.3 · Holes in the 3D views**: hovering a hole of plate or feed shows type, diameter, screw, counterbore or thread with pitch; threaded holes have the true thread, coloured as in the detail; the mouse wheel scrolls the page instead of zooming | 🔩 Feed + matching plate assembly | §13.3 |
+| **1.0.3 · 3D coupling detail**: **See-through parts** (screws and counterbores show inside flange, plate and base), longer feed and waveguide, and next to the cut-away the **Feed + plate assembled, whole** view | 🔩 Feed + matching plate assembly | §13.4 |
+| **1.0.3 · Section scheme with numbered legend** and **robust band change**: every part of the scheme has a number explained in the legend; changing band several times in a row, plate and assembly always use the waveguide of the chosen band, and the cutoff error says which waveguide, its cutoff and the minimum size | 🔩 Assembly · 🔲 WR plate · sidebar | §13.1, §14 |
+| **1.0.3 · Other fixes**: units stay in mm; only holes and screws also show inches when the screws are UNC; with the English interface the generated files have English names (`_plate`, `_data`, `_dish`…); no more grey rectangle around the page after keyboard scrolling | various | §13.1, §17.1 |
 | **1.0.2 · Waveguide with round flange**: from 47 GHz up (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, round MIL flanges) the sidebar field is called **Waveguide, round flange** instead of «Rectangular waveguide»; the same in the WR plate tab, in the PDF drawings and in the report | sidebar · 🔲 WR plate | §3.1, §6.1, §14 |
 | **1.0.2 · UNC screws by default**: standard flanges use inch (UNC) screws, so FeedLab starts with **Inch (UNC)**; with **Metric (M)** it proposes the metric screw that fits the standard holes (WR-90 M4, WR-75 … WR-34 M3, WR-28 and the round flanges from 47 GHz M2.5) | 🔩 Feed + plate assembly | §13.1, §22.3 |
 | **1.0.2 · 3D views without distortion**: every 3D view uses an orthographic projection and shows the whole part at 90% of the frame; round plates no longer look bent and the 3D pattern is shown whole | 🌐 3D pattern · 🧊 3D model · 🔩 Assembly · 🔲 WR plate | §11, §12, §13.3 |
@@ -187,7 +194,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 ### 3.1 Sidebar (§6)
 
 - Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
-- **Name and version** at the top of the sidebar (📡 FeedLab 1.0.2): you always see which version you are using.
+- **Name and version** at the top of the sidebar (📡 FeedLab 1.0.3): you always see which version you are using.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
 - **ℹ️ About materials**: comparison table of 27 materials (conductivity, roughness, losses relative to copper, machinability, price, availability, weather resistance, treatments, pros and cons).
 - **Feed material** (at start-up **Aluminium 6082/6061 T6**) with σ, skin depth δ at your frequency and a practical note.
@@ -711,19 +718,23 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 ### 13.1 Screws and scheme
 
-**Screws**: **Inch (UNC)**, the default from 1.0.2 because standard flanges are in inches, or **Metric (M)**. With metric FeedLab proposes the screw that fits the standard holes of the flange: WR-90 M4, WR-75 … WR-34 M3, WR-28 and all round flanges from 47 GHz M2.5 (an M3 does not fit 3.05 mm holes). The hole diameters stay those of the standard flange. Then choose the **Assembly scheme**:
+**Screws**: **Inch (UNC)**, the default from 1.0.2 because standard flanges are in inches, or **Metric (M)**. With metric FeedLab proposes the screw that fits the standard holes of the flange: WR-90 M4, WR-75 … WR-34 M3, WR-28 and all round flanges from 47 GHz M2.5 (an M3 does not fit 3.05 mm holes). The hole diameters stay those of the standard flange. Below the Ø field the reference screw appears, for example «Ø3.10 mm · clearance hole for M2.5 screws»; only with UNC screws inches too: «Ø3.10 mm (0.122") · clearance hole for 4-40 UNC screws». Every other size in the app stays in mm. Then choose the **Assembly scheme**: from **1.0.3** the best scheme for your flange is marked **— recommended** and a green box explains why (square flanges: plate screwed to the base; round flanges: waveguide screws threaded into the base + pins).
 
 | Scheme | How it is assembled | What FeedLab sets |
 |---|---|---|
 | **Screws from the feed side** | the screws enter from the feed side, head in the counterbore of the base, go through base and plate and screw into the waveguide flange | clearance holes in base and plate (flange Ø rounded to the tenth: WR-42 3.07 → 3.1), counterbore in the base |
 | **Screws from the waveguide side** | the waveguide screws go through flange and plate and screw into the base | threaded through holes in the base (24 GHz M3, 10 GHz M4…), clearance holes in the plate |
-| **Plate screwed to the feed base with counterbored screws (waveguide screwed into the plate)** | the waveguide screws into the plate; 4 socket-head screws (WR-42: M2.5) in the plate counterbores fix it to the base | flange holes threaded M3 6H in the plate, 4 plate → feed screws on the axes (WR-42: at 9.00 mm), blind threaded holes in the feed |
-| **From 47 GHz: screws from the feed side + pins / waveguide screws threaded into the base + pins** | round MIL flange; the flange pins align everything | clearance or threaded holes (4-40 UNC, M2.5 with metric), pin holes in plate and base |
+| **Plate screwed to the feed base with counterbored screws (waveguide screwed into the plate)** | the waveguide screws into the plate; 4 socket-head screws (WR-42: M2.5) in the plate counterbores fix it to the base | flange holes threaded M3 6H in the plate, 4 plate → feed screws on the axes (WR-42: at 9.00 mm), blind threaded holes in the feed; at the flange positions the base has **no holes** (default) or **clearance holes** only for the tips of the waveguide screws (1.0.3) |
+| **From 47 GHz: screws from the feed side + pins / waveguide screws threaded into the base + pins** | round MIL flange; the flange pins align everything | clearance or threaded holes (4-40 UNC, M2.5 with metric; from 1.0.3 also M2, 3-48 or 2-56, with a warning), pin holes in plate and base |
 | **No holes** | fixing is up to you | nothing |
 
 ![Scheme with the plate screwed to the feed base]({IMG}/s22_mount_plate.jpg)
 
-On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths.
+On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths. From **1.0.3** every part has a **number** explained in the legend at the top right: 1 waveguide flange screw (with its name, e.g. M3 or 4-40 UNC), through hole (white around the screw), threaded hole (thread lines), counterbore for the head, alignment pin (silver), plate → feed screw (purple). With «No holes» the scheme says «no holes: fixing is up to you».
+
+**Recommended screws (1.0.3).** Below the options, a blue box lists for each group of screws the nearest **commercial length** that does not bottom out (ISO 4762 / ASME B18.3; plate → feed screws: 2 × thickness rule), for example «4 × M3×12» or «4 × 4-40 UNC × 5/16" (7.9 mm)». To compute them FeedLab uses the **Thickness of the external waveguide flange (mm, measure yours)**: measure it on your flange. The 3D detail (§13.4) draws the screws at that length, and tooltips and the «Screw» column of the hole table show the same size.
+
+When you change band, plate and assembly always use the feed's circular waveguide and the WR waveguide of the band chosen now. If one of the two is below cutoff, the error says which one, its cutoff and the minimum size, for example «24.048 GHz is below the cutoff of the feed's circular waveguide: Ø2.50 mm (0.098") has its TE11 cutoff at 70.27 GHz. At 24.048 GHz the diameter must be at least 7.31 mm (0.288")».
 
 Below the 3D views of plate and feed there is the **🔍 3D detail of the plate – feed coupling** (§13.4).
 
@@ -747,6 +758,8 @@ Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. Each sche
 | **Plate outer size (mm, empty = automatic)** | as the flange, larger if the plate screws need it (WR-42 + M2.5: 25.5 mm) | you can type your own (for example 27.86) |
 | **Outer corner radius (mm)** | 2 mm (square plates) | |
 | **Plate thickness (mm, empty = computed λ/4)** | the computed λ/4 | it changes **only if you set it**; a thicker body has a pocket on the feed side |
+| **Feed-base holes at the flange positions** (1.0.3, «plate screwed to the base» scheme) | No holes (the waveguide screws end in the plate) | or **Clearance holes** (only for the tips of the waveguide screws); 3D, table, PDF and STEP follow the choice |
+| **Thickness of the external waveguide flange (mm, measure yours)** (1.0.3) | standard flange thickness | used for the recommended screws |
 
 ![Advanced menu: plate screws, size and thickness]({IMG}/s24_mount_adv2.jpg)
 
@@ -756,11 +769,14 @@ Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. Each sche
 
 Below, the **plate** and the **feed with the drilled base** in 3D are **updated at every change**, with plate size and thickness and base thickness. FeedLab also checks the assembly and warns you, for example:
 
-- "the screw heads touch the feed body" → lengthen the input waveguide or use screws from the waveguide side;
+- "the screw heads touch the feed body" → lengthen the input waveguide or use screws from the waveguide side; from 1.0.3, when the heads on the feed side would end up inside the horn (for example a WR-12), FeedLab **narrows the outside of the feed** above the base and says so; if no wall is left it warns that the scheme cannot be assembled;
+- "deep counterbore" (1.0.3): when the counterbore of the plate → feed screws exceeds 40% of the plate thickness (for example M4: Ø8 × 4.4 in 9.3 mm) FeedLab suggests the flat countersunk head;
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
-### 13.4 🔍 3D detail of the plate – feed coupling (0.4.34, updated in 1.0.1)
+**Holes on hover (1.0.3).** Hovering a hole of the plate or the feed shows a box with the type of hole (**Waveguide flange hole**, **Plate → feed fixing hole**, **Alignment pin hole**), the diameter, the screw and the counterbore or countersink, for example «Ø 3.2 mm through · screw M3 · counterbore Ø 6.5 mm, depth 3.1 mm». **Threaded holes** are drawn with the true thread, coloured as in the detail (orange = waveguide flange, magenta = plate → feed), and the box gives thread, pitch, tap drill and depth: «Threaded M3, pitch 0.5 mm» or «Threaded 4-40 UNC, pitch 40 threads per inch (0.0250")». With UNC screws the sizes are in inches. The feed view shows the drilled base and the first millimetres of the horn, turned with the base up. Over these 3D views the **mouse wheel scrolls the page** and does not zoom: to zoom use the chart toolbar.
+
+### 13.4 🔍 3D detail of the plate – feed coupling (0.4.34, updated in 1.0.3)
 
 ![3D detail: flange, plate and feed base cut through the holes]({IMG}/s45_mount_detail.jpg)
 
@@ -777,14 +793,39 @@ Below the 3D views, FeedLab assembles **external waveguide flange, plate and fee
 | **Waveguide flange** | shows or hides the flange of the external waveguide |
 | **Parts apart (exploded, mm)** | 0–20 mm: moves the parts apart along the axis |
 | **Point of view** | **From above** or **From below (waveguide side: plate counterbores)** |
+| **See-through parts** (1.0.3) | on by default: waveguide flange, plate and feed base become semi-transparent, screws, threads and pins stay solid with the legend colours (silver pins) |
+
+From **1.0.3** there are two views side by side: the **Cut-away** on the left, **Feed + plate assembled, whole** on the right, the complete feed mounted on plate and waveguide flange, not cut. They share the view direction and height, each at 90% of its frame; the controls apply to both, transparency only to the cut-away. The stretch of feed above the base and of waveguide below the flange are longer, so the assembly reads better.
 
 ![View from below, waveguide side: the plate counterbores]({IMG}/s46_mount_detail_below.jpg)
 
-The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. Since **1.0.1** the plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse and zooms with the wheel.
+The **From below (waveguide side)** view looks at the stack from the WR waveguide side: you see the plate **counterbores** and the screw heads. Since **1.0.1** the plate is mounted as in the drawing, with **counterbores and λ/4 aperture on the waveguide side**; screws and threads no longer flicker when you rotate the view, and every 3D view starts with the camera further away (even more in the exploded view), so you see the whole part. In any case the view rotates by dragging with the mouse; from 1.0.3 the wheel scrolls the page and zoom is in the chart toolbar.
 
 ![Hole check: flange, plate and feed base compared hole by hole]({IMG}/s47_mount_holes.jpg)
 
 Below, the **hole table** compares flange, plate and base **hole by hole**: position, kind of hole, screw and result. When everything matches it says "The *n* holes line up in waveguide flange, plate and feed base (largest offset … mm) and every screw fits its through holes"; otherwise **Holes to check** with the reason (hole missing in a part, through hole too narrow for the screw). With a scheme without holes the table does not appear.
+
+### 13.5 🏭 Check: ready for production? (1.0.3)
+
+Below the recommended screws, the **🏭 Check: ready for production?** box tells you at a glance whether plate and feed can go to the workshop as they are. The same check is on an extra page of the **assembly PDF**.
+
+- **Green, «Ready for production»**: every item is fine.
+- **Yellow, «Can be produced, with warnings»**: it can be built, but something needs a look.
+- **Red, «Not ready yet»**: at least one problem prevents assembly; for each one FeedLab says how to fix it.
+
+| Item | What it checks | Threshold |
+|---|---|---|
+| Holes aligned | every hole lines up in waveguide flange, plate and feed base | offset ≤ 0.01 mm |
+| Clearance holes | every clearance hole is wider than its screw | clearance ≥ 0.05 mm |
+| Threads and tap drills | thread and tap drill match the chosen screw | — |
+| Screw length | a commercial length exists with thread engagement ≥ 1 × d and the tip does not come out | — |
+| Blind holes | metal remains below the bottom of a blind hole | ≥ 0.8 mm |
+| Screw heads | the heads sit in the counterbore and clear of the feed body | — |
+| Minimum walls | metal between hole and edge and between two holes | ≥ 0.8 mm from the edge, ≥ 0.6 mm between holes |
+| Counterbores | counterbore depth compared with the plate thickness | ≤ 40 % |
+| RF interior | the holes do not touch the WR aperture or the circular waveguide | ≥ 0.6 mm from the WR aperture, ≥ 0.8 mm from the circular waveguide |
+
+Each item also says what it measured: in mm, with inches in brackets when the screws are UNC.
 
 ## 14. 🔲 WR plate
 
