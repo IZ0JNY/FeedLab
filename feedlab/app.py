@@ -1938,6 +1938,45 @@ def _assembly_detail(plv, gfeed):
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
+def _hole_caption(dia, screw, system):
+    """Which screw a through hole is for, and its size in inches with UNC screws (3.10 mm is not an M3 hole)."""
+    if not dia:
+        return
+    if system == "imperial":
+        st.caption(_T('Ø{d:.2f} mm = {i:.3f}" · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
+    else:
+        st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
+
+
+def _screw_advice(plv, gfeed, d, system):
+    """Commercial lengths of the blind screws: waveguide → plate (threaded in the plate) and plate → feed."""
+    from feedlab import flanges
+    pm, fm = plv.mount, getattr(gfeed, "mount", None)
+    if pm is None or fm is None:
+        return
+    std = "ASME B18.3" if system == "imperial" else "ISO 4762"
+    lines = []
+    if d.get("plate_tap") and fm.base_holes != "tap":
+        tb = float(gfeed.params.get("flange_thickness", 0.0))
+        room = tb if fm.base_holes != "none" else 0.0
+        g = flanges.guide_screw_length(pm.screw, float(d.get("guide_t") or 4.0), float(plv.body_t), room, system)
+        if g is None:
+            st.warning(_T("Viti della guida {s}: nessuna lunghezza commerciale resta nella piastrina con almeno 1.5 d "
+                          "di filetto: scegli i fori passanti di sfogo nella base o una piastrina più spessa.",
+                          s=pm.screw))
+        else:
+            lines.append(_T("guida → piastrina: 4 × {s} × {L} a brugola ({std}), filetto nella piastrina {e:.1f} mm "
+                            "(flangia della guida {g:.1f} mm)", s=pm.screw, L=g[1], std=std, e=g[2],
+                            g=float(d.get("guide_t") or 4.0)))
+    if fm.plate_screw and fm.screw_len_label:
+        lines.append(_T("piastrina → feed: 4 × {s} × {L} ({std}), nella base del feed {e:.1f} mm",
+                        s=fm.plate_screw, L=fm.screw_len_label,
+                        std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else std,
+                        e=fm.screw_in))
+    if lines:
+        st.info(i18n.tr("Viti consigliate (lunghezze commerciali):") + "\n\n" + "\n".join("- " + x for x in lines))
+
+
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
@@ -1962,10 +2001,15 @@ with tabs[6], contextlib.suppress(_Skip):
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
+            _rec = mounting.recommend(wg, S.f_ghz, (S.get("plate_rf") or (None, 2 * geo.r_input))[1])
             scheme = st.radio("Schema di montaggio", _sch, key=f"mount_scheme_{fl.shape}",
                               index=_sch.index(_prev) if _prev in _sch else len(_sch) - 1,
-                              format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]))
+                              format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]) +
+                              (" — " + i18n.tr("consigliato") if k == _rec else ""))
             st.caption(i18n.tr(mounting.SCHEMES[scheme][1]))
+            if _rec:
+                st.success(_T("Consigliato: {s}. Perché: {w}", s=i18n.tr(mounting.SCHEMES[_rec][0]),
+                              w=i18n.tr(mounting.RECOMMEND_WHY[_rec])))
         d = mounting.defaults(scheme, wg, S.f_ghz, system)
         _scr = flanges.screw_for(wg, system)
         _dfl = flanges.flange_hole(wg)
@@ -1977,16 +2021,30 @@ with tabs[6], contextlib.suppress(_Skip):
             _section_card(mounting, scheme)
         with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
             if d["holes"]:
+                # waveguide screwed into the plate (checkbox below, current value): the feed base needs no hole at the
+                # flange positions; through holes only as a relief for the screw tips, if wanted
+                _ptap_now = fl.shape == "square" and bool(S.get(f"adv_ptap_{k_}", d["plate_tap"]))
+                if d["base_holes"] == "none" and not _ptap_now:
+                    d["base_holes"] = "flange"
                 if d["base_holes"] == "tap":
                     _th = flanges.base_thread_options(wg, S.f_ghz, system)
                     d["thread"] = st.selectbox("Filettatura dei fori nella base", _th, key=f"adv_thread_{k_}")
-                else:
+                if _ptap_now and d["base_holes"] != "tap":
+                    _bh = ["none", "flange"]
+                    d["base_holes"] = st.radio(
+                        "Fori della base del feed ai punti della flangia", _bh, key=f"adv_bh_{k_}",
+                        index=_bh.index(d["base_holes"]) if d["base_holes"] in _bh else 0,
+                        format_func=lambda k: {"none": i18n.tr("Nessun foro (le viti della guida finiscono nella piastrina)"),
+                                               "flange": i18n.tr("Fori passanti (solo sfogo per la punta delle viti della guida)")}[k])
+                if d["base_holes"] not in ("tap", "none"):
                     d["hole_dia"] = st.number_input(_T("Ø fori nella base del feed (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
                                                     min_value=float(_dmin), max_value=float(_dmax), value=float(min(_dfl, _dmax)),
                                                     step=0.1, key=f"adv_bdia_{k_}",
                                                     help="il massimo lascia almeno 1 mm di metallo verso il bordo più vicino")
-                    d["cbore"] = st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
-                                             key=f"adv_cb_{k_}")
+                    _hole_caption(d["hole_dia"], _scr, system)
+                    d["cbore"] = (False if _ptap_now else      # no screw from the feed side: no head to sink
+                                  st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
+                                              key=f"adv_cb_{k_}"))
                     if d["cbore"] and _scr in flanges.CBORE:
                         _cd, _ck = flanges.CBORE[_scr]
                         d["cb_dia"] = st.number_input(_T("Diametro della lamatura (mm, standard {d:g} per la testa {s})", d=_cd, s=_scr),
@@ -1996,11 +2054,18 @@ with tabs[6], contextlib.suppress(_Skip):
                 if fl.shape == "square":
                     d["plate_tap"] = st.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
                                                  value=d["plate_tap"], key=f"adv_ptap_{k_}")
+                if d["plate_tap"]:
+                    from feedlab.assembly3d import guide_thickness as _gth
+                    d["guide_t"] = st.number_input(
+                        "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
+                        float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
+                        help="serve per la lunghezza consigliata delle viti della guida (cieche nella piastrina)")
                 if not d["plate_tap"]:
                     _pdef = d["hole_dia"] or _dfl
                     d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
                                                           min_value=float(_dmin), max_value=float(_dmax),
                                                           value=float(min(_pdef, _dmax)), step=0.1, key=f"adv_pdia_{k_}")
+                    _hole_caption(d["plate_hole_dia"], _scr, system)
                 if fl.shape == "square":
                     _opts = flanges.plate_screw_options(S.f_ghz)
                     if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
@@ -2045,7 +2110,7 @@ with tabs[6], contextlib.suppress(_Skip):
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
                    "pins": d["pins"], "plate_head": d["plate_head"], "plate_tap": d["plate_tap"],
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
-                   "plate_cb_depth": d.get("plate_cb_depth")}
+                   "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t")}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
                 S["mount_cfg"] = cfg
                 geometry.MOUNT.clear()
@@ -2063,6 +2128,7 @@ with tabs[6], contextlib.suppress(_Skip):
                         st.info(_n)
             st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
                            o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
+            _screw_advice(plv, gfeed, d, system)
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
@@ -2172,9 +2238,13 @@ with tabs[7], contextlib.suppress(_Skip):
                                "attraversano flangia e piastrina e si avvitano nella base.",
                                wg=mm_.flange.wg, name=mm_.flange.name, th=mm_.thread)]
                 elif any(h.kind == "tap" for h in mm_.plate_holes):
+                    _rel = [h.dia for h in mm_.feed_holes if flanges.hole_role(h) == "flange"]
                     _txt = [_T("Flangia {wg} {name}: le viti della guida ({screw}) si avvitano nella piastrina (6H); "
                                "nella base del feed fori passanti Ø{d:g}.", wg=mm_.flange.wg, name=mm_.flange.name,
-                               screw=mm_.screw, d=max(h.dia for h in mm_.feed_holes if h.kind == "cbore_back"))]
+                               screw=mm_.screw, d=max(_rel)) if _rel else
+                            _T("Flangia {wg} {name}: le viti della guida ({screw}) si avvitano nella piastrina (6H); "
+                               "nessun foro della flangia nella base del feed.", wg=mm_.flange.wg, name=mm_.flange.name,
+                               screw=mm_.screw)]
                 elif any(h.cb_dia for h in mm_.feed_holes):
                     _txt = [_T("Flangia {wg} {name}: viti {screw} dal lato del feed, con la testa nella lamatura della base; "
                                "attraversano base e piastrina e si avvitano nella flangia della guida.",

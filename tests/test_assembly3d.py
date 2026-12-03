@@ -108,3 +108,51 @@ def test_dowels_sit_in_holes_from_the_plate_side(scheme):
         assert len(z) and z.max() > -T - 1e-6 and z.min() < z0
     fig = A.assembly_fig(plv, g)
     assert any(t.name == "Pin" and t.color == A.COL["pin"] for t in fig.data)
+
+
+@pytest.mark.parametrize("base", ["none", "flange"])
+def test_plate_screwed_feed_base_holes_choice(base):
+    """Waveguide screwed into the plate (Ivan, 2026-12-03): the feed base needs no hole at the flange positions
+    (default) or only through relief holes; never screws from the feed side, counterbores or the «heads touch» note.
+    The plate → feed screws keep their blind tapped holes in the base."""
+    import dataclasses
+    d = mounting.defaults("plate_screwed", "WR-75", 10.368, "metric")
+    assert d["base_holes"] == "none"
+    plv, g = _build("w2imu", 10.368, "WR-75", "plate_screwed") if base == "none" else (None, None)
+    if base != "none":
+        mounting_defaults = mounting.defaults
+        mounting.defaults = lambda *a, **k: {**mounting_defaults(*a, **k), "base_holes": "flange", "cbore": True}
+        try:
+            plv, g = _build("w2imu", 10.368, "WR-75", "plate_screwed")
+        finally:
+            mounting.defaults = mounting_defaults
+    fm = g.mount
+    flange = [h for h in fm.feed_holes if A.hole_role(h) == "flange"]
+    if base == "none":
+        assert not flange
+    else:
+        assert len(flange) == 4 and all(h.kind == "clear" and not h.cb_dia for h in flange)
+    assert not fm.feed_cbore
+    assert len([h for h in fm.feed_holes if A.hole_role(h) == "plate" and h.kind == "tap" and h.depth]) == 4
+    assert not any("teste delle viti" in n or "dal lato del feed" in n for n in g.notes)
+    rows, worst, problems = A.hole_check(plv, g)
+    assert not problems and all(r["Esito"].startswith("✓") for r in rows)
+    st = A.stack(plv, g)
+    fl_screws = [s for s in st["screws"] if s.role == "flange"]
+    lim = 0.0 if base == "none" else st["tb"]                                     # in the plate (or the relief)
+    assert len(fl_screws) == 4 and all(s.z_tip < lim for s in fl_screws)
+    assert fl_screws[0].length and "×" in fl_screws[0].designation                # commercial length, «M3×14»
+    fig = A.assembly_fig(plv, g)
+    assert any((tr.hovertemplate or "").startswith(fl_screws[0].designation) for tr in fig.data)
+    assert {t.part for t in st["threads"] if t.role == "flange"} == {"plate"}
+
+
+def test_plate_screw_size_changes_plate_and_base():
+    """M3 → M4 plate → feed screws: holes, counterbores of the plate and tapped holes of the base follow."""
+    out = {}
+    for ps in ("M3", "M4"):
+        p = plate.design_plate(10.368, "WR-75", 20.0, "V", 1.5, True, holes="metric", plate_screw=ps, plate_tap=True,
+                               base_holes="none")
+        out[ps] = [(h.dia, h.cb_dia) for h in p.mount.plate_holes if A.hole_role(h) == "plate"]
+        assert p.mount.plate_screw == ps
+    assert out["M3"][0] == (3.2, 6.5) and out["M4"][0][0] > 4.0 and out["M4"][0][1] > 6.5
