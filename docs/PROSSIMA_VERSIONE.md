@@ -1,4 +1,11 @@
-# Modifiche per la prossima versione (1.0.3)
+# Modifiche per la prossima versione (1.0.4)
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 1.0.3 (pubblicata)
 
 **Regola:** ogni 5 modifiche si fa una nuova build e la si pubblica su GitHub.
 

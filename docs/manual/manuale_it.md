@@ -45,10 +45,17 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità delle versioni 1.0.2 e 1.0.1
+### 1.4 Novità delle versioni 1.0.3, 1.0.2 e 1.0.1
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **1.0.3 · Controllo «pronto per la produzione»**: un riquadro verifica fori allineati, viti e filetti, lunghezze delle viti, teste, pareti minime, lamature e interno RF; esito verde, giallo o rosso con la correzione per ogni problema, anche in una pagina del PDF del montaggio | 🔩 Montaggio feed + piastrina | §13.5 |
+| **1.0.3 · Viti consigliate e schema consigliato**: per ogni schema FeedLab propone la lunghezza commerciale delle viti (es. «4 × M3×12») e segna lo schema consigliato con il perché; nuovo campo per lo spessore della tua flangia della guida | 🔩 Montaggio feed + piastrina | §13.1, §13.2 |
+| **1.0.3 · Piastrina avvitata alla base**: la base del feed può restare senza fori (predefinito) o avere fori passanti di sfogo per la punta delle viti della guida; avviso se la lamatura supera il 40% dello spessore della piastrina; se le teste delle viti finiscono dentro la tromba l'esterno del feed viene ristretto sopra la base (interno invariato); sulle flange rotonde anche filetto M2; a 24 GHz su piastrine sottili viti M2 a testa cilindrica Phillips | 🔩 Montaggio feed + piastrina | §13.2, §13.3 |
+| **1.0.3 · Fori nel 3D**: passando il cursore su un foro di piastrina o feed compaiono tipo, diametro, vite, lamatura o filetto con passo; i fori filettati hanno il filetto vero, colorato come nel dettaglio; la rotella del mouse scorre la pagina, lo zoom si fa con Ctrl + rotella | 🔩 Montaggio feed + piastrina | §13.3 |
+| **1.0.3 · Dettaglio 3D dell'accoppiamento**: **Pezzi trasparenti** (viti e lamature si vedono dentro flangia, piastrina e base), feed e guida più lunghi, e accanto allo spaccato la vista **Feed + piastrina montati, interi** | 🔩 Montaggio feed + piastrina | §13.4 |
+| **1.0.3 · Schema di sezione con legenda numerata** e **cambio banda robusto**: ogni parte dello schema ha un numero spiegato nella legenda; cambiando banda più volte di fila piastrina e montaggio usano sempre la guida della banda scelta, e l'errore di cutoff dice quale guida, il suo cutoff e la misura minima | 🔩 Montaggio · 🔲 Piastrina WR · barra laterale | §13.1, §14 |
+| **1.0.3 · Altre correzioni**: le unità restano in mm; solo fori e viti mostrano anche i pollici quando le viti sono UNC; con l'interfaccia in inglese i file generati hanno nomi inglesi (`_plate`, `_data`, `_dish`…); niente più rettangolo grigio intorno alla pagina dopo lo scorrimento da tastiera | varie | §13.1, §17.1 |
 | **1.0.2 · Guida con flangia rotonda**: da 47 GHz in su (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, flange rotonde MIL) il campo della barra laterale si chiama **Guida d'onda, flangia rotonda** invece di «Guida d'onda rettangolare»; lo stesso nella scheda Piastrina WR, nei disegni PDF e nel report | barra laterale · 🔲 Piastrina WR | §3.1, §6.1, §14 |
 | **1.0.2 · Viti UNC di default**: le flange standard usano viti in pollici (UNC), quindi FeedLab parte con **Pollici (UNC)**; con **Metriche (M)** propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde da 47 GHz M2.5) | 🔩 Montaggio feed + piastrina | §13.1, §22.3 |
 | **1.0.2 · Viste 3D senza deformazioni**: tutte le viste 3D usano una proiezione ortografica e mostrano il pezzo intero al 90% del riquadro; le piastrine rotonde non sembrano più curve e il lobo 3D si vede tutto | 🌐 Lobo 3D · 🧊 Modello 3D · 🔩 Montaggio · 🔲 Piastrina WR | §11, §12, §13.3 |
@@ -187,7 +194,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 ### 3.1 Barra laterale (§6)
 
 - Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
-- **Nome e versione** in testa alla barra (📡 FeedLab 1.0.2): si vede subito quale versione stai usando.
+- **Nome e versione** in testa alla barra (📡 FeedLab 1.0.3): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
 - **Materiale del feed** (all'avvio **Alluminio 6082/6061 T6**) con σ, profondità di penetrazione δ alla tua frequenza e nota pratica.
@@ -711,19 +718,23 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 ### 13.1 Viti e schema
 
-**Viti**: **Pollici (UNC)**, predefinito dalla 1.0.2 perché le flange standard sono in pollici, oppure **Metriche (M)**. Con le metriche FeedLab propone la vite che passa nei fori standard della flangia: WR-90 M4, WR-75 … WR-34 M3, WR-28 e tutte le flange rotonde da 47 GHz M2.5 (una M3 non passa nei fori da 3.05 mm). I diametri dei fori restano quelli della flangia standard. Poi scegli lo **Schema di montaggio**:
+**Viti**: **Pollici (UNC)**, predefinito dalla 1.0.2 perché le flange standard sono in pollici, oppure **Metriche (M)**. Con le metriche FeedLab propone la vite che passa nei fori standard della flangia: WR-90 M4, WR-75 … WR-34 M3, WR-28 e tutte le flange rotonde da 47 GHz M2.5 (una M3 non passa nei fori da 3.05 mm). I diametri dei fori restano quelli della flangia standard. Sotto il campo Ø compare la vite di riferimento, per esempio «Ø3.10 mm · foro passante per viti M2.5»; solo con le viti UNC anche i pollici: «Ø3.10 mm (0.122") · foro passante per viti 4-40 UNC». Tutte le altre misure dell'app restano in mm. Poi scegli lo **Schema di montaggio**: dalla **1.0.3** lo schema migliore per la tua flangia è segnato **— consigliato** e un riquadro verde spiega perché (flange quadrate: piastrina avvitata alla base; flange rotonde: viti della guida filettate nella base + pin).
 
 | Schema | Come si monta | Cosa imposta FeedLab |
 |---|---|---|
 | **Viti dal lato del feed** | le viti entrano dal lato del feed, testa nella lamatura della base, attraversano base e piastrina e si avvitano nella flangia della guida | fori passanti in base e piastrina (Ø della flangia arrotondato al decimo: WR-42 3.07 → 3.1), lamatura nella base |
 | **Viti dal lato della guida** | le viti della guida attraversano flangia e piastrina e si avvitano nella base | fori filettati passanti nella base (24 GHz M3, 10 GHz M4…), passanti nella piastrina |
-| **Piastrina avvitata alla base del feed con viti in lamatura (guida avvitata alla piastrina)** | la guida si avvita alla piastrina; 4 viti a brugola (WR-42: M2.5) nelle lamature della piastrina la fissano alla base | fori della flangia filettati M3 6H nella piastrina, 4 viti piastrina → feed sugli assi (WR-42: a 9.00 mm), fori filettati ciechi nel feed |
-| **Da 47 GHz: viti dal lato del feed + pin / viti della guida filettate nella base + pin** | flangia rotonda MIL; i pin della flangia allineano tutto | fori passanti o filettati (4-40 UNC, M2.5 con le metriche), fori per i pin in piastrina e base |
+| **Piastrina avvitata alla base del feed con viti in lamatura (guida avvitata alla piastrina)** | la guida si avvita alla piastrina; 4 viti a brugola (WR-42: M2.5) nelle lamature della piastrina la fissano alla base | fori della flangia filettati M3 6H nella piastrina, 4 viti piastrina → feed sugli assi (WR-42: a 9.00 mm), fori filettati ciechi nel feed; ai punti della flangia la base resta **senza fori** (predefinito) oppure ha **fori passanti** di solo sfogo per la punta delle viti della guida (1.0.3) |
+| **Da 47 GHz: viti dal lato del feed + pin / viti della guida filettate nella base + pin** | flangia rotonda MIL; i pin della flangia allineano tutto | fori passanti o filettati (4-40 UNC, M2.5 con le metriche; dalla 1.0.3 anche M2, 3-48 o 2-56, con un avviso), fori per i pin in piastrina e base |
 | **Nessun foro** | fissaggio a cura tua | niente |
 
 ![Schema con la piastrina avvitata alla base del feed]({IMG}/s22_mount_plate.jpg)
 
-A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti.
+A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti. Dalla **1.0.3** ogni parte ha un **numero** spiegato nella legenda in alto a destra: 1 vite della flangia della guida (col nome, es. M3 o 4-40 UNC), foro passante (bianco intorno alla vite), foro filettato (righe del filetto), lamatura per la testa, pin di allineamento (argento), vite piastrina → feed (viola). Con «Nessun foro» lo schema dice «nessun foro: il fissaggio è a cura tua».
+
+**Viti consigliate (1.0.3).** Sotto le opzioni, un riquadro blu elenca per ogni gruppo di viti la **lunghezza commerciale** più vicina che non va a fondo (ISO 4762 / ASME B18.3; viti piastrina → feed: regola 2 × spessore), per esempio «4 × M3×12» oppure «4 × 4-40 UNC × 5/16" (7.9 mm)». Se nessuna lunghezza commerciale va bene esatta, FeedLab propone la successiva con una o due **rondelle piane** sotto la testa (ISO 7089 / SAE), la disegna nel 3D e la segnala come avviso nel controllo (§13.5). A 47 GHz con viti metriche, se nessuna M2.5 ha la lunghezza giusta per la base del feed, il controllo propone il filetto M2 (per esempio M2 × 8 mm). Per calcolarle FeedLab usa lo **Spessore della flangia della guida esterna (mm, misura la tua)**: misuralo sulla tua flangia. Il dettaglio 3D (§13.4) disegna le viti a quella lunghezza, e tooltip e colonna «Vite» della tabella dei fori mostrano la stessa misura.
+
+Se cambi banda, piastrina e montaggio usano sempre la guida circolare del feed e la guida WR della banda scelta ora. Se una delle due guide è sotto il cutoff, l'errore dice quale, il suo cutoff e la misura minima, per esempio «24.048 GHz è sotto il cutoff della guida circolare del feed: Ø2.50 mm (0.098") ha il cutoff TE11 a 70.27 GHz. A 24.048 GHz serve un Ø di almeno 7.31 mm (0.288")».
 
 Sotto le viste 3D di piastrina e feed c'è il **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** (§13.4).
 
@@ -741,12 +752,14 @@ Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema 
 | **Fori della flangia filettati nella piastrina** | attivi con lo schema "piastrina avvitata alla base" | filetto 6H: la guida si avvita alla piastrina |
 | **Ø fori della flangia nella piastrina** | come la base | regola del millimetro di metallo |
 | **4 viti piastrina → feed (nei 4 punti liberi)** | attive con lo schema "piastrina avvitata alla base" | 24 GHz M2.5 o M2, 10 GHz M3 o M4; lunghezza = 2 × spessore della piastrina |
-| **Testa delle viti** | A brugola con lamatura (ISO 4762) | oppure testa piana Phillips svasata (ISO 7046) |
+| **Testa delle viti** | **Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips** (1.0.3) | a 24 GHz, se sotto la lamatura a brugola resterebbero meno di 0.8 mm, usa viti M2 (2-56 UNC) a testa cilindrica Phillips ISO 7045, Ø4.0 × 1.6 mm, in una lamatura Ø4.4 × 1.7 mm; a mano: A brugola con lamatura (ISO 4762), Testa cilindrica Phillips con lamatura (ISO 7045; la M2.5 con un avviso), Testa piana Phillips svasata (ISO 7046) |
 | **Lamatura delle viti nella piastrina: diametro / profondità** | standard per la testa (M2.5: 5.5 × 2.5) | modificabili |
 | **Fori per i pin di allineamento** | attivi con le flange MIL | passanti nella piastrina, 3 mm nella base |
 | **Misura esterna della piastrina (mm, vuoto = automatica)** | come la flangia, più grande se le viti della piastrina lo richiedono (WR-42 + M2.5: 25.5 mm) | puoi scrivere la tua (per esempio 27.86) |
 | **Raggio angoli esterni (mm)** | 2 mm (piastrine quadrate) | |
 | **Spessore della piastrina (mm, vuoto = λ/4 calcolato)** | il λ/4 calcolato | cambia **solo se lo imposti tu**; un corpo più spesso ha una tasca sul lato feed |
+| **Fori della base del feed ai punti della flangia** (1.0.3, schema «piastrina avvitata alla base») | Nessun foro (le viti della guida finiscono nella piastrina) | oppure **Fori passanti** (solo sfogo per la punta delle viti della guida); 3D, tabella, PDF e STEP seguono la scelta |
+| **Spessore della flangia della guida esterna (mm, misura la tua)** (1.0.3) | spessore della flangia standard | serve per le viti consigliate |
 
 ![Menu avanzato: viti della piastrina, misura e spessore]({IMG}/s24_mount_adv2.jpg)
 
@@ -756,11 +769,14 @@ Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema 
 
 Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a ogni modifica**, con misura e spessore della piastrina e spessore della base. FeedLab controlla anche il montaggio e avvisa, per esempio:
 
-- "le teste delle viti toccano il corpo del feed" → allunga la guida d'ingresso o usa le viti dal lato della guida;
+- "le teste delle viti toccano il corpo del feed" → allunga la guida d'ingresso o usa le viti dal lato della guida; dalla 1.0.3, quando le teste dal lato feed finirebbero dentro la tromba (per esempio un WR-12), FeedLab **restringe l'esterno del feed** sopra la base e lo scrive («esterno del feed ristretto sopra la base per lasciare libere le teste delle viti (interno invariato): Ø… × … mm»); se non resta parete avvisa che lo schema non si può montare;
+- "lamatura profonda" (1.0.3): se la lamatura delle viti piastrina → feed supera il 40% dello spessore della piastrina (per esempio M4: Ø8 × 4.4 in 9.3 mm) FeedLab suggerisce la testa piana svasata;
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
-### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed (0.4.34, aggiornato nella 1.0.1)
+**Fori al passaggio del cursore (1.0.3).** Passando il cursore su un foro della piastrina o del feed compare un riquadro con il tipo di foro (**Foro della flangia della guida**, **Foro di fissaggio piastrina → feed**, **Foro del pin di allineamento**), il diametro, la vite e la lamatura o svasatura, per esempio «Ø 3.2 mm passante · vite M3 · lamatura Ø 6.5 mm, profondità 3.1 mm». I **fori filettati** sono disegnati col filetto vero, colorati come nel dettaglio (arancione = flangia della guida, magenta = piastrina → feed), e il riquadro dice filetto, passo, preforo e profondità: «Filettato M3, passo 0.5 mm» oppure «Filettato 4-40 UNC, passo 40 filetti per pollice (0.0250")». Le misure sono in mm; con le viti UNC anche in pollici tra parentesi. La vista del feed mostra il feed intero, girato con la base forata verso l'alto. Sopra questi 3D la **rotella del mouse scorre la pagina** e non zooma: per ingrandire usa **Ctrl + rotella** (⌘ + rotella su Mac); 🏠 nella barra del grafico torna al pezzo intero.
+
+### 13.4 🔍 Dettaglio 3D dell'accoppiamento piastrina – feed (0.4.34, aggiornato nella 1.0.3)
 
 ![Dettaglio 3D: flangia, piastrina e base del feed tagliate attraverso i fori]({IMG}/s45_mount_detail.jpg)
 
@@ -777,14 +793,41 @@ Sotto le viste 3D, FeedLab monta **flangia della guida esterna, piastrina e base
 | **Flangia della guida** | mostra o nasconde la flangia della guida esterna |
 | **Pezzi separati (esploso, mm)** | 0–20 mm: allontana i pezzi lungo l'asse |
 | **Punto di vista** | **Dall'alto** oppure **Da sotto (lato guida: lamature della piastrina)** |
+| **Pezzi trasparenti** (1.0.3) | acceso di default: flangia della guida, piastrina e base del feed diventano semitrasparenti, viti, filetti e pin restano pieni con i colori della legenda (pin argento) |
+
+Dalla **1.0.3** le viste sono due, affiancate: a sinistra lo **Spaccato**, a destra **Feed + piastrina montati, interi**, il feed completo montato su piastrina e flangia della guida, non sezionato. Hanno la stessa direzione di vista e la stessa altezza, ognuna al 90% del suo riquadro; i comandi valgono per entrambe, la trasparenza solo per lo spaccato. Il tratto di feed sopra la base e quello di guida sotto la flangia sono più lunghi, così il montaggio si legge meglio.
 
 ![Vista da sotto, lato guida: le lamature della piastrina]({IMG}/s46_mount_detail_below.jpg)
 
-La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. Dalla **1.0.1** la piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse e si ingrandisce con la rotella.
+La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si vedono le **lamature** della piastrina e le teste delle viti. Dalla **1.0.1** la piastrina è montata come nel disegno, con **lamature e apertura λ/4 dal lato della guida**; viti e filetti non sfarfallano più quando si ruota la vista, e tutte le viste 3D partono con la camera più lontana (nell'esploso ancora di più), così il pezzo si vede intero. In ogni caso la vista si ruota trascinando col mouse; dalla 1.0.3 la rotella scorre la pagina e si ingrandisce con Ctrl + rotella (⌘ + rotella su Mac).
 
 ![Controllo dei fori: flangia, piastrina e base del feed confrontate foro per foro]({IMG}/s47_mount_holes.jpg)
 
 Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per foro**: posizione, tipo di foro, vite ed esito. Se tutto torna compare "I *n* fori coincidono in flangia della guida, piastrina e base del feed (scarto massimo … mm) e ogni vite passa nei fori passanti"; altrimenti **Fori da controllare** con il motivo (foro mancante in un pezzo, foro passante troppo stretto per la vite). Con uno schema senza fori la tabella non compare.
+
+### 13.5 🏭 Controllo: pronto per la produzione? (1.0.3)
+
+![Controllo «pronto per la produzione» con l'esito di ogni voce]({IMG}/s53_mount_check.jpg)
+
+Sotto le viti consigliate, il riquadro **🏭 Controllo: pronto per la produzione?** riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
+
+- **Verde, «Pronto per la produzione»**: tutte le voci sono a posto.
+- **Giallo, «Si può produrre, con avvisi»**: si può costruire, ma c'è qualcosa da guardare.
+- **Rosso, «Non ancora pronto»**: almeno un problema impedisce il montaggio; per ognuno FeedLab dice come correggerlo.
+
+| Voce | Cosa verifica | Soglia |
+|---|---|---|
+| Fori allineati | ogni foro coincide in flangia della guida, piastrina e base del feed | scarto ≤ 0.01 mm |
+| Fori passanti | ogni passante è più largo della sua vite | gioco ≥ 0.05 mm |
+| Filetti e prefori | filetto e preforo coerenti con la vite scelta | — |
+| Lunghezza delle viti | esiste una lunghezza commerciale con filetto in presa ≥ 1 × d e la punta non esce | — |
+| Fori ciechi | sotto il fondo di un foro cieco resta metallo | ≥ 0.8 mm |
+| Teste delle viti | le teste stanno nella lamatura e lontane dal corpo del feed | — |
+| Pareti minime | metallo tra foro e bordo e tra due fori | ≥ 0.8 mm dal bordo, ≥ 0.6 mm tra fori |
+| Lamature | profondità della lamatura rispetto allo spessore della piastrina | ≤ 40 % |
+| Interno RF | i fori non toccano l'apertura WR né la guida circolare | ≥ 0.6 mm dall'apertura WR, ≥ 0.8 mm dalla guida circolare |
+
+Ogni voce dice anche cosa ha misurato: in mm, con i pollici tra parentesi quando le viti sono UNC.
 
 ## 14. 🔲 Piastrina WR
 

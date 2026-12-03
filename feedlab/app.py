@@ -534,6 +534,34 @@ def _section_mark_traces(fig, geo):
     fig.update_layout(meta={"fl_fade": style == "fade", "fl_color": HIGHLIGHT_COLOR})
 
 
+
+def _wheel_js():
+    """3D views (all of them): the mouse wheel scrolls the page, Ctrl + wheel (⌘ + wheel on a Mac) zooms the view
+    (Ivan, 2026-12-03: scrolling the page over a 3D zoomed it into the part). The 🏠 button of the plotly toolbar
+    goes back to the whole part at 90 %. One listener on the page, before plotly sees the event."""
+    _components.html(r"""<script>
+(function () {
+  const P = window.parent, D = P.document;
+  if (P.__flWheelInit) return;
+  P.__flWheelInit = true;
+  D.addEventListener('wheel', e => {
+    const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
+    const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
+    if (!ids || !ids.length) return;
+    const zoom = e.ctrlKey || e.metaKey;
+    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = zoom;
+    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = zoom; }
+    if (zoom) e.preventDefault();            // zoom the view, not the browser page
+    else e.stopImmediatePropagation();       // plotly never sees it: the page scrolls
+  }, {capture: true, passive: false});
+})();
+</script>""", height=0)
+
+
+def _zoom_hint(where=st):
+    where.caption("Rotella: scorre la pagina · Ctrl + rotella (⌘ + rotella su Mac): zoom · trascina: ruota · "
+                  "🏠 nella barra del grafico: torna al pezzo intero")
+
 def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
     dimension in the drawing (orange); the mouse over the drawing lights up the field and shows the name.
@@ -933,6 +961,9 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 [data-testid="stSidebarContent"]::before, [data-testid="stSidebarContent"]::after {box-shadow:none !important}
 </style>""", unsafe_allow_html=True)
 
+with st.sidebar:
+    _wheel_js()
+
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
                 "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"])
@@ -1173,6 +1204,7 @@ with tabs[0]:
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
             g2.plotly_chart(_far(fd3, width_px=440), width="stretch")
+            _zoom_hint(g2)
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -1461,12 +1493,14 @@ with tabs[3], contextlib.suppress(_Skip):
 def _lobe3d_view(pat):
     floor = st.slider("Dinamica (dB)", -60, -15, -35)
     st.plotly_chart(lobe3d_fig(pat, floor), width="stretch")
+    _zoom_hint()
 
 
 @_fragment
 def _model3d_view(geo):
     cut = st.checkbox("Sezione a quarto (vedi l'interno)", True)
     st.plotly_chart(model3d_fig(geo, cut), width="stretch")
+    _zoom_hint()
 
 
 with tabs[4], contextlib.suppress(_Skip):
@@ -1867,16 +1901,35 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
+# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page, Ctrl + wheel zooms)
+_NO_WHEEL = {"scrollZoom": False}
+
+
+def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=None, flip=False):
+    """holes: optional holes3d.annotate(...) result: hole faces with a hover label (diameter, thread pitch),
+    the tapped bores replaced by their coloured threads (plate and feed views of the mounting tab).
+    flip: turned over (180° about x) after the holes are found in the part's own frame."""
     v, f = np.asarray(v), np.asarray(f)
     used = np.unique(f)                        # drop vertices no face uses: they would widen the axes and the fit
     if len(used) < len(v):
         remap = np.full(len(v), -1)
         remap[used] = np.arange(len(used))
         v, f = v[used], remap[f]
-    fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
-                              color=materials.color(S.get("material", "")), flatshading=True,
-                              lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
+    light = dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)
+    col = materials.color(S.get("material", ""))
+    mk = lambda vv, ff, c=col, **kw: go.Mesh3d(x=vv[:, 0], y=vv[:, 1], z=vv[:, 2], i=ff[:, 0], j=ff[:, 1], k=ff[:, 2],
+                                               color=c, flatshading=True, lighting=light, **kw)
+    if holes is None:
+        fig = go.Figure(mk(v, f))
+    else:
+        h = holes(v, f)
+        if flip:
+            v = v * np.array([1.0, -1.0, -1.0])
+            h["threads"] = [(tv * np.array([1.0, -1.0, -1.0]), tf, c, tt) for tv, tf, c, tt in h["threads"]]
+        lab = dict(hovertemplate="%{hovertext}<extra></extra>", hoverlabel=dict(bgcolor="white", font=dict(size=13)))
+        tr = [mk(v, f[h["plain"]], hoverinfo="skip"), mk(v, f[h["hole"]], hovertext=h["text"], **lab)]
+        tr += [mk(tv, tf, c, hovertext=[tt] * len(tv), **lab) for tv, tf, c, tt in h["threads"]]
+        fig = go.Figure(tr)
     if far:
         fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                           scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
@@ -1941,21 +1994,31 @@ def _assembly_detail(plv, gfeed):
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
-               "Ruota e ingrandisci col mouse.")
+               "Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.")
     cuts = assembly3d.cut_angles(plv)
-    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6], vertical_alignment="bottom")
+    # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
+    c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
+    c2, c5, c3 = st.columns(3, vertical_alignment="bottom")
     cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
     screws = c2.toggle("Viti e pin", True, key="asm_screws",
                        help="spegnile per vedere le filettature interne dei fori")
+    transp = c5.toggle("Pezzi trasparenti", True, key="asm_transp",
+                       help="viti, teste e lamature si vedono dentro flangia, piastrina e base del feed")
     guide = c3.toggle("Flangia della guida", True, key="asm_guide")
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con la rotella")
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con Ctrl + rotella (⌘ + rotella su Mac)")
     try:
-        fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), screws=screws, guide=guide, explode=explode,
-                                      feed_color=materials.color(S.get("material", "")), below=below)
-        st.plotly_chart(fig, width="stretch")
+        # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
+        kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
+                  below=below, frame_w=520)
+        fig, fig_w = assembly3d.assembly_pair(plv, gfeed, cut=cuts.get(cut_lab), transparent=transp, **kw)
+        d1, d2 = st.columns(2, gap="medium")
+        d1.caption("Spaccato")
+        d1.plotly_chart(fig, width="stretch", config=_NO_WHEEL)
+        d2.caption("Feed + piastrina montati, interi")
+        d2.plotly_chart(fig_w, width="stretch", config=_NO_WHEEL)
     except Exception as ex_:
         _diag.log_exc("assembly 3D view")
         st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -1972,10 +2035,103 @@ def _assembly_detail(plv, gfeed):
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
+def _hole_caption(dia, screw, system, wg=None):
+    """Which screw a through hole is for; with UNC screws the standard inch drill it becomes (Ivan: the app is in mm,
+    holes get both units only with UNC screws, and must be drillable with a standard inch drill)."""
+    if not dia:
+        return
+    if system == "imperial":
+        n, i, mm = flanges.clear_drill_in(dia, wg)
+        st.caption(_T('Ø{d:.2f} mm → punta {n} ({i:.3f}" / {m:.2f} mm) · foro passante per viti {s}',
+                      d=dia, n=n, i=i, m=mm, s=screw))
+    else:
+        st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
+
+
+def _production_check(plv, gfeed, system):
+    """«Ready for production»: one verdict and, for every point, what was checked or the problem and its fix."""
+    from feedlab import production
+    items = production.check(plv, gfeed, i18n.tr, inch=system == "imperial")
+    if not items:
+        S.pop("production_check", None)
+        return
+    v = production.verdict(items)
+    S["production_check"] = {"cfg": S.get("mount_cfg"), "verdict": v,
+                             "items": [{"title": i.title, "status": i.status, "checked": i.checked,
+                                        "problems": i.problems} for i in items]}
+    with st.container(border=True):
+        st.subheader("🏭 Controllo: pronto per la produzione?")
+        n_bad = sum(lv == "fail" for i in items for lv, _, _ in i.problems)
+        n_warn = sum(lv == "warn" for i in items for lv, _, _ in i.problems)
+        if v == "ok":
+            st.success(_T("Pronto per la produzione: {n} controlli superati (fori, viti, filetti, teste, pareti, lamature, "
+                          "interno RF).", n=len(items)))
+        elif v == "warn":
+            st.warning(_T("Si può produrre, ma guarda l'avviso qui sotto.") if n_warn == 1 else
+                       _T("Si può produrre, ma guarda {n} avvisi qui sotto.", n=n_warn))
+        else:                                       # red box drawn by hand: st.error is kept for real app errors
+            st.markdown('<div style="background:#fdecec;color:#a61e1e;border-radius:0.5rem;padding:0.8rem 1rem;'
+                        'margin-bottom:0.6rem">' + html.escape(_T("Non ancora pronto per la produzione: {p}, con la correzione suggerita.",
+                                                                    p=(_T("1 problema da correggere") if n_bad == 1 else
+                                                                       _T("{n} problemi da correggere", n=n_bad)) +
+                                                                    ("" if not n_warn else " " + (_T("e 1 avviso") if n_warn == 1
+                                                                     else _T("e {n} avvisi", n=n_warn))))) +
+                        "</div>", unsafe_allow_html=True)
+        icon = {"ok": "✅", "warn": "⚠️", "fail": "❌"}
+        for it_ in items:
+            with st.expander(f"{icon[it_.status]} {i18n.tr(it_.title)}", expanded=it_.status != "ok"):
+                for lv, prob, fix in it_.problems:
+                    st.markdown(f"{'❌' if lv == 'fail' else '⚠️'} **{prob}**  \n➜ *{i18n.tr('Correzione')}:* {fix}")
+                if it_.checked:
+                    st.markdown("\n".join(f"- {c}" for c in it_.checked))
+        st.caption("Soglie: fori coassiali entro 0.01 mm · gioco nei fori passanti ≥ 0.05 mm · filetto ≥ 1 × d "
+                   "(sotto 0.6 × d si spana) · metallo ≥ 0.8 mm verso il bordo, ≥ 0.6 mm tra due fori, ≥ 0.8 mm verso la "
+                   "guida circolare e sotto i fori ciechi · lamatura ≤ 40 % dello spessore della piastrina.")
+
+
+def _screw_advice(plv, gfeed, d, system):
+    """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
+    from feedlab import assembly3d
+    if plv.mount is None or getattr(gfeed, "mount", None) is None:
+        return
+    stk = assembly3d.stack(plv, gfeed)
+    fm = stk["fm"]
+    std = "ASME B18.3" if system == "imperial" else "ISO 4762"
+    G = stk["guide"]["G"] if stk["guide"] else 0.0
+    lines = []
+    fl = next((sc for sc in stk["screws"] if sc.role == "flange"), None)
+    if fl is not None:
+        n = sum(sc.role == "flange" for sc in stk["screws"])
+        gl = stk.get("guide_screw")
+        where = {"feed": "viti dal lato del feed → flangia della guida: {n} × {s} a brugola ({std}), filetto nella flangia della guida {e:.1f} mm",
+                 "guide": ("guida → base del feed: {n} × {s} a brugola ({std}), filetto nella base {e:.1f} mm"
+                           if fm.base_holes == "tap" else
+                           "guida → piastrina: {n} × {s} a brugola ({std}), filetto nella piastrina {e:.1f} mm")}[fl.shift]
+        if gl is None:
+            st.warning(_T("Viti {s}: nessuna lunghezza commerciale va bene con questi spessori (flangia della guida {g:.1f} mm): "
+                          "cambia lo spessore della base o della flangia, o scegli i fori passanti di sfogo.", s=fl.name, g=G))
+        else:
+            # nominal length in mm (the 3D screw is drawn shorter by the washer: 5/16" showed as «7.1 mm»)
+            _sdes = f"{fl.designation} ({gl[0]:.1f} mm)" if '"' in (fl.length or "") else fl.designation
+            lines.append(_T(where, n=n, s=_sdes, std=std, e=gl[2]) +
+                         (_T(", con una rondella piana di {w} sotto la testa" if gl[3] <= flanges_mod.WASHER_T.get(fl.name, 0.5) + 1e-6
+                             else ", con rondelle piane per {w} sotto la testa", w=f"{gl[3]:.2f} mm")
+                          if len(gl) > 3 and gl[3] else ""))
+    ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
+    if ps is not None and fm.screw_len_label:
+        lines.append(_T("piastrina → feed: 4 × {s} ({std}), nella base del feed {e:.1f} mm", s=ps.designation_both,
+                        std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else
+                        ("ASME B18.6.3" if system == "imperial" else "ISO 7045") if fm.plate_head == "pan" else std,
+                        e=fm.screw_in))
+    if lines:
+        st.info(i18n.tr("Viti consigliate (lunghezze commerciali, spessore della flangia della guida {g:.1f} mm):").format(g=G)
+                + "\n\n" + "\n".join("- " + x for x in lines))
+
+
 with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
-    from feedlab import flanges, mounting
+    from feedlab import flanges, holes3d, mounting
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
@@ -1995,6 +2151,7 @@ with tabs[6], contextlib.suppress(_Skip):
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
+            _rec = mounting.recommend(wg, S.f_ghz, (S.get("plate_rf") or (None, 2 * geo.r_input))[1])
             # the radio's value lives only in the session state (no index that changes from run to run): with an
             # index depending on the previous run, quick clicks/band changes left the radio showing «No holes» while
             # the page drew another scheme (Ivan, 2026-12-03)
@@ -2002,8 +2159,12 @@ with tabs[6], contextlib.suppress(_Skip):
             if S.get(_sk) not in _sch:
                 S[_sk] = _prev if _prev in _sch else _sch[-1]
             scheme = st.radio("Schema di montaggio", _sch, key=_sk,
-                              format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]))
+                              format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]) +
+                              (" — " + i18n.tr("consigliato") if k == _rec else ""))
             st.caption(i18n.tr(mounting.SCHEMES[scheme][1]))
+            if _rec:
+                st.success(_T("Consigliato: {s}. Perché: {w}", s=i18n.tr(mounting.SCHEMES[_rec][0]),
+                              w=i18n.tr(mounting.RECOMMEND_WHY[_rec])))
         d = mounting.defaults(scheme, wg, S.f_ghz, system)
         _scr = flanges.screw_for(wg, system)
         _dfl = flanges.flange_hole(wg)
@@ -2016,16 +2177,30 @@ with tabs[6], contextlib.suppress(_Skip):
             _section_card(mounting, scheme, _scr if scheme != "none" else "")
         with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
             if d["holes"]:
+                # waveguide screwed into the plate (checkbox below, current value): the feed base needs no hole at the
+                # flange positions; through holes only as a relief for the screw tips, if wanted
+                _ptap_now = fl.shape == "square" and bool(S.get(f"adv_ptap_{k_}", d["plate_tap"]))
+                if d["base_holes"] == "none" and not _ptap_now:
+                    d["base_holes"] = "flange"
                 if d["base_holes"] == "tap":
                     _th = flanges.base_thread_options(wg, S.f_ghz, system)
                     d["thread"] = st.selectbox("Filettatura dei fori nella base", _th, key=f"adv_thread_{k_}")
-                else:
+                if _ptap_now and d["base_holes"] != "tap":
+                    _bh = ["none", "flange"]
+                    d["base_holes"] = st.radio(
+                        "Fori della base del feed ai punti della flangia", _bh, key=f"adv_bh_{k_}",
+                        index=_bh.index(d["base_holes"]) if d["base_holes"] in _bh else 0,
+                        format_func=lambda k: {"none": i18n.tr("Nessun foro (le viti della guida finiscono nella piastrina)"),
+                                               "flange": i18n.tr("Fori passanti (solo sfogo per la punta delle viti della guida)")}[k])
+                if d["base_holes"] not in ("tap", "none"):
                     d["hole_dia"] = st.number_input(_T("Ø fori nella base del feed (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
                                                     min_value=float(_dmin), max_value=float(_dmax), value=float(min(_dfl, _dmax)),
                                                     step=0.1, key=f"adv_bdia_{k_}",
                                                     help="il massimo lascia almeno 1 mm di metallo verso il bordo più vicino")
-                    d["cbore"] = st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
-                                             key=f"adv_cb_{k_}")
+                    _hole_caption(d["hole_dia"], _scr, system, wg)
+                    d["cbore"] = (False if _ptap_now else      # no screw from the feed side: no head to sink
+                                  st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
+                                              key=f"adv_cb_{k_}"))
                     if d["cbore"] and _scr in flanges.CBORE:
                         _cd, _ck = flanges.CBORE[_scr]
                         d["cb_dia"] = st.number_input(_T("Diametro della lamatura (mm, standard {d:g} per la testa {s})", d=_cd, s=_scr),
@@ -2035,26 +2210,35 @@ with tabs[6], contextlib.suppress(_Skip):
                 if fl.shape == "square":
                     d["plate_tap"] = st.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
                                                  value=d["plate_tap"], key=f"adv_ptap_{k_}")
+                if True:                                    # every scheme: the screw lengths depend on it
+                    from feedlab.assembly3d import guide_thickness as _gth
+                    d["guide_t"] = st.number_input(
+                        "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
+                        float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
+                        help="serve per la lunghezza consigliata delle viti")
                 if not d["plate_tap"]:
                     _pdef = d["hole_dia"] or _dfl
                     d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
                                                           min_value=float(_dmin), max_value=float(_dmax),
                                                           value=float(min(_pdef, _dmax)), step=0.1, key=f"adv_pdia_{k_}")
+                    _hole_caption(d["plate_hole_dia"], _scr, system, wg)
                 if fl.shape == "square":
                     _opts = flanges.plate_screw_options(S.f_ghz)
                     if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
                         d["plate_screw"] = st.selectbox("Viti piastrina → feed", _opts, key=f"adv_psz_{k_}",
                                                         format_func=lambda m_: m_ if system == "metric" else f"{flanges.UNC_FOR_METRIC[m_]} (≈ {m_})")
-                        d["plate_head"] = st.radio("Testa delle viti", ["allen", "flat"], key=f"adv_ph_{k_}",
-                                                   format_func=lambda k: {"allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                        d["plate_head"] = st.radio("Testa delle viti", ["auto", "allen", "pan", "flat"], key=f"adv_ph_{k_}",
+                                                   format_func=lambda k: {"auto": i18n.tr("Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips"),
+                                                                          "allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                                                                          "pan": i18n.tr("Testa cilindrica Phillips con lamatura (ISO 7045)"),
                                                                           "flat": i18n.tr("Testa piana Phillips svasata (ISO 7046)")}[k])
-                        if d["plate_head"] == "allen":
+                        if d["plate_head"] in ("allen", "pan"):
                             _psn = flanges.plate_screw_name(d["plate_screw"], system)
-                            _pcd, _pck = flanges.CBORE[_psn]
+                            _pcd, _pck = flanges.pan_cbore(_psn) if d["plate_head"] == "pan" else flanges.CBORE[_psn]
                             d["plate_cb_dia"] = st.number_input(_T("Lamatura delle viti nella piastrina: diametro (mm, standard {d:g})", d=_pcd),
-                                                                1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}")
+                                                                1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}_{d['plate_head']}")
                             d["plate_cb_depth"] = st.number_input(_T("Lamatura delle viti nella piastrina: profondità (mm, standard {d:g})", d=_pck),
-                                                                  0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}")
+                                                                  0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}_{d['plate_head']}")
                     else:
                         d["plate_screw"] = None
                 else:
@@ -2083,7 +2267,7 @@ with tabs[6], contextlib.suppress(_Skip):
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
                    "pins": d["pins"], "plate_head": d["plate_head"], "plate_tap": d["plate_tap"],
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
-                   "plate_cb_depth": d.get("plate_cb_depth")}
+                   "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t")}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
                 S["mount_cfg"] = cfg
                 geometry.MOUNT.clear()
@@ -2101,21 +2285,34 @@ with tabs[6], contextlib.suppress(_Skip):
                         st.info(_n)
             st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
                            o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
+            _screw_advice(plv, gfeed, d, system)
+            try:
+                _production_check(plv, gfeed, system)
+            except Exception as ex_:
+                _diag.log_exc("production check")
+                st.caption(_T("Controllo di produzione non disponibile: {e}", e=ex_))
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
                 v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.3, -1.45, 1.2), far=False), width="stretch")
+                                          (1.3, -1.45, 1.2), far=False,
+                                          holes=holes3d.annotate("plate", plv, gfeed, system, i18n.tr)),
+                                width="stretch", config=_NO_WHEEL)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
+                # the whole feed turned over (base up, lit from above): seen from above a corrugated horn hid its
+                # base, seen from below the base was all one dark grey
                 bv, bf = cad.mesh(gfeed)
                 v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
-                                          (1.4, -1.4, 0.55), far=False), width="stretch")
+                                          (1.3, -1.45, 1.2), far=False, flip=True,
+                                          holes=holes3d.annotate("feed", plv, gfeed, system, i18n.tr)),
+                                width="stretch", config=_NO_WHEEL)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+            _zoom_hint()
             _assembly_detail(plv, gfeed)
         except plate.CutoffError as ex:          # which guide, its cutoff and the size it needs (mm and inch)
             _st.error("⚠️ " + ex.text(imperial=S.get("mount_sys") == "imperial"))
@@ -2159,7 +2356,7 @@ with tabs[7], contextlib.suppress(_Skip):
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")
         _cbore, cb_dia, cb_depth = bool(_mu.get("cbore")), _mu.get("cb_dia"), _mu.get("cb_depth")
         pscrew, pins, plate_head, plate_tap = _mu.get("plate_screw"), bool(_mu.get("pins", True)), \
-            _mu.get("plate_head", "allen"), bool(_mu.get("plate_tap"))
+            _mu.get("plate_head", "auto"), bool(_mu.get("plate_tap"))
         _outer, _outer_r, _pt = _mu.get("outer_mm"), _mu.get("outer_r", 0.0), _mu.get("plate_t")
         _round_fl = wg in flanges.FLANGES and flanges.FLANGES[wg].shape == "round"
         _scr = flanges.screw_for(wg, system) if wg in flanges.FLANGES else None
@@ -2206,9 +2403,13 @@ with tabs[7], contextlib.suppress(_Skip):
                                "attraversano flangia e piastrina e si avvitano nella base.",
                                wg=mm_.flange.wg, name=mm_.flange.name, th=mm_.thread)]
                 elif any(h.kind == "tap" for h in mm_.plate_holes):
+                    _rel = [h.dia for h in mm_.feed_holes if flanges.hole_role(h) == "flange"]
                     _txt = [_T("Flangia {wg} {name}: le viti della guida ({screw}) si avvitano nella piastrina (6H); "
                                "nella base del feed fori passanti Ø{d:g}.", wg=mm_.flange.wg, name=mm_.flange.name,
-                               screw=mm_.screw, d=max(h.dia for h in mm_.feed_holes if h.kind == "cbore_back"))]
+                               screw=mm_.screw, d=max(_rel)) if _rel else
+                            _T("Flangia {wg} {name}: le viti della guida ({screw}) si avvitano nella piastrina (6H); "
+                               "nessun foro della flangia nella base del feed.", wg=mm_.flange.wg, name=mm_.flange.name,
+                               screw=mm_.screw)]
                 elif any(h.cb_dia for h in mm_.feed_holes):
                     _txt = [_T("Flangia {wg} {name}: viti {screw} dal lato del feed, con la testa nella lamatura della base; "
                                "attraversano base e piastrina e si avvitano nella flangia della guida.",
@@ -2220,6 +2421,8 @@ with tabs[7], contextlib.suppress(_Skip):
                 if mm_.plate_screw:
                     _txt += [_T("4 viti piastra→feed {ps} × {ln} a testa piana Phillips, a filo nella svasatura (lato guida).",
                                 ps=mm_.plate_screw, ln=mm_.screw_len_label) if mm_.plate_head == "flat" else
+                             _T("4 viti piastra→feed {ps} × {ln} a testa cilindrica Phillips, con la testa nella lamatura (lato guida).",
+                                ps=mm_.plate_screw, ln=mm_.screw_len_label) if mm_.plate_head == "pan" else
                              _T("4 viti piastra→feed {ps} × {ln} a brugola, con la testa nella lamatura (lato guida).",
                                 ps=mm_.plate_screw, ln=mm_.screw_len_label),
                              _T("Nel feed la vite entra {a} mm; foro profondo {b} mm, filettato per {c} mm.",
@@ -2291,6 +2494,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                  scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
                                             zaxis_visible=False, camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
                 v2.plotly_chart(_far(f3, width_px=440), width="stretch")
+                _zoom_hint(v2)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -2322,6 +2526,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                      scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                                 camera=dict(eye=dict(x=1.6, y=-1.6, z=0.6))))   # whole feed, base visible
                     st.plotly_chart(_far(fb), width="stretch")
+                    _zoom_hint()
                     st.caption("Ruota la vista col mouse e usa la rotellina per avvicinarti alla base. "
                                "STEP/STL e disegno PDF (foglio della flangia) riportano gli stessi fori.")
                 except Exception as ex_:

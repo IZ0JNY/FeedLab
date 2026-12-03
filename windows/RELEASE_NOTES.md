@@ -1,3 +1,29 @@
+## FeedLab 1.0.3 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-1.0.3.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.3-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.3-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **🏭 Controllo «pronto per la produzione»** nella scheda Montaggio e nel PDF del montaggio: fori allineati, viti e filetti, lunghezze delle viti, teste, pareti minime, lamature e interno RF; esito verde, giallo o rosso con la correzione per ogni problema.
+- **Viti consigliate**: lunghezza commerciale per ogni gruppo di viti (es. «4 × M3×12», «4 × 4-40 UNC × 5/16"»), con rondella quando serve; schema di montaggio consigliato con il perché; campo per lo spessore della tua flangia della guida.
+- **Piastrina avvitata alla base**: base del feed senza fori (predefinito) o con fori passanti di sfogo; avviso lamatura oltre il 40% della piastrina; esterno del feed ristretto sopra la base quando le teste delle viti finirebbero nella tromba (interno RF invariato); filetto M2 anche sulle flange rotonde; a 24 GHz su piastrine sottili viti M2 a testa cilindrica Phillips.
+- **Fori nel 3D**: passando il cursore su un foro compaiono tipo, diametro, vite, lamatura o filetto con passo; filetti veri colorati; la rotella scorre la pagina, zoom con Ctrl + rotella.
+- **Dettaglio 3D dell'accoppiamento**: pezzi trasparenti, feed e guida più lunghi, vista «Feed + piastrina montati, interi» accanto allo spaccato.
+- **Schema di sezione con legenda numerata**; cambio banda robusto (piastrina e montaggio usano sempre la guida della banda scelta) ed errore di cutoff che dice quale guida, il suo cutoff e la misura minima.
+- Correzioni: unità in mm, pollici solo su fori e viti UNC; nomi dei file in inglese con l'interfaccia in inglese; niente più rettangolo grigio intorno alla pagina; manuali IT/EN aggiornati.
+
+### 🇬🇧 What's new
+- **🏭 «Ready for production» check** in the Assembly tab and in the assembly PDF: hole alignment, screws and threads, screw lengths, heads, minimum walls, counterbores and RF interior; green, yellow or red result with the fix for each problem.
+- **Recommended screws**: commercial length for each group of screws (e.g. «4 × M3×12», «4 × 4-40 UNC × 5/16"»), with a washer when needed; recommended assembly scheme with the reason; field for the thickness of your waveguide flange.
+- **Plate screwed to the base**: feed base without holes (default) or with through relief holes; counterbore warning above 40% of the plate; outside of the feed narrowed above the base when the screw heads would end up in the horn (RF interior unchanged); M2 thread also on round flanges; at 24 GHz on thin plates M2 Phillips pan-head screws.
+- **Holes in 3D**: hovering a hole shows type, diameter, screw, counterbore or thread with pitch; true coloured threads; the wheel scrolls the page, zoom with Ctrl + wheel.
+- **3D coupling detail**: see-through parts, longer feed and waveguide, «Feed + plate assembled, whole» view next to the cut-away.
+- **Section scheme with numbered legend**; robust band change (plate and assembly always use the waveguide of the chosen band) and a cutoff error that says which waveguide, its cutoff and the minimum size.
+- Fixes: units in mm, inches only on holes and UNC screws; English file names with the English interface; no more grey rectangle around the page; IT/EN manuals updated.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 1.0.2 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.2.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.2-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.2-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

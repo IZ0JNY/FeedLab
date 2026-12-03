@@ -92,6 +92,7 @@ const rx = (s) => new RegExp(esc(s));
   await safe('asm_detail', async () => { await top(L.asm_detail, -20); await idle(3000); await shot('s45_mount_detail');
     await p.getByText(L.asm_below.slice(0, 20), { exact: false }).first().click(); await idle(4000); await top(L.asm_detail, 150); await shot('s46_mount_detail_below');
     await scrollBy(820); await shot('s47_mount_holes'); });
+  await safe('prod_check', async () => { await top(L.prod_check, -20); await idle(2000); await shot('s53_mount_check'); });
 
   await tab(7); await idle(3000); await shot('s26_plate');
   await safe('platepdf', async () => { await click(L.platepdf); await idle(4000); await scrollBy(650); await shot('s27_plate_views'); });
