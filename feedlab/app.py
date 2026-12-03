@@ -2111,7 +2111,9 @@ def _screw_advice(plv, gfeed, d, system):
             st.warning(_T("Viti {s}: nessuna lunghezza commerciale va bene con questi spessori (flangia della guida {g:.1f} mm): "
                           "cambia lo spessore della base o della flangia, o scegli i fori passanti di sfogo.", s=fl.name, g=G))
         else:
-            lines.append(_T(where, n=n, s=fl.designation_both, std=std, e=gl[2]) +
+            # nominal length in mm (the 3D screw is drawn shorter by the washer: 5/16" showed as «7.1 mm»)
+            _sdes = f"{fl.designation} ({gl[0]:.1f} mm)" if '"' in (fl.length or "") else fl.designation
+            lines.append(_T(where, n=n, s=_sdes, std=std, e=gl[2]) +
                          (_T(", con una rondella piana di {w} sotto la testa", w=f"{gl[3]:.2f} mm")
                           if len(gl) > 3 and gl[3] else ""))
     ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
