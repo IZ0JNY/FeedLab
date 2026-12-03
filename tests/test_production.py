@@ -97,6 +97,7 @@ def test_recommended_scheme_never_red(kind, f, wg, scheme, system):
         items = {i.key: i for i in P.check(plv, g)}
         if items["length"].status == "fail":
             assert "M2 ×" in items["length"].problems[0][2]
+            assert items["length"].problems[0][2].startswith("scegli lo schema «Viti dal lato del feed")
             plv, g = _build(kind, f, wg, scheme, system, thread="M2")
     items = P.check(plv, g)
     assert P.verdict(items) != "fail", [(i.key, i.problems) for i in items if i.problems]
