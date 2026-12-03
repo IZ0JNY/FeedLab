@@ -122,14 +122,17 @@ def test_transparent_parts_show_the_screws():
     assert all(d.opacity in (None, 1.0) for d in fig.data if d.type == "mesh3d")
 
 
-def test_whole_view_feed_not_cut_and_light():
-    """Whole view beside the cut-away: the whole horn on the plate, no thread surfaces nor axes, no legend."""
+def test_whole_view_same_assembly_same_scale():
+    """Whole view beside the cut-away: same assembly, not cut, light (no thread surfaces nor axes), same camera
+    and scale as the cut-away."""
     plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed")
-    fig = A.assembly_fig(plv, g, whole=True, frame_w=520)
-    names = {d.name for d in fig.data}
-    assert "Feed" in names and "Assi dei fori" not in names and not any("Filetti" in n for n in names)
-    feed = next(d for d in fig.data if d.name == "Feed")
-    assert max(feed.z) > A.stack(plv, g)["tb"] + 10          # the horn goes on above the base
-    assert fig.layout.showlegend is False
-    cut = A.assembly_fig(plv, g, whole=False, frame_w=520)
-    assert sum(len(d.i) for d in fig.data if d.type == "mesh3d") < sum(len(d.i) for d in cut.data if d.type == "mesh3d") * 3
+    cut = list(A.cut_angles(plv).values())[0]
+    a, b = A.assembly_pair(plv, g, cut=cut, transparent=True, frame_w=520)
+    names = {d.name for d in b.data}
+    assert "Base del feed" in names and "Assi dei fori" not in names and not any("Filetti" in n for n in names)
+    assert b.layout.showlegend is False
+    assert a.layout.height == b.layout.height
+    assert a.layout.scene.camera.to_plotly_json() == b.layout.scene.camera.to_plotly_json()
+    assert a.layout.scene.aspectratio.to_plotly_json() == b.layout.scene.aspectratio.to_plotly_json()
+    tri = lambda f: sum(len(d.i) for d in f.data if d.type == "mesh3d")
+    assert tri(b) < tri(a) / 2
