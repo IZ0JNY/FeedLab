@@ -286,6 +286,10 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
+# st.metric with an informative note under the value (not a change): grey, without the ↑/↓ arrow (delta_arrow
+# exists only in newer Streamlit; the arrow made «± 0.087» or «davanti all'apertura» read as a rise, check 1.0.4)
+_INFO_DELTA = {"delta_color": "off", **({"delta_arrow": "off"} if "delta_arrow" in inspect.signature(st.metric).parameters
+                                         else {})}
 FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
 _ORTHO = 0.463         # orthographic camera: an axis with aspectratio 1 spans this fraction of the plot height (measured)
 
@@ -1497,15 +1501,17 @@ with tabs[3], contextlib.suppress(_Skip):
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("η sulla tua parabola", f"{100 * here.total:.1f} %")
         m2.metric("Taper al bordo", f"{here.edge_taper_db:.1f} dB")
-        m3.metric("f/D ottimo del feed", f"{best.fD:.2f}", f"{100 * best.total:.1f} %")
-        m4.metric("Centro di fase", f"{pc * lam:+.2f} mm", "davanti all'apertura" if pc > 0 else "dentro la tromba")
+        m3.metric("f/D ottimo del feed", f"{best.fD:.2f}", f"η {100 * best.total:.1f} %", **_INFO_DELTA)
+        m4.metric("Centro di fase", f"{pc * lam:+.2f} mm", "davanti all'apertura" if pc > 0 else "dentro la tromba",
+                  **_INFO_DELTA)
         beam = efficiency.dish_beam(pat.shifted(pc), dish.fD, dish.D_mm, lam, blk)
         b1, b2, b3 = st.columns(3)
         b1.metric("HPBW della parabola", f"{beam.hpbw_deg:.3f}°",
                   help="dal lobo reale del feed (integrazione sull'apertura, feed nel centro di fase)")
         b2.metric("HPBW piano E / H", f"{beam.hpbw_E_deg:.3f}° / {beam.hpbw_H_deg:.3f}°")
-        b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB",
-                  f"taper al bordo {beam.edge_taper_db:.1f} dB", delta_color="off")
+        # no «↑ taper al bordo 14.5 dB» under it: the taper is the card above (14.6 dB there, computed on the
+        # pattern before the phase-centre shift: two different numbers for the same thing, check 1.0.4)
+        b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB")
         G = reflector.gain_dbi(dish.D_mm, lam, max(here.total, 1e-3))
         st.write(f"Guadagno teorico con questo feed: **{G:.1f} dBi** (reale ≈ {reflector.gain_dbi(dish.D_mm, lam, max(here.total - 0.13, 0.01)):.1f} dBi, −13 punti)")
         with st.expander("G/T (prime focus, modello W1GHZ 2014)"):
@@ -2410,9 +2416,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 pl.mount.screw_in, pl.mount.guide_in = _gf.mount.screw_in, _gf.mount.guide_in
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
-            # tolerance under the thickness, without the ↑ of a «change» (delta_arrow: newer Streamlit only)
-            _noarrow = {"delta_arrow": "off"} if "delta_arrow" in inspect.signature(st.metric).parameters else {}
-            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", delta_color="off", **_noarrow)
+            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
             m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "
