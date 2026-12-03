@@ -1953,13 +1953,14 @@ def _assembly_detail(plv, gfeed):
 
 
 def _hole_caption(dia, screw, system):
-    """Which screw a through hole is for, and its size in inches with UNC screws (3.10 mm is not an M3 hole)."""
+    """Which screw a through hole is for; with UNC screws also in inches (Ivan: the app is in mm, holes get both units
+    only with UNC screws; 3.10 mm is not an M3 hole)."""
     if not dia:
         return
     if system == "imperial":
-        st.caption(_T('Ø{i:.3f}" ({d:.2f} mm) · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
+        st.caption(_T('Ø{d:.2f} mm ({i:.3f}") · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
     else:
-        st.caption(_T("Ø{d:.2f} mm ({i:.3f}\") · foro passante per viti {s}", d=dia, i=dia / 25.4, s=screw))
+        st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
 
 
 def _production_check(plv, gfeed, system):
