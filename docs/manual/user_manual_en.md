@@ -49,7 +49,13 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 
 | What's new | Where | Section |
 |---|---|---|
-| **1.0.2 · Waveguide with round flange**: from 47 GHz up (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, round MIL flanges) the sidebar field is called **Waveguide, round flange** instead of «Rectangular waveguide» | sidebar | §3.1, §6.1 |
+| **1.0.2 · Waveguide with round flange**: from 47 GHz up (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, round MIL flanges) the sidebar field is called **Waveguide, round flange** instead of «Rectangular waveguide»; the same in the WR plate tab, in the PDF drawings and in the report | sidebar · 🔲 WR plate | §3.1, §6.1, §14 |
+| **1.0.2 · UNC screws by default**: standard flanges use inch (UNC) screws, so FeedLab starts with **Inch (UNC)**; with **Metric (M)** it proposes the metric screw that fits the standard holes (WR-90 M4, WR-75 … WR-34 M3, WR-28 and the round flanges from 47 GHz M2.5) | 🔩 Feed + plate assembly | §13.1, §22.3 |
+| **1.0.2 · 3D views without distortion**: every 3D view uses an orthographic projection and shows the whole part at 90% of the frame; round plates no longer look bent and the 3D pattern is shown whole | 🌐 3D pattern · 🧊 3D model · 🔩 Assembly · 🔲 WR plate | §11, §12, §13.3 |
+| **1.0.2 · Axial section**: next to the side section there is the **View from the mouth**; hovering over a dimension highlights the part in orange, with no text over the drawing | 📐 Feed design | §8.2 |
+| **1.0.2 · Open from my feeds**: the three ways to open a project sit side by side; the middle block lists the projects saved in the output folder, newest first | 📦 Project outputs | §17.3 |
+| **1.0.2 · Feed list without horns**: conical horn, rectangular horn and diagonal horn are no longer feed types | 🧭 Guided procedure · 📐 Feed design | §7.7 |
+| **1.0.2 · Other fixes**: proposed wall thickness at least 2 mm; changing band after opening a project redesigns the feed for the new frequency; openEMS always proposes at least 100 cells per λ; aligned fields in the rows of controls; the Windows installer says when FeedLab is already installed and overwrites the program without touching the output folder | various | §4.1, §8.1, §16.3 |
 | **Default output folder**: with **💾 Also save to the output folder** (on by default) the generated files are also saved to `output\<file name>\` inside the FeedLab folder (on Linux next to the .AppImage file); if it is not writable, *Documents\FeedLab\output* is used. The path is shown, with an **📂 Open the folder** button | 📦 Project outputs | §17.1 |
 | **Interactive axial section**: hovering over a dimension highlights the part in orange on the drawing; hovering over the drawing shows the dimension's name and value | 📐 Feed design | §8.2 |
 | **3D plate – feed coupling**: counterbores and λ/4 aperture of the plate on the waveguide side, as in the drawing; no more flickering between screws and threads; the 3D views start further back and show the whole part | 🔩 Feed + plate assembly | §13.3, §13.4 |
@@ -254,7 +260,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 FeedLab opens in its own window (Microsoft Edge WebView2, included in Windows 10 and 11). Without WebView2 it opens in the default browser.
 
-**Updating.** Installing a new version over the old one updates the existing installation: same folder, same Start-menu entries. Settings, projects and openEMS simulations are kept (§4.6).
+**Updating.** Installing a new version over the old one updates the existing installation: same folder, same Start-menu entries. Settings, projects and openEMS simulations are kept (§4.6). From 1.0.2, if FeedLab is already installed the installer says so and asks whether to overwrite it: only the program files are replaced, the **output** folder with your projects stays as it is.
 
 ### 4.2 Linux (AppImage)
 
@@ -518,7 +524,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 | Field | Meaning |
 |---|---|
 | **Feed type** | every feed, in alphabetical order; changing it here is the same as "Use this feed" |
-| **Wall thickness (mm)** | metal wall of the horn (proposed from the band) |
+| **Wall thickness (mm)** | metal wall of the feed (proposed from the band, never less than 2 mm) |
 | **Feed base thickness (mm)** | empty = **automatic** (as much as holes and threads need); minimum 1 mm. Threads and screw lengths adapt |
 | **Internal dimensions** | they depend on the feed. Every field has the name of the dimension in your language and the symbol shown on the section (e.g. «cone length · flare_length»); **lengths in blue, diameters in green, flare angles in red** |
 | **input_length** | lengthens the straight input waveguide: longer feed, same performance (useful to make room for the screws) |
@@ -530,7 +536,9 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 
 On the right you find the **axial section** of the feed with every dimension, the **total length**, the **size**, the **recommended tolerance** for the band, the notes of the design rule (open **Design rule data** for the starting values) and the line **"Designed for f/D …"** that comes from the illumination (§7.5). The base holes are chosen in the **🔩 Assembly** tab (§13).
 
-**Which dimension is which (1.0.1).** Hover over a dimension field on the left (for example «cone 1 length · L1»): the matching part turns **orange** on the drawing, in both halves of the section, and the field gets an orange outline. The other way round, hovering over the drawing shows a box with the **dimension's name** and its **value**, and lights up the field to edit. The drawing stays in view while you scroll through the fields further down. This works for every feed with an axial section.
+Next to the side section there is the **View from the mouth** (1.0.2): the feed seen from its aperture, with the diameters as circles.
+
+**Which dimension is which (1.0.1).** Hover over a dimension field on the left (for example «cone 1 length · L1»): the matching part turns **orange** on the drawing, in both halves of the section, and the field gets an orange outline; there is no text covering the part on the drawing. The other way round, hovering over the drawing shows a box with the **dimension's name** and its **value**, and lights up the field to edit. The drawing stays in view while you scroll through the fields further down. This works for every feed with an axial section.
 
 ![Mouse on a dimension field: the part turns orange on the section]({IMG}/s50_design_hover.jpg)
 
@@ -687,6 +695,8 @@ For feeds with coaxial rings or chokes (**VE4MA / Super-VE4MA**, **Chaparral**) 
 
 The normalised **3D radiation pattern** of the feed, coloured in dB. The **Dynamic range (dB)** slider (from −60 to −15, default −35) sets the lowest level shown: with −20 you see the shape of the main lobe, with −50 also the side and back lobes. Axes: x = E plane, y = H plane, z = towards the reflector. You can rotate, zoom and save the image with the mouse (camera icon at the top right of the chart). Open the Simulation & S11 tab first.
 
+**3D views (1.0.2).** Every 3D view in FeedLab uses an **orthographic projection**: no perspective effect, round parts stay round and the proportions are the real ones. When it opens, the whole part fills 90% of the frame.
+
 ## 12. 🧊 3D model
 
 ![3D model of the feed with a quarter cut]({IMG}/s20_model3d.jpg)
@@ -701,14 +711,14 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 ### 13.1 Screws and scheme
 
-**Screws**: **Metric (M)** or **Inch (UNC)**. Then choose the **Assembly scheme**:
+**Screws**: **Inch (UNC)**, the default from 1.0.2 because standard flanges are in inches, or **Metric (M)**. With metric FeedLab proposes the screw that fits the standard holes of the flange: WR-90 M4, WR-75 … WR-34 M3, WR-28 and all round flanges from 47 GHz M2.5 (an M3 does not fit 3.05 mm holes). The hole diameters stay those of the standard flange. Then choose the **Assembly scheme**:
 
 | Scheme | How it is assembled | What FeedLab sets |
 |---|---|---|
 | **Screws from the feed side** | the screws enter from the feed side, head in the counterbore of the base, go through base and plate and screw into the waveguide flange | clearance holes in base and plate (flange Ø rounded to the tenth: WR-42 3.07 → 3.1), counterbore in the base |
 | **Screws from the waveguide side** | the waveguide screws go through flange and plate and screw into the base | threaded through holes in the base (24 GHz M3, 10 GHz M4…), clearance holes in the plate |
 | **Plate screwed to the feed base with counterbored screws (waveguide screwed into the plate)** | the waveguide screws into the plate; 4 socket-head screws (WR-42: M2.5) in the plate counterbores fix it to the base | flange holes threaded M3 6H in the plate, 4 plate → feed screws on the axes (WR-42: at 9.00 mm), blind threaded holes in the feed |
-| **From 47 GHz: screws from the feed side + pins / waveguide screws threaded into the base + pins** | round MIL flange; the flange pins align everything | clearance or threaded holes (4-40), pin holes in plate and base |
+| **From 47 GHz: screws from the feed side + pins / waveguide screws threaded into the base + pins** | round MIL flange; the flange pins align everything | clearance or threaded holes (4-40 UNC, M2.5 with metric), pin holes in plate and base |
 | **No holes** | fixing is up to you | nothing |
 
 ![Scheme with the plate screwed to the feed base]({IMG}/s22_mount_plate.jpg)
@@ -872,7 +882,7 @@ At the top, the line with the **feed** to be simulated: type, frequency, apertur
 | **Pattern frequencies** | 1, 3, 5 or 7 far-field frequencies |
 | **End of simulation (energy −dB)** | 30, 40, 50, 60 dB: higher = more accurate and longer |
 | **CPU threads (0 = all)** | how many cores to use |
-| **Cells per λ** | mesh density in the feed. Preset per band so that the dimensions are rounded by at most ±0.1 mm: 150 at 10 GHz, 80 at 24 GHz, 40 at 47 GHz, 30 from 76 GHz up. In the convergence study you choose several values (10 GHz: 60/120/150, 24 GHz: 40/80/120) |
+| **Cells per λ** | mesh density in the feed. Preset per band and never below 100: 150 at 10 GHz, 100 from 24 GHz up. In the convergence study you choose several values (10 GHz: 60/120/150, 24 GHz: 40/80/120) |
 | **Full sphere at f0** | true directivity, radiated power, symmetry check |
 | **Save the E field (ParaView)** | to look at the field with ParaView |
 | **Air around the feed (λ)** | 0.25–1 λ, default 0.5 |
@@ -979,6 +989,10 @@ The `.feedlab.json` file contains band, dish, feed, edited dimensions, material,
 ![Open a project, public projects]({IMG}/s35_output2.jpg)
 
 **📂 Open a project file**: upload a `.feedlab.json` in **FeedLab project file (.json)** and press **📂 Open project**: everything comes back as you saved it.
+
+**📁 Open from my feeds (1.0.2)**: next to it, FeedLab lists the `.feedlab.json` projects it saved in the output folder (§17.1), newest first, with date and time. Choose a project and press **📂 Open in FeedLab**, with no file to look for. The three ways to open a project (file, my feeds, public repository) sit side by side in three columns; on narrow windows they wrap.
+
+A project saved with a feed type that was removed from the list (for example a horn) does not open: FeedLab says so with a message.
 
 **The session starts clean (0.4.34).** Opening a project first removes everything from the project opened before: dimensions, wall and base thicknesses, plate, mounting, Lab use case, dish chosen in the wizard and drawings already generated. Fields missing or empty in the file go back to their automatic value; mounting, plate and Lab use case saved in the file return to their own fields. So two projects opened one after the other never mix.
 
@@ -1157,8 +1171,11 @@ The thickness of the λ/4 plate has its own tighter tolerance (WR-42: ±0.087 mm
 | WR-90 | UBR 100 | square | 41.40 | x ±15.49, y ±16.26 | 4.255 → 4.3 | M4 / 8-32 UNC |
 | WR-75 | UBR 120 | square | 38.30 | x ±13.21, y ±14.25 | 4.085 → 4.1 | M3 / 6-32 UNC |
 | WR-42 | UBR 220 (UG-595/U) | square | 22.41 | x ±8.13, y ±8.51 | 3.07 → 3.1 | M3 / 4-40 UNC |
-| WR-22, WR-19 | UG-383/U | round | Ø28.55 | PCD 23.81 (4 holes + 4 pins) | 3.05 → 3.1 | 4-40 UNC |
-| WR-15 … WR-5 | UG-385/387/U | round | Ø19.05 | PCD 14.29 (4 holes + 4 pins) | 3.05 → 3.1 | 4-40 UNC |
+| WR-28 | UG-599/U | square | 19.05 | x ±6.73, y ±6.35 | 2.98 → 3.0 | M2.5 / 4-40 UNC |
+| WR-22, WR-19 | UG-383/U | round | Ø28.55 | PCD 23.81 (4 holes + 4 pins) | 3.05 → 3.1 | M2.5 / 4-40 UNC |
+| WR-15 … WR-5 | UG-385/387/U | round | Ø19.05 | PCD 14.29 (4 holes + 4 pins) | 3.05 → 3.1 | M2.5 / 4-40 UNC |
+
+The default is the UNC screw; the metric one (first in the column) is chosen with **Screws → Metric (M)** in 🔩 Assembly.
 
 ### 22.4 Screws, holes and heads
 

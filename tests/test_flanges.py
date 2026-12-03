@@ -281,3 +281,10 @@ def test_flange_screws_unc_default_and_metric_that_fits():
                    for t in flanges.base_thread_options(wg, 47.088, "metric"))
     fl = flanges.FLANGES["WR-28"]                      # Flann 12/2025: UG-599/U 19.05 mm, 4 × Ø2.98, 4-40
     assert (fl.A, fl.E, fl.F, fl.hole, fl.imperial) == (19.05, 6.73, 6.35, 2.98, "4-40 UNC")
+
+
+def test_round_guide_side_thread_follows_the_screw_system():
+    """«Viti della guida filettate nella base + pin»: 4-40 UNC by default, M2.5 with metric screws (not 4-40)."""
+    from feedlab import mounting
+    assert mounting.defaults("round_guide_side", "WR-22", 47.088, "imperial")["thread"] == "4-40 UNC"
+    assert mounting.defaults("round_guide_side", "WR-12", 76.032, "metric")["thread"] == "M2.5"
