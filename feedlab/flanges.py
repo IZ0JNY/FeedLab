@@ -328,7 +328,15 @@ def _to_inch_drills(m: "Mount", wg: str) -> None:
     """UNC screws: every through hole becomes the next standard inch drill, every tapped hole the standard tap drill
     of its thread; the callouts name the drill («punta #43 = 0.089"»). Dowel holes stay as they are (H7 reamed)."""
     import re
+
+    def _cb(mo):           # counterbore/countersink Ø with the inch value, 2 decimals («Ø5.556 prof. 2.778» before)
+        d = float(mo.group(2))
+        out = f'{mo.group(1)}Ø{d:.2f} ({d / 25.4:.3f}")'
+        return out + (f" prof. {float(mo.group(4)):.2f}" if mo.group(3) else "")
+
     for h in m.plate_holes + m.feed_holes:
+        h.callout = re.sub(r'(lamatura |svasatura \d+° )Ø(\d+(?:\.\d+)?)(?![\d."]| \()( prof\. (\d+(?:\.\d+)?))?', _cb,
+                           h.callout)
         if h.kind == "tap":
             th = next((t for t in TAP_DRILL_IN if t in h.callout), None)
             if th is None:
@@ -341,6 +349,11 @@ def _to_inch_drills(m: "Mount", wg: str) -> None:
             old = h.dia
             h.dia = mm
             h.callout = re.sub(r"Ø%s passante" % re.escape(f"{old:g}"), f'Ø{mm:.2f} passante (punta {n}, {v:.3f}")',
+                               h.callout, count=1)
+        elif h.kind in ("dowel", "pin") and '"' not in h.callout:
+            # reamed pin holes keep their size, but with UNC screws they show the inch value too (Ivan's rule:
+            # both units on holes and screws; the drilling table had «Ø1.65 prof. 3» only, check 1.0.4)
+            h.callout = re.sub(r"Ø%s(?![\d.])" % re.escape(f"{h.dia:g}"), f'Ø{h.dia:g} ({h.dia / 25.4:.3f}")',
                                h.callout, count=1)
 
 

@@ -357,7 +357,8 @@ def _flange_sheet(geo, mnt, title, material, sheet="2/2"):
     lines += ["", f"{'#':>2s} {'x':>8s} {'y':>8s}  " + T("lavorazione")]
     for i, h in enumerate(mnt.feed_holes, 1):
         cw = textwrap.wrap(i18n.tr(h.callout), 44) or [""]
-        lines.append(f"{i:>2d} {h.x:>8.2f} {h.y:>8.2f}  {cw[0]}")
+        x_, y_ = (0.0 if abs(v) < 0.005 else v for v in (h.x, h.y))     # no «-0.00» in the table
+        lines.append(f"{i:>2d} {x_:>8.2f} {y_:>8.2f}  {cw[0]}")
         lines += [" " * 22 + c for c in cw[1:]]
     lines.append("")
     notes_ = [T("Coordinate in mm dal centro della guida.")]
