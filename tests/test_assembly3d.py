@@ -108,3 +108,15 @@ def test_dowels_sit_in_holes_from_the_plate_side(scheme):
         assert len(z) and z.max() > -T - 1e-6 and z.min() < z0
     fig = A.assembly_fig(plv, g)
     assert any(t.name == "Pin" and t.color == A.COL["pin"] for t in fig.data)
+
+
+def test_transparent_parts_show_the_screws():
+    """«Pezzi trasparenti»: flange, plate and feed base see-through, screws and pins stay solid."""
+    plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed")
+    parts = {"Base del feed", "Piastrina λ/4", "Flangia della guida"}
+    fig = A.assembly_fig(plv, g, transparent=True)
+    for d in fig.data:
+        if d.type == "mesh3d":
+            assert (d.opacity == A.PART_OPACITY) if d.name in parts else d.opacity in (None, 1.0)
+    fig = A.assembly_fig(plv, g)
+    assert all(d.opacity in (None, 1.0) for d in fig.data if d.type == "mesh3d")
