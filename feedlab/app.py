@@ -2128,7 +2128,6 @@ with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
     from feedlab import flanges, holes3d, mounting
-    from feedlab.waveguide import RECT_WG as _RWG
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
