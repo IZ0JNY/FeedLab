@@ -197,10 +197,15 @@ def check(plv, gfeed, tr=lambda s: s, inch: bool | None = None) -> list[Item]:
                                 if n_w == 1 else
                                 T("nessuna lunghezza esatta per le viti {s}: {l} con due rondelle piane sotto la testa (totale {w})"))
                        .format(s=sc.name, l=gl[1], w=L(gl[3])),
-                    (T("metti la rondella (o accorcia la vite di {w}); per non usarla misura la flangia della guida o scegli "
-                       "i fori passanti di sfogo nella base") if n_w == 1 else
-                     T("metti le due rondelle (o accorcia la vite di {w}); per non usarle misura la flangia della guida o "
-                       "scegli i fori passanti di sfogo nella base")).format(w=L(gl[3])))
+                    ((T("metti la rondella (o accorcia la vite di {w}); per non usarla misura la flangia della guida o scegli "
+                        "i fori passanti di sfogo nella base") if n_w == 1 else
+                      T("metti le due rondelle (o accorcia la vite di {w}); per non usarle misura la flangia della guida o "
+                        "scegli i fori passanti di sfogo nella base"))
+                     if sc.shift == "guide" and fm.base_holes != "tap" else
+                     (T("metti la rondella (o accorcia la vite di {w}); per non usarla misura la flangia della guida o "
+                        "cambia lo spessore della base") if n_w == 1 else
+                      T("metti le due rondelle (o accorcia la vite di {w}); per non usarle misura la flangia della guida o "
+                        "cambia lo spessore della base"))).format(w=L(gl[3])))
             # the tip must stay inside the part it is threaded in (blind) or in the relief hole
             if sc.shift == "guide" and fm.base_holes != "tap":
                 room = tb if any(hole_role(h) == "flange" for h in fm.feed_holes) else 0.0

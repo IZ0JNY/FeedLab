@@ -139,13 +139,13 @@ def stack(plv, gfeed) -> dict:
                 bear = tb - (h.cb_depth if h.kind == "cbore_back" else 0.0)
                 gl = feed_side_screw_length(g_screw, bear, T, G, sysu)
                 out["guide_screw"] = gl
-                tip = bear - gl[0] if gl else -T - min(G - 0.5, max(4.0, 1.5 * d))
+                tip = bear - gl[0] + gl[3] if gl else -T - min(G - 0.5, max(4.0, 1.5 * d))     # washer under the head
                 out["screws"].append(Screw(g_screw, h.x, h.y, bear, tip, "allen", role, "feed", gl[1] if gl else ""))
                 out["threads"].append(Thread(g_screw, h.x, h.y, zg, -T, "guide"))
             elif base_tap:
                 gl = base_tap_screw_length(g_screw, G, T, tb, sysu)
                 out["guide_screw"] = gl
-                out["screws"].append(Screw(g_screw, h.x, h.y, zg, zg + gl[0] if gl else tb - 0.3, "allen", role, "guide",
+                out["screws"].append(Screw(g_screw, h.x, h.y, zg, zg + gl[0] - gl[3] if gl else tb - 0.3, "allen", role, "guide",
                                            gl[1] if gl else ""))
                 out["threads"].append(Thread(g_screw, h.x, h.y, 0.0, tb, "feed"))
         elif role == "plate" and h.kind == "tap":

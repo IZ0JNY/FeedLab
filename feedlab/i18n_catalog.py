@@ -21,6 +21,8 @@ ENTRIES = [
     (', con rondelle piane per {w} sotto la testa', ', with flat washers for {w} under the head'),
     ('piastrina sottile ({t:.2f} mm): viti piastrina → feed a testa piana svasata invece che a brugola, la lamatura avrebbe lasciato meno di 0.8 mm sotto la testa', 'thin plate ({t:.2f} mm): flat countersunk plate → feed screws instead of socket heads, the counterbore would have left less than 0.8 mm under the head'),
     ('nessuna lunghezza esatta per le viti {s}: {l} con una rondella piana di {w} sotto la testa', 'no exact length for the {s} screws: {l} with a {w} flat washer under the head'),
+    ('metti la rondella (o accorcia la vite di {w}); per non usarla misura la flangia della guida o cambia lo spessore della base', 'fit the washer (or shorten the screw by {w}); to do without it, measure the waveguide flange or change the base thickness'),
+    ('metti le due rondelle (o accorcia la vite di {w}); per non usarle misura la flangia della guida o cambia lo spessore della base', 'fit the two washers (or shorten the screw by {w}); to do without them, measure the waveguide flange or change the base thickness'),
     ('metti la rondella (o accorcia la vite di {w}); per non usarla misura la flangia della guida o scegli i fori passanti di sfogo nella base', 'fit the washer (or shorten the screw by {w}); to do without it, measure the waveguide flange or choose the through relief holes in the base'),
     (', con una rondella piana di {w} sotto la testa', ', with a {w} flat washer under the head'),
     ('cambia lo spessore della base o della piastrina, o misura la flangia della guida', 'change the base or plate thickness, or measure the waveguide flange'),
