@@ -42,3 +42,10 @@ def test_inch_and_english():
     finally:
         i18n.set_lang("it")
     _ = geometry, np
+
+
+def test_unc_drill_name(monkeypatch):
+    from feedlab import flanges
+    monkeypatch.setattr(flanges, "clear_drill_in", lambda d, wg=None: ("#43", 0.089, 2.26), raising=False)
+    assert holes3d.drill(2.26, "imperial", "WR-90") == '#43 (0.089" / 2.26 mm)'
+    assert holes3d.drill(2.5, "metric", "WR-90") == "2.5 mm"
