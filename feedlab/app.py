@@ -1987,12 +1987,15 @@ def _production_check(plv, gfeed, system):
             st.success(_T("Pronto per la produzione: {n} controlli superati (fori, viti, filetti, teste, pareti, lamature, "
                           "interno RF).", n=len(items)))
         elif v == "warn":
-            st.warning(_T("Si può produrre, ma guarda {n} avvisi qui sotto.", n=n_warn))
+            st.warning(_T("Si può produrre, ma guarda l'avviso qui sotto.") if n_warn == 1 else
+                       _T("Si può produrre, ma guarda {n} avvisi qui sotto.", n=n_warn))
         else:                                       # red box drawn by hand: st.error is kept for real app errors
             st.markdown('<div style="background:#fdecec;color:#a61e1e;border-radius:0.5rem;padding:0.8rem 1rem;'
-                        'margin-bottom:0.6rem">' + html.escape(_T("Non ancora pronto per la produzione: {n} problemi da "
-                                                                    "correggere (e {w} avvisi), con la correzione suggerita.",
-                                                                    n=n_bad, w=n_warn)) +
+                        'margin-bottom:0.6rem">' + html.escape(_T("Non ancora pronto per la produzione: {p}, con la correzione suggerita.",
+                                                                    p=(_T("1 problema da correggere") if n_bad == 1 else
+                                                                       _T("{n} problemi da correggere", n=n_bad)) +
+                                                                    ("" if not n_warn else " " + (_T("e 1 avviso") if n_warn == 1
+                                                                     else _T("e {n} avvisi", n=n_warn))))) +
                         "</div>", unsafe_allow_html=True)
         icon = {"ok": "✅", "warn": "⚠️", "fail": "❌"}
         for it_ in items:
