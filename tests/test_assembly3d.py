@@ -1,4 +1,5 @@
 """3D detail of the plate – feed coupling: stack, threads by role, hole check, figure."""
+import numpy as np
 import pytest
 
 from feedlab import assembly3d as A, geometry, mounting, plate
@@ -122,17 +123,22 @@ def test_transparent_parts_show_the_screws():
     assert all(d.opacity in (None, 1.0) for d in fig.data if d.type == "mesh3d")
 
 
-def test_whole_view_feed_not_cut_and_light():
-    """Whole view beside the cut-away: the whole horn on the plate, no thread surfaces nor axes, no legend."""
+def test_whole_view_whole_feed_beside_the_cut():
+    """Whole view beside the cut-away: the whole horn on the plate, not cut, light (no thread surfaces nor axes),
+    same view direction and frame height as the cut-away."""
     plv, g = _build("w2imu", 24.048, "WR-42", "plate_screwed")
-    fig = A.assembly_fig(plv, g, whole=True, frame_w=520)
-    names = {d.name for d in fig.data}
+    cut = list(A.cut_angles(plv).values())[0]
+    a, b = A.assembly_pair(plv, g, cut=cut, transparent=True, frame_w=520)
+    names = {d.name for d in b.data}
     assert "Feed" in names and "Assi dei fori" not in names and not any("Filetti" in n for n in names)
-    feed = next(d for d in fig.data if d.name == "Feed")
-    assert max(feed.z) > A.stack(plv, g)["tb"] + 10          # the horn goes on above the base
-    assert fig.layout.showlegend is False
-    cut = A.assembly_fig(plv, g, whole=False, frame_w=520)
-    assert sum(len(d.i) for d in fig.data if d.type == "mesh3d") < sum(len(d.i) for d in cut.data if d.type == "mesh3d") * 3
+    feed = next(d for d in b.data if d.name == "Feed")
+    assert max(feed.z) > A.stack(plv, g)["tb"] + 20          # the whole horn, well above the base
+    assert b.layout.showlegend is False and a.layout.height == b.layout.height
+    da, db = a.layout.scene.camera, b.layout.scene.camera
+    va = np.array([da.eye.x - da.center.x, da.eye.y - da.center.y, da.eye.z - da.center.z])
+    vb = np.array([db.eye.x - db.center.x, db.eye.y - db.center.y, db.eye.z - db.center.z])
+    assert np.allclose(va / np.linalg.norm(va), vb / np.linalg.norm(vb), atol=1e-6)
+
 
 
 @pytest.mark.parametrize("base", ["none", "flange"])
