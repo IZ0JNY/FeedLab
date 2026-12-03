@@ -1965,6 +1965,12 @@ def _hole_caption(dia, screw, system, wg=None):
         st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
 
 
+def _len2(mm, system):
+    """«0.81 mm (0.032")», inch first with UNC screws."""
+    from feedlab.production import length
+    return length(mm, system == "imperial")
+
+
 def _production_check(plv, gfeed, system):
     """«Ready for production»: one verdict and, for every point, what was checked or the problem and its fix."""
     from feedlab import production
@@ -2028,7 +2034,9 @@ def _screw_advice(plv, gfeed, d, system):
             st.warning(_T("Viti {s}: nessuna lunghezza commerciale va bene con questi spessori (flangia della guida {g:.1f} mm): "
                           "cambia lo spessore della base o della flangia, o scegli i fori passanti di sfogo.", s=fl.name, g=G))
         else:
-            lines.append(_T(where, n=n, s=fl.designation_both, std=std, e=gl[2]))
+            lines.append(_T(where, n=n, s=fl.designation_both, std=std, e=gl[2]) +
+                         (_T(", con una rondella piana di {w} sotto la testa", w=_len2(gl[3], system))
+                          if len(gl) > 3 and gl[3] else ""))
     ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
     if ps is not None and fm.screw_len_label:
         lines.append(_T("piastrina → feed: 4 × {s} ({std}), nella base del feed {e:.1f} mm", s=ps.designation_both,
