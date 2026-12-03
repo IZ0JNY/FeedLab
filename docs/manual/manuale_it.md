@@ -807,6 +807,8 @@ Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per fo
 
 ### 13.5 🏭 Controllo: pronto per la produzione? (1.0.3)
 
+![Controllo «pronto per la produzione» con l'esito di ogni voce]({IMG}/s53_mount_check.jpg)
+
 Sotto le viti consigliate, il riquadro **🏭 Controllo: pronto per la produzione?** riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
 
 - **Verde, «Pronto per la produzione»**: tutte le voci sono a posto.
