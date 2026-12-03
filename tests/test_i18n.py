@@ -70,7 +70,7 @@ def test_proxy_translates_display_but_not_values():
         assert fake.calls[0] == ("radio", "Polarisation", ["Linear", "Circular"])
         assert fake.calls[1][1] == "Apply changes" and fake.calls[1][2]["help"] == "Reset design"
         assert fake.calls[2][1] == [{"Value": "Linear"}]
-        assert c[0]._o.calls[0][1] == "Phase centre"
+        assert c[0]._o.calls[0][1].startswith("Phase centre")      # + the other unit (units.py)
     finally:
         i18n.set_lang("it")
 
