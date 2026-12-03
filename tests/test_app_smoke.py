@@ -2,6 +2,7 @@
 completed simulation, so that the deep-analysis views are rendered too. Skipped where streamlit is missing."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -40,6 +41,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENEMS_INSTALL_PATH", raising=False)
     monkeypatch.setenv("FEEDLAB_LANG", "it")          # CI runners have an English locale
     monkeypatch.setenv("FEEDLAB_NO_UPDATE_CHECK", "1")  # no network call / new-version popup in tests
+    monkeypatch.setenv("FEEDLAB_DOWNLOADS", str(tmp_path / "dl"))  # not the real Downloads folder
     monkeypatch.chdir(ROOT)
     return tmp_path
 
@@ -132,7 +134,8 @@ def test_waveguide_choice_per_band(isolated, band, guides, square):
     assert list(wr.options) == guides
     wr.select(guides[-1]).run()
     assert not at.exception, _errors(at)
-    assert any(f"**Guida rettangolare:** {guides[-1]}" in m.value for m in at.markdown)
+    head = f"**Guida rettangolare:** {guides[-1]}" if square else f"**Guida d'onda:** {guides[-1]}, flangia rotonda"
+    assert any(head in m.value for m in at.markdown)   # from 47 GHz the plate tab names the round flange too
     assert any(r.label == "Base del feed" for r in at.radio) == square
     geometry.BASE.update({"shape": "round", "wg": None})
 
@@ -162,7 +165,12 @@ def test_square_flange_feed_counterbore_in_plate_tab(isolated):
         assert not at.exception, _errors(at)
         assert not [e.value for e in at.error]
         assert at.session_state["mount_cfg"]["wg"] == "WR-42"
-    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"
+    # UNC by default (as the waveguide flanges); «Metriche» really switches to metric screws
+    assert at.session_state["mount_sys"] == "imperial" and at.session_state["mount_cfg"]["system"] == "imperial"
+    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"   # metric name, converted to UNC in mount()
+    at.radio(key="mount_sys").set_value("metric").run()
+    assert not at.exception, _errors(at)
+    assert at.session_state["mount_cfg"]["system"] == "metric" and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"
     geometry.BASE.update({"shape": "round", "wg": None})
     geometry.MOUNT.clear()
     geometry.MOUNT.update({"wg": None})
@@ -264,21 +272,15 @@ def test_measurements_tab_overlays_simulation(isolated):
 
 
 @pytest.mark.parametrize("lang", ["it", "en"])
-def test_app_runs_with_diagonal_horn(isolated, monkeypatch, lang):
-    """The diagonal horn (Love) goes through every tab: design, fast simulation, lab, drawing and CAD."""
+def test_simple_horns_not_in_feed_list(isolated, monkeypatch, lang):
+    """1.0.3: conical, rectangular and diagonal horns are no longer offered in the feed type list."""
     monkeypatch.setenv("FEEDLAB_LANG", lang)
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
-    b = at.selectbox(key="band_sel"); b.select(next(o for o in b.options if o.startswith("10.368"))).run()
-    at.selectbox(key="material_sel").select("Ottone CuZn39Pb3").run()
-    at.selectbox(key="dish_maker").select("Channel Master").run()
-    m = at.selectbox(key="dish_model_Channel Master")
-    m.select(next(o for o in m.options if "243" in o)).run()
     k = next(s for s in at.selectbox if s.label in ("Tipo di feed", "Feed type"))
-    k.select("diagonal_horn").run()
+    assert len(k.options) == 10, k.options
+    assert not [o for o in k.options if re.search(r"\bhorn\b|tromba", o, re.I)], k.options
     assert not at.exception, _errors(at)
-    labels = [m.label for m in at.metric]
-    assert ("η sulla tua parabola" if lang == "it" else "η on your dish") in labels, labels
 
 
 def _project_file(f, kind, dish, material, wg, plate_rf, wall=None, over=None):
@@ -350,3 +352,34 @@ def test_project_outputs_saved_to_output_folder(isolated, monkeypatch):
     assert saved[0].parent == out / "FeedLab_w2imu_24.048GHz"
     assert any(str(saved[0].parent) in i.value and "1 file salvato in" in i.value for i in at.info)
     assert any(b.label == "📂 Apri la cartella" for b in at.button)
+    # the saved project now appears in the list of «Open a project file» and opens from there
+    at.run()
+    assert at.selectbox(key="proj_recent").value == 0
+    next(b for b in at.button if b.key == "proj_open_recent").click().run()
+    assert not at.exception, _errors(at)
+    assert any("Progetto aperto." in s.value for s in at.success)
+
+
+def test_band_change_after_opening_a_project_redesigns_the_feed(isolated, monkeypatch):
+    """A 10 GHz project opened, then 47 GHz chosen: the 10 GHz dimensions must not stay with the new frequency
+    (Ivan: you could not tell whether the dimensions came from the project or from the band). The sidebar says
+    where the dimensions come from, and after the band change that they were recomputed."""
+    from feedlab import geometry, wizard
+    at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
+    at.run()
+    _start(at)
+    over = {"pitch": 9.45}
+    _open(at, monkeypatch, _project_file(10.368, "axial_corrugated", wizard.dish_from_prime(1200, 0.45),
+                                         "Alluminio 6082/6061 T6", "WR-90", ("V", 21.0, 1.5, True), wall=3.0, over=over))
+    assert at.session_state["overrides"] == {"axial_corrugated": over}
+    assert any("Quote dal progetto aperto" in i.value and "10.368 GHz" in i.value for i in at.info)
+    b = at.selectbox(key="band_sel")
+    b.select(next(o for o in b.options if o.startswith("47.088"))).run()
+    assert not at.exception, _errors(at)
+    ss = at.session_state
+    assert ss["f_ghz"] == 47.088 and ss["overrides"] == {} and not ss["wall"]
+    assert not any("Quote dal progetto aperto" in i.value for i in at.info)
+    assert any("progetto scaricato, quote ricalcolate per 47.088 GHz" in w.value for w in at.warning)
+    old = geometry.build("axial_corrugated", 10.368, fD=0.45, wall=3.0, **over)
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Lunghezza totale" in txt and f"{old.length:.2f} mm" not in txt   # not the 10 GHz feed any more

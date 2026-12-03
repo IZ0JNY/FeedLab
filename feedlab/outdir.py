@@ -58,6 +58,70 @@ def documents_dir() -> Path:
     return (docs or Path.home() / "Documents") / "FeedLab"
 
 
+def downloads_dir() -> Path:
+    """The user's Downloads folder (Windows known folder, xdg-user-dir on Linux, ~/Downloads otherwise)."""
+    env = os.environ.get("FEEDLAB_DOWNLOADS")
+    if env:
+        return Path(env)
+    if os.name == "nt":
+        try:                                       # FOLDERID_Downloads (may be moved to another drive)
+            import ctypes
+            from ctypes import wintypes
+
+            class GUID(ctypes.Structure):
+                _fields_ = [("d1", wintypes.DWORD), ("d2", wintypes.WORD), ("d3", wintypes.WORD),
+                            ("d4", ctypes.c_ubyte * 8)]
+            g = GUID(0x374DE290, 0x123F, 0x4565, (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B))
+            ptr = ctypes.c_wchar_p()
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(ptr)) == 0:
+                v = ptr.value
+                ctypes.windll.ole32.CoTaskMemFree(ptr)
+                if v:
+                    return Path(v)
+        except Exception:
+            pass
+    else:
+        try:
+            r = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=3)
+            v = r.stdout.strip()
+            if r.returncode == 0 and v and Path(v) != Path.home():
+                return Path(v)
+        except Exception:
+            pass
+    return Path.home() / "Downloads"
+
+
+SUFFIX = ".feedlab.json"
+
+
+def project_files(limit: int = 200, downloads: bool = False) -> list[tuple[Path, Path]]:
+    """FeedLab project files (*.feedlab.json) found in the output folders (with their subfolders) and,
+    with downloads=True, in Downloads (first level only), newest first: a list of (file, base folder)."""
+    bases: list[tuple[Path, bool]] = [(c, True) for c in candidates()]
+    if downloads:
+        bases.append((downloads_dir(), False))
+    seen: set[str] = set()
+    found: list[tuple[float, Path, Path]] = []
+    for base, deep in bases:
+        try:
+            if not base.is_dir():
+                continue
+            it = base.rglob("*" + SUFFIX) if deep else base.glob("*" + SUFFIX)
+            for f in it:
+                try:
+                    key = os.path.normcase(str(f.resolve()))
+                    if key in seen or not f.is_file():
+                        continue
+                    seen.add(key)
+                    found.append((f.stat().st_mtime, f, base))
+                except OSError:
+                    continue
+        except OSError:
+            continue
+    found.sort(key=lambda t: t[0], reverse=True)
+    return [(f, b) for _m, f, b in found[:limit]]
+
+
 def writable(p: Path) -> bool:
     """True when the folder exists (or can be created) and a file can be written in it."""
     try:

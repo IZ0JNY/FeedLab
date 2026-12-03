@@ -90,3 +90,21 @@ def test_plate_counterbores_face_the_waveguide():
         r = np.hypot(v[:, 0] - h.x, v[:, 1] - h.y)
         z = v[np.abs(r - h.cb_dia / 2) < 0.02, 2]
         assert len(z) and z.min() > -T - 1e-6 and z.max() < -T + h.cb_depth + 1e-6
+
+
+@pytest.mark.parametrize("scheme", ["round_feed_side", "round_guide_side"])
+def test_dowels_sit_in_holes_from_the_plate_side(scheme):
+    """Waveguide dowels: thinner than their holes, and the flange hole is drilled from the face against the
+    plate, so the pin never crosses solid metal (coincident section faces flicker when the view rotates)."""
+    import numpy as np
+    plv, g = _build("pickett_potter", 47.088, "WR-22", scheme)
+    st = A.stack(plv, g)
+    T, G = st["T"], st["guide"]["G"]
+    v, _ = A.parts_mesh(plv, g)["guide"]
+    for x, y, d, z0, z1 in st["pins"]:
+        assert z0 > -T - G and z1 > 0
+        r = np.hypot(v[:, 0] - x, v[:, 1] - y)
+        z = v[np.abs(r - d / 2) < 0.02, 2]                # wall of the dowel hole in the flange
+        assert len(z) and z.max() > -T - 1e-6 and z.min() < z0
+    fig = A.assembly_fig(plv, g)
+    assert any(t.name == "Pin" and t.color == A.COL["pin"] for t in fig.data)

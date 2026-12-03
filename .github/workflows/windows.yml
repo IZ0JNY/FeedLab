@@ -156,6 +156,43 @@ jobs:
           & "$app\python\python.exe" -m feedlab.openems_local status
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
           Get-ChildItem dist | Format-Table Name, Length
+      - name: Install over an existing FeedLab (prompt screenshot, output kept)
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem dist\FeedLab-Setup-*.exe | Select-Object -First 1
+          $app = "$env:LOCALAPPDATA\Programs\FeedLab"
+          New-Item -ItemType Directory -Force "$app\output\prova" | Out-Null
+          Set-Content "$app\output\prova\progetto.json" '{"keep": true}'
+          New-Item -ItemType Directory -Force screens-installer | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          foreach ($lang in "italian", "english") {
+            $p = Start-Process $setup.FullName -ArgumentList "/LANG=$lang", "/CURRENTUSER" -PassThru
+            Start-Sleep 12
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$PWD\screens-installer\installer_gia_presente_$lang.png")
+              # also in the log as base64 (the artifact is not reachable from every environment)
+              $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\screens-installer\installer_gia_presente_$lang.png"))
+              Write-Host "IMGB64_${lang}_BEGIN"
+              for ($i = 0; $i -lt $b64.Length; $i += 8000) { Write-Host ("IMGB64 " + $b64.Substring($i, [Math]::Min(8000, $b64.Length - $i))) }
+              Write-Host "IMGB64_${lang}_END"
+            } catch { Write-Host "::warning::screenshot non riuscito: $_" }
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+            Get-Process | Where-Object { $_.ProcessName -like "FeedLab-Setup*" -or $_.ProcessName -like "*.tmp" } | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep 2
+          }
+          Start-Process $setup.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/CURRENTUSER","/NORESTART" -Wait
+          if (-not (Test-Path "$app\python\pythonw.exe")) { throw "reinstallazione non riuscita" }
+          if (-not (Test-Path "$app\output\prova\progetto.json")) { throw "la reinstallazione ha cancellato la cartella output" }
+          Write-Host "reinstallazione ok, output conservata"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installer-screens
+          path: screens-installer/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: FeedLab-Windows-${{ steps.ver.outputs.version }}

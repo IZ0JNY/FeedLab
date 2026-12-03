@@ -25,6 +25,7 @@ from feedlab import sim_export as _sim_export
 from feedlab import i18n
 from feedlab import diagnostics as _diag
 from feedlab import section_marks
+from feedlab import flanges as flanges_mod
 
 _diag.setup()                     # log file of the errors (also when app.py runs without feedlab_main.py)
 
@@ -252,14 +253,64 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
-ZOOM_3D = 1.4          # every 3D view starts this much further back than plotly's default, so the whole part fits
+FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
+_ORTHO = 0.463         # orthographic camera: an axis with aspectratio 1 spans this fraction of the plot height (measured)
 
 
-def _far(fig, k: float = ZOOM_3D):
-    """Move the camera of a 3D figure k times further from the centre (same direction)."""
+def _bbox3d(fig):
+    """Lowest and highest corner of all the 3D data of a figure and (a sample of) its points; None if it has none."""
+    pts = []
+    for tr_ in fig.data:
+        xyz = [getattr(tr_, a, None) for a in ("x", "y", "z")]
+        if any(v is None for v in xyz):
+            continue
+        a = [np.asarray(v, dtype=float).ravel() for v in xyz]
+        if len({len(v) for v in a}) == 1 and a[0].size:
+            p_ = np.column_stack(a)
+            pts.append(p_[np.all(np.isfinite(p_), axis=1)])
+    if not pts or not sum(len(p_) for p_ in pts):
+        return None
+    pts = np.concatenate(pts)
+    if len(pts) > 20000:                              # enough points for the silhouette
+        pts = pts[np.linspace(0, len(pts) - 1, 20000).astype(int)]
+    return pts.min(axis=0), pts.max(axis=0), pts
+
+
+def _far(fig, fill: float = FILL_3D, width_px: int = 900, h_min: int = 360, h_max: int = 820):
+    """Fit a 3D view: the whole part fills `fill` of the plot, centred, and the plot height follows the part's
+    shape (a squat feed gets a lower plot instead of a big empty page).
+
+    Orthographic camera (Ivan, 2026-12-02): with plotly's perspective camera the part had to be seen from close
+    up to fill the frame, and a round plate looked bent. In orthographic projection the size on screen does not
+    depend on the camera distance or on the plot width: aspectratio 1 is _ORTHO of the plot height, and the part is scaled through
+    aspectratio. `width_px` is the narrowest plot width the part must also fit in."""
+    bb = _bbox3d(fig)
     eye = fig.layout.scene.camera.eye
-    x, y, z = (eye.x, eye.y, eye.z) if eye.x is not None else (1.25, 1.25, 1.25)
-    fig.update_layout(scene_camera_eye=dict(x=k * x, y=k * y, z=k * z))
+    e = np.array([eye.x, eye.y, eye.z], float) if eye.x is not None else np.array([1.25, 1.25, 1.25])
+    if bb is None or fig.layout.scene.aspectmode not in ("data", None):
+        return fig
+    span = bb[1] - bb[0]
+    span = np.maximum(span, 1e-3 * span.max() + 1e-12)
+    dn = span / span.max()                          # true proportions, longest side 1
+    pts = (bb[2] - (bb[0] + bb[1]) / 2) / span * dn  # the part's own points, box centred on the origin
+    f_ = -e / np.linalg.norm(e)
+    up = np.array([0.0, 0.0, 1.0]) if abs(f_[2]) < 0.999 else np.array([0.0, 1.0, 0.0])
+    r_ = np.cross(f_, up); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f_)
+    px, py = pts @ r_, pts @ u_
+    ex, ey = float(np.ptp(px)), float(np.ptp(py))   # projected size (longest side of the part = 1)
+    top = (fig.layout.margin.t if fig.layout.margin.t is not None else 40) if fig.layout.title.text else 0
+    leg = 40 if any(getattr(t, "showlegend", None) for t in fig.data) and fig.layout.legend.orientation == "h" else 0
+    h = int(min(max(0.75 * width_px * ey / max(ex, 1e-9) + top + leg, h_min), h_max))
+    hs = max(h - top - leg, 1)
+    k = fill / (_ORTHO * max(ey, ex * hs / width_px))   # scene units per unit of the part
+    sh = k * ((px.max() + px.min()) / 2 * r_ + (py.max() + py.min()) / 2 * u_)   # middle of the part
+    d_ = sh - f_ * 4.0 * k                          # far enough not to clip; the distance does not zoom
+    fig.update_layout(height=h, margin=dict(l=0, r=0, b=0, t=top),
+                      scene_aspectmode="manual", scene_aspectratio=dict(x=float(dn[0] * k), y=float(dn[1] * k),
+                                                                        z=float(dn[2] * k)),
+                      scene_camera=dict(eye=dict(x=float(d_[0]), y=float(d_[1]), z=float(d_[2])),
+                                        center=dict(x=float(sh[0]), y=float(sh[1]), z=float(sh[2])),
+                                        projection=dict(type="orthographic")))
     return fig
 
 
@@ -291,7 +342,8 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     fig.update_layout(title=title, height=460, polar=dict(
         angularaxis=dict(rotation=90, direction="clockwise", tickmode="array",
                          tickvals=list(range(0, 360, 30))),
-        radialaxis=dict(tickvals=[0, 10, 20, 30, 40], ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}",
+        # dB scale along 135° (between the 120° and 150° labels, where the lobe is weak): not on top of "90°"
+        radialaxis=dict(angle=-45, tickvals=[0, 10, 20, 30, 40], ticktext=[f"{floor}", f"{floor + 10}", f"{floor + 20}",
                                                                  f"{floor + 30}", "0 dB"])))
     return fig
 
@@ -336,86 +388,150 @@ def model3d_fig(geo, cut: bool):
 
 
 def section_fig(geo):
-    fig = go.Figure()
     if isinstance(geo, geometry.RectHornGeometry):
         return None
+    from plotly.subplots import make_subplots
+    fig = make_subplots(rows=1, cols=2, column_widths=[0.68, 0.32], horizontal_spacing=0.09,
+                        subplot_titles=(i18n.tr("Sezione laterale"), i18n.tr("Vista dalla bocca")))
     for poly in geo.polygons:
         for s in (1, -1):
             P = np.vstack([poly, poly[:1]])
             fig.add_trace(go.Scatter(x=P[:, 1], y=s * P[:, 0], fill="toself", mode="lines",
                                      line=dict(color="black", width=1), fillcolor=materials.rgba(S.get("material", ""), 0.75),
                                      showlegend=False, hoverinfo="skip"))
-    fig.add_hline(y=0, line_dash="dashdot", line_color="gray")
+    _front_view(fig, geo)
     _section_mark_traces(fig, geo)
     t = float(geo.params.get("wall", 0) or 0)
-    feats = geometry.wall_features(geo.profile)
-    if geo.kind in geometry.CORRUGATED_KINDS:      # slots: no smooth-horn step/flare labels
-        feats = {**feats, "steps": [], "flares": []}
-    ann = dict(showarrow=True, arrowhead=0, arrowwidth=1, ax=0, ay=-28, font=dict(size=11), bgcolor="rgba(255,255,255,0.8)")
-    for z, ra, rb in feats["steps"]:
-        z0 = z - t if rb > ra else z
-        fig.add_annotation(x=z0 + t / 2, y=(min(ra, rb) + t + max(ra, rb)) / 2, text=f"gradino {t:.2f} mm", **ann)
-    for z0, r0, z1, r1, a in feats["flares"]:
-        fig.add_annotation(x=(z0 + z1) / 2, y=-(r0 + r1) / 2, text=f"flare α = {abs(a):.2f}°",
-                           **{**ann, "ay": 28, "font": dict(size=11, color="red"), "arrowcolor": "red"})
-    # names of the design dimensions (as in the PDF drawing): axial lengths above, diameters on the part
-    if geo.kind not in geometry.CORRUGATED_KINDS:
-        prof = geo.profile
-        Rmax = max(geo.outer_radius, max(r for _, r in prof))
-        zs = sorted({round(z, 4) for z, _ in prof})
-        named, lev = set(), 0
-        for z0, z1 in zip(zs[:-1], zs[1:]):
-            k = drawing._param_for(geo, z1 - z0, False)
-            if not k or k in named:
-                continue
-            named.add(k)
-            y = Rmax * (1.18 + 0.16 * (lev % 2)); lev += 1
-            fig.add_shape(type="line", x0=z0, x1=z1, y0=y, y1=y, line=dict(color="royalblue", width=1))
-            for zz in (z0, z1):
-                fig.add_shape(type="line", x0=zz, x1=zz, y0=y - 0.04 * Rmax, y1=y + 0.04 * Rmax,
-                              line=dict(color="royalblue", width=1))
-            fig.add_annotation(x=(z0 + z1) / 2, y=y, text=f"{k} {z1 - z0:.2f}", showarrow=False, yshift=9,
-                               font=dict(size=10, color="royalblue"), bgcolor="rgba(255,255,255,0.7)")
-        seen = set()
-        for z, r in prof:
-            k = drawing._param_for(geo, 2 * r, True)
-            if not k or k in seen:
-                continue
-            seen.add(k)
-            fig.add_shape(type="line", x0=z, x1=z, y0=-r, y1=r, line=dict(color="seagreen", width=1, dash="dot"))
-            fig.add_annotation(x=z, y=0, text=f"Ø {k} {2 * r:.2f}", showarrow=False, textangle=-90, xshift=-8,
-                               font=dict(size=10, color="seagreen"), bgcolor="rgba(255,255,255,0.7)")
-        if geo.kind == "iz0jny":                      # inner step: height and length
-            pp = geo.params
-            zs, ri, rs, ls = pp["input_length"], pp["Di_input"] / 2, pp["Ds_step"] / 2, pp["Ls"]
-            fig.add_shape(type="line", x0=zs + ls / 2, x1=zs + ls / 2, y0=ri, y1=rs, line=dict(color="red", width=2))
-            fig.add_annotation(x=zs + ls / 2, y=(ri + rs) / 2, ax=60, ay=40, showarrow=True, arrowcolor="red",
-                               text=_T("scalino interno h {h:.2f} · Ls {l:.2f}", h=rs - ri, l=ls),
-                               font=dict(size=10, color="red"), bgcolor="rgba(255,255,255,0.8)")
-        fig.update_yaxes(range=[-Rmax * 1.25, Rmax * 1.5])
-    fig.update_layout(height=380, yaxis=dict(scaleanchor="x"), xaxis_title="z (mm)", yaxis_title="r (mm)",
-                      title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=40, b=10))
+    # axes fitted to the part (same scale on z and r): the part fills 90 % of the frame
+    R_all, z_lo, z_hi = _section_frame(geo)
+    span = z_hi - z_lo
+    pad = 0.0556 * span
+    xr, yr = [z_lo - pad, z_hi + pad], [-R_all * 1.111, R_all * 1.111]
+    fig.add_trace(go.Scatter(x=xr, y=[0, 0], mode="lines", line=dict(color="gray", dash="dashdot", width=1),
+                             showlegend=False, hoverinfo="skip"), row=1, col=1)   # centreline, only over the section
+    # height from the shape of the part: about 900 px wide for the section, 360…720 px high
+    height = int(min(720, max(360, 900 * (yr[1] - yr[0]) / (xr[1] - xr[0]) + 90)))
+    fig.update_xaxes(range=xr, constrain="domain", title_text="z (mm)", row=1, col=1)
+    fig.update_yaxes(range=yr, scaleanchor="x", scaleratio=1, constrain="domain", title_text="r (mm)", row=1, col=1)
+    fig.update_xaxes(range=[-R_all * 1.111, R_all * 1.111], constrain="domain", title_text="x (mm)", row=1, col=2)
+    fig.update_yaxes(range=[-R_all * 1.111, R_all * 1.111], scaleanchor="x2", scaleratio=1, constrain="domain", title_text="y (mm)",
+                     row=1, col=2)
+    fig.update_layout(height=height, title=f"Sezione assiale · parete {t:.2f} mm", margin=dict(t=60, b=10, l=10, r=10),
+                      hovermode="closest")
     return fig
 
 
+def _section_frame(geo):
+    """Outer radius (flange included) and axial extent of the drawn part."""
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+    z_lo = min(float(np.min(p_[:, 1])) for p_ in geo.polygons)
+    z_hi = max(float(np.max(p_[:, 1])) for p_ in geo.polygons)
+    return R_all, z_lo, z_hi
+
+
+def _front_view(fig, geo):
+    """Front view (looking into the mouth of the feed): metal face, the circles of every inner diameter
+    (steps, slots, rings) and the outer rim. Right-hand subplot."""
+    ph = np.linspace(0, 2 * np.pi, 145)
+    col = materials.rgba(S.get("material", ""), 0.75)
+    R_all = max(max(float(np.max(np.abs(p_[:, 0]))) for p_ in geo.polygons), geo.outer_radius)
+
+    def disk(r, fill, line="black", width=1, dash=None):
+        fig.add_trace(go.Scatter(x=r * np.cos(ph), y=r * np.sin(ph), mode="lines", fill="toself", fillcolor=fill,
+                                 line=dict(color=line, width=width, dash=dash), hoverinfo="skip", showlegend=False),
+                      row=1, col=2)
+
+    if R_all > geo.outer_radius + 1e-6:                       # base / flange behind the horn
+        disk(R_all, "rgba(128,128,128,0.15)", line="gray", dash="dot")
+    disk(geo.outer_radius, col)
+    if geo.kind in geometry.CORRUGATED_KINDS:                 # slots: darker rings between the walls
+        p = geo.params
+        a_s = max(p["Ds"], p["Di"]) / 2
+        for k in range(7, -1, -1):
+            r_in = a_s + p["delta"] + k * p["pitch"]
+            disk(r_in + p["w"], "rgba(60,60,60,0.45)")
+            disk(r_in, col)
+        disk(a_s, "white")
+        if p["Di"] / 2 < a_s - 1e-6:
+            disk(p["Di"] / 2, "white")
+    else:
+        if geo.kind in geometry.CHOKE_KINDS:                  # choke rings around the horn
+            p = geo.params
+            t = float(p.get("wall", 0) or 0)
+            r_in = p["horn_diam"] / 2 + t
+            rings = []
+            for _ in range(int(p.get("rings", 1) or 1)):
+                rings.append((r_in, r_in + p["ring_width"]))
+                r_in += p["ring_width"] + p.get("ring_wall", t)
+            disk(r_in, col)
+            for a, b in reversed(rings):
+                disk(b, "rgba(60,60,60,0.45)")
+                disk(a, col)
+        r_ap = max(r for _, r in geo.profile)
+        disk(r_ap, "white")
+        for r in sorted({round(r, 4) for _, r in geo.profile}, reverse=True)[1:]:   # steps seen inside
+            disk(r, "rgba(0,0,0,0)", line="gray")
+    fig.add_shape(type="line", x0=-R_all * 1.1, x1=R_all * 1.1, y0=0, y1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+    fig.add_shape(type="line", y0=-R_all * 1.1, y1=R_all * 1.1, x0=0, x1=0, line=dict(color="gray", dash="dashdot", width=1),
+                  xref="x2", yref="y2")
+
+
+# how the part being edited is highlighted (mouse over its field or over the part)
+#   "blue": the part in bright blue, thick line · "fade": as "blue", and the rest of the feed fades out ·
+#   "glow": light-blue halo with a dark-blue core
+HIGHLIGHT_STYLE = os.environ.get("FEEDLAB_HL_STYLE", "marker")   # orange highlighter, chosen by Ivan (2026-12-02)
+HIGHLIGHT_COLOR = os.environ.get("FEEDLAB_HL_COLOR", "#ff7f0e")
+
+
 def _section_mark_traces(fig, geo):
-    """One hidden orange line per editable dimension (section_marks): the mouse over the part shows the name
-    and value of the dimension, and _section_hover_js() lights it up from the field on the left."""
+    """Per editable dimension (section_marks) a highlight of the part it changes, hidden until the mouse
+    passes over its field or over the part (it is also the hover target that shows name and value). On the
+    section and, for diameters and radial sizes, on the front view."""
+    ang = np.radians(35)
+    style = HIGHLIGHT_STYLE
+
+    def dense(segs):
+        xs, ys = [], []
+        for x0, y0, x1, y1 in segs:
+            n = 16
+            xs += [x0 + (x1 - x0) * i / n for i in range(n + 1)] + [None]
+            ys += [y0 + (y1 - y0) * i / n for i in range(n + 1)] + [None]
+        return xs, ys
+
+    def band(k, segs, hover, col):
+        xs, ys = dense(segs)
+        if style == "marker":                                 # translucent highlighter over the part
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(255,127,14,0.45)", width=16),
+                                     opacity=0, showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+            return
+        if style == "glow":
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="rgba(66,165,245,0.35)", width=16),
+                                     opacity=0, showlegend=False, meta={"fl": k}, hoverinfo="skip"), row=1, col=col)
+            line = dict(color="#0d47a1", width=3)
+        else:
+            line = dict(color=HIGHLIGHT_COLOR, width=6)
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=line, opacity=0,
+                                 showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
+
     for k, segs in section_marks.marks(geo).items():
         v = float(geo.params.get(k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
-        xs, ys = [], []
-        both = segs + [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]   # mirrored half too
-        for z0, r0, z1, r1 in both:
-            n = 16
-            xs += [z0 + (z1 - z0) * i / n for i in range(n + 1)] + [None]
-            ys += [r0 + (r1 - r0) * i / n for i in range(n + 1)] + [None]
-        fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color="#ff7f0e", width=5), opacity=0,
-                                 showlegend=False, meta={"fl": k}, name=k,
-                                 hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
-                                 hoverlabel=dict(bgcolor="#fff3e0", bordercolor="#ff7f0e", font=dict(color="#000"))))
+        hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
+                     hoverlabel=dict(bgcolor="#e3f2fd", bordercolor="#1565c0", font=dict(color="#000")))
+        mirror = [(z0, -r0, z1, -r1) for z0, r0, z1, r1 in segs if min(r0, r1) >= 0]
+        band(k, segs + mirror, hover, 1)
+        if all(abs(z1 - z0) < 1e-6 for z0, _, z1, _ in segs):   # radial: also on the front view
+            fr = []
+            for _, r0, _, r1 in segs[-1:]:
+                if r0 < 0 < r1 or r1 < 0 < r0:
+                    fr.append((min(r0, r1), 0.0, max(r0, r1), 0.0))
+                else:
+                    fr.append((r0 * np.cos(ang), r0 * np.sin(ang), r1 * np.cos(ang), r1 * np.sin(ang)))
+            band(k, fr, hover, 2)
+    fig.update_layout(meta={"fl_fade": style == "fade", "fl_color": HIGHLIGHT_COLOR})
 
 
 def _section_hover_js():
@@ -447,23 +563,32 @@ def _section_hover_js():
     cur = key;
     const gd = plot();
     if (gd) {
-      const tr = gd.querySelectorAll('.scatterlayer .trace');
-      gd.data.forEach((t, i) => {
-        if (t.meta && t.meta.fl && tr[i]) tr[i].style.opacity = (t.meta.fl === key) ? 1 : 0;
+      const amap = (gd.layout && gd.layout.meta && gd.layout.meta.fl_ann) || {};
+      const on = new Set((amap[key] || []).map(String)), all = new Set([].concat(...Object.values(amap)).map(String));
+      gd.querySelectorAll('.annotation').forEach(node => {
+        const i = node.getAttribute('data-index');
+        if (all.has(i)) node.style.opacity = on.has(i) ? 1 : 0;
+      });
+      const fade = !!(gd.layout && gd.layout.meta && gd.layout.meta.fl_fade);
+      gd.querySelectorAll('.scatterlayer .trace').forEach(node => {
+        const d = node.__data__, t = d && d[0] && d[0].trace;
+        if (t && t.meta && t.meta.fl) node.style.opacity = (t.meta.fl === key) ? 1 : 0;
+        else if (fade) node.style.opacity = key ? 0.25 : 1;     // the rest of the feed fades out
       });
     }
     boxes().forEach(b => {
       const on = key && keyOf(b) === key;
-      b.style.outline = on ? '2px solid #ff7f0e' : '';
+      const gdc = plot(), c = (gdc && gdc.layout && gdc.layout.meta && gdc.layout.meta.fl_color) || '#ff7f0e';
+      b.style.outline = on ? '2px solid ' + c : '';
       b.style.outlineOffset = on ? '3px' : '';
       b.style.borderRadius = on ? '6px' : '';
     });
   };
   const hook = () => {
     const box = D.querySelector('.st-key-fl_axial_section'), app = D.querySelector('.stApp');
-    if (box && app && !box.style.backgroundColor) box.style.backgroundColor = P.getComputedStyle(app).backgroundColor;
-    const wrap = box && box.parentElement;     // sticky needs a tall parent: the wrapper sticks inside the column
-    if (wrap && P.getComputedStyle(wrap).position !== 'sticky') { wrap.style.position = 'sticky'; wrap.style.top = '3.75rem'; wrap.style.zIndex = 3; }
+    const wrap = box && box.parentElement;     // the sticky panel: same background as the app (theme chosen in the app)
+    const bg = app && P.getComputedStyle(app).backgroundColor;
+    if (wrap && bg && !/^rgba\(.*,\s*0\)$|^transparent$/.test(bg)) wrap.style.backgroundColor = bg;
     const gd = plot();
     if (!gd || gd.__flHooked || !gd.on) return;
     gd.__flHooked = true;
@@ -633,6 +758,22 @@ with st.sidebar:
                                   format="%.3f", key="f_other")
     else:
         S.f_ghz = BANDS[band]
+    _of = S.get("overrides_f")
+    if S.f_ghz and _of and abs(S.f_ghz - _of) > 0.005 * _of:
+        # another band: the dimensions of the old one (an opened project, the user's edits) never stay with the new
+        # frequency — the feed is designed again for it, and the sidebar says so (Ivan: never a mixed state)
+        _had = any((S.get("overrides") or {}).values()) or S.get("proj_loaded") or S.get("wall") or S.get("base_t")
+        S["overrides"] = {}
+        S["wall"], S["base_t"] = None, None
+        _pre = tuple(f"{p_}_{k_}_" for p_ in ("in", "lab") for k_ in geometry.FEED_TYPES)   # dimension fields
+        for _k in [k_ for k_ in list(S.keys()) if str(k_).startswith(_pre)] + \
+                ["wall_in", "base_t_in", "pdf", "step", "stl"]:
+            S.pop(_k, None)
+        if _had:
+            S["band_reset"] = {"from": _of, "to": S.f_ghz, "proj": (S.get("proj_loaded") or {}).get("name")}
+        S.pop("proj_loaded", None)
+    if S.f_ghz:
+        S["overrides_f"] = S.f_ghz
     if S.f_ghz:
         st.metric("λ", f"{wavelength_mm(S.f_ghz):.3f} mm")
     if S.dish:
@@ -641,6 +782,15 @@ with st.sidebar:
                     f"f/D{' eq.' if d.kind == 'offset' else ''} {d.fD:.3f} · apertura {d.opening_deg:.1f}°")
     if S.feed_kind:
         st.markdown(f"**Feed:** {geometry.FEED_TYPES[S.feed_kind]}")
+    if S.get("proj_loaded"):                         # where the dimensions come from, always visible
+        st.info(_T("📂 Quote dal progetto aperto ({name}, {f:g} GHz). Cambiando banda il feed viene riprogettato "
+                   "per la nuova frequenza.", name=S["proj_loaded"]["name"], f=S["proj_loaded"]["f"]))
+    elif S.get("band_reset"):
+        _br = S["band_reset"]
+        st.warning(_T("Banda cambiata da {a:g} a {b:g} GHz: progetto scaricato, quote ricalcolate per {b:g} GHz.",
+                      a=_br["from"], b=_br["to"]) if _br.get("proj") else
+                   _T("Banda cambiata da {a:g} a {b:g} GHz: quote ricalcolate per {b:g} GHz (le modifiche fatte a "
+                      "{a:g} GHz non valgono più).", a=_br["from"], b=_br["to"]))
     if st.button("ℹ️ Informazioni sui materiali", key="mat_info_btn", width="stretch",
                  help="tabella per scegliere il materiale: conducibilità, rugosità, peso, lavorabilità, prezzo, "
                       "reperibilità, resistenza agli agenti atmosferici, pro e contro"):
@@ -820,6 +970,9 @@ def _apply_project(p: dict):
     S["band_sel"] = lab or "Altra frequenza…"
     if lab is None:
         S["f_other"] = f
+    S["overrides_f"] = f                 # the project's dimensions belong to its frequency (see the band change)
+    S["proj_loaded"] = {"name": i.get("feed_name") or i["feed_kind"], "f": f}
+    S.pop("band_reset", None)
     S["material_sel"] = i.get("material") or DEFAULT_MATERIAL
     if i.get("wr_wg"):
         S[f"wr_wg_{'_'.join(_sug(f))}"] = i["wr_wg"]
@@ -858,7 +1011,7 @@ with tabs[0]:
                         "Guadagni": ", ".join(f"{g} dBi @{f:g} GHz" for f, g in dm.gain.items()) or "—",
                         "Collare LNB": dm.collar_mm or "—", "Materiale": dm.material or "—"}
                 st.table({"Dato": list(info), "Valore": [str(v) for v in info.values()]})
-                if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola (più preciso del datasheet)"):
+                if dm.opening_deg() is None or st.checkbox("Ho misurato la mia parabola", help="più preciso del datasheet"):
                     st.info("Misura: assi del bordo e profondità massima (righello teso sul bordo lungo l'asse lungo).")
                     la = st.number_input("Asse lungo (mm)", 100.0, 13000.0, float(dm.height_mm))
                     sa = st.number_input("Asse corto (mm)", 100.0, 12000.0, float(dm.width_mm))
@@ -998,12 +1151,12 @@ with tabs[0]:
                                            z=[_f / 1000, zr / 1000], mode="lines", showlegend=False,
                                            line=dict(color="rgba(212,160,23,0.55)", width=2)))
             fd3.add_trace(go.Scatter3d(x=[0], y=[0], z=[_f / 1000], mode="markers+text", text=["feed"],
-                                       textposition="top center", marker=dict(size=6, color="black"), showlegend=False))
-            fd3.update_layout(height=430, margin=dict(l=0, r=0, t=40, b=0), legend=dict(x=0, y=1),
+                                       textposition="middle right", marker=dict(size=6, color="black"), showlegend=False))
+            fd3.update_layout(height=430, margin=dict(l=0, r=0, t=40, b=0), legend=dict(x=0, y=0, orientation="h"),
                               title=i18n.tr("Parabola illuminata (chiaro = più segnale)"),
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
-            g2.plotly_chart(_far(fd3), width="stretch")
+            g2.plotly_chart(_far(fd3, width_px=440), width="stretch")
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -1103,7 +1256,9 @@ with tabs[1], contextlib.suppress(_Skip):
             else:
                 lab = f":blue[{_nm} (mm)]"
             _guide = k in ("input_length", "L_guide") or (k == "length" and S.feed_kind in ("open_circular", *geometry.CHOKE_KINDS))
-            nv = st.number_input(lab, value=float(round(v, 4)), format="%.4f", key=f"in_{S.feed_kind}_{k}",
+            if f"in_{S.feed_kind}_{k}" not in S:   # set through the state (not value=): the browser shows the new
+                S[f"in_{S.feed_kind}_{k}"] = float(round(v, 4))   # value after a band change or «Ripristina»
+            nv = st.number_input(lab, format="%.4f", key=f"in_{S.feed_kind}_{k}",
                                  help="angolo del cono: cambiandolo FeedLab ricalcola la lunghezza del cono "
                                       "(i diametri restano)" if k.endswith("_deg") else
                                  ("lunghezza della guida circolare d'ingresso: allungala se vuoi un feed più lungo; "
@@ -1116,6 +1271,7 @@ with tabs[1], contextlib.suppress(_Skip):
                 del S[_k]
         cc1, cc2 = st.columns(2)
         if cc1.button("Applica modifiche"):
+            S.pop("band_reset", None)
             S.wall = float(S["wall_in"])
             S["base_t"] = S.get("base_t_in")
             ov = S.overrides.setdefault(S.feed_kind, {})
@@ -1149,12 +1305,16 @@ with tabs[1], contextlib.suppress(_Skip):
         fig = section_fig(geo)
         if fig:
             # the drawing stays in view while the fields on the left are scrolled (to see what each one changes)
-            _st.markdown("<style>div:has(> .st-key-fl_axial_section), .st-key-fl_axial_section "
-                         "{position: sticky; top: 3.75rem; z-index: 3}</style>", unsafe_allow_html=True)
+            # with an opaque background: the text below slides under the drawing, never shows through it
+            _st.markdown("<style>div:has(> .st-key-fl_axial_section) {position: sticky; top: 3.75rem; z-index: 3; "
+                         "background-color: #ffffff; padding-bottom: 0.5rem; "
+                         "box-shadow: 0 1px 0 rgba(128, 128, 128, 0.3)} "
+                         "@media (prefers-color-scheme: dark) {div:has(> .st-key-fl_axial_section) "
+                         "{background-color: #0e1117}}</style>", unsafe_allow_html=True)
             with st.container(key="fl_axial_section"):
                 st.plotly_chart(fig, width="stretch")
                 st.caption("Passa il mouse su una quota a sinistra o sul disegno: la parte corrispondente si colora "
-                           "di arancione e compare il nome della quota.")
+                           "e compare il nome della quota.")
                 _section_hover_js()
         _ii = S.get("ill_info")
         if _ii:
@@ -1187,7 +1347,7 @@ with tabs[3], contextlib.suppress(_Skip):
                    "usa la scheda **Full-wave openEMS**. Sotto: efficienza attesa dalle simulazioni W1GHZ/WD5AGO.")
         st.text(str(geo.design))
     else:
-        c1, c2, c3 = st.columns(3)
+        c1, c2, c3 = st.columns(3, vertical_alignment="bottom")
         bw = c1.slider("Banda di analisi ± %", 1, 20, 6)
         npts = c2.slider("Punti in frequenza", 5, 41, 15)
         nm = c3.select_slider("Modi (precisione)", [8, 12, 16, 24], 16)
@@ -1314,11 +1474,11 @@ def _sim_export_section(geo, fname):
     """Scripts for other full-wave programs: openEMS (Python) and CST Studio Suite (VBA macro)."""
     st.subheader("🧪 Script per simulatori full-wave (openEMS, CST)")
     if not _sim_export.supported(geo):
-        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolare e diagonale).")
+        st.info("Gli script per i simulatori coprono i feed a simmetria di rotazione (non le trombe rettangolari e diagonali).")
         return
     st.caption("Per chi ha openEMS o CST Studio Suite: il feed progettato, con porta guida d'onda TE11, contorni "
                "aperti e monitor del campo lontano, pronto da simulare. Ogni ZIP contiene le istruzioni (LEGGIMI).")
-    c = st.columns(3)
+    c = st.columns(3, vertical_alignment="bottom")
     bw = c[0].slider("Banda ± %", 2, 25, 10, key="simx_bw")
     cells = c[1].select_slider("Celle per λ", openems_sim.CELL_PRESETS, openems_sim.suggested_cells(S.f_ghz),
                                key=f"simx_cells_{S.f_ghz:g}", help=app_openems._cells_help(S.f_ghz))
@@ -1366,7 +1526,7 @@ with tabs[8], contextlib.suppress(_Skip):
         st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio feed + "
                         "piastrina, poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
     if c1.button("📄 Genera PDF"):
         tt = S.get("tol_table")
         pth = drawing.drawing_pdf(geo, base.with_suffix(".pdf"), mat, name,
@@ -1456,7 +1616,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
     keys = st.multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                           default=[k for k, _, _ in explore.TUNABLE[kind]][:2],
                           format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
-    c1, c2 = st.columns(2)
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
     nev = c1.slider("Valutazioni massime", 10, 120, 40)
     s11lim = c2.slider("S11 massimo accettato (dB)", -30, -10, -18)
     if st.button(f"Ottimizza per: {explore.OBJECTIVES[objective]}") and keys:
@@ -1476,12 +1636,12 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
     st.divider()
     st.subheader("🎯 Tolleranze di lavorazione e resa")
     if kind not in tolerance.TOL_KEYS:
-        st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolare e diagonale.")
+        st.info("L'analisi di tolleranza usa il simulatore rapido a guida circolare: non disponibile per le trombe rettangolari e diagonali.")
     else:
         st.caption("Ogni quota lavorata varia dentro la sua tolleranza: FeedLab stima come si distribuiscono efficienza, "
                    "guadagno, G/T e S11 dei pezzi prodotti (Monte Carlo), quali quote sono critiche e quale tolleranza "
                    "serve davvero a ciascuna. Si analizza il progetto con le quote attuali del laboratorio.")
-        c = st.columns(4)
+        c = st.columns(4, vertical_alignment="bottom")
         tol_in = c[0].number_input("Tolleranza di lavorazione ± (mm)", 0.001, 0.5, float(drawing.tolerance_mm(S.f_ghz)),
                                    0.005, format="%.3f", key="tol_mm")
         dist = c[1].selectbox("Distribuzione delle quote", ["uniform", "normal"], key="tol_dist",
@@ -1534,7 +1694,7 @@ def _lab_tools(kind, sc, lab_over, objective, _fdd, base, base_vals):
                 st.success("Le trovi nella tabella delle tolleranze del disegno (scheda Disegno & STEP).")
         st.markdown("**Ottimizzazione robusta**: cerca le quote che danno il miglior risultato *medio meno k·σ* dentro "
                     "le tolleranze, invece del picco nominale più stretto.")
-        c = st.columns(3)
+        c = st.columns(3, vertical_alignment="bottom")
         rkeys = c[0].multiselect("Quote da ottimizzare", [k for k, _, _ in explore.TUNABLE[kind]],
                                  default=[k for k, _, _ in explore.TUNABLE[kind]][:2], key="rob_keys",
                                  format_func=lambda k: dict((a, b) for a, b, _ in explore.TUNABLE[kind])[k])
@@ -1575,19 +1735,20 @@ with tabs[2], contextlib.suppress(_Skip):
     kind = S.feed_kind
     if kind not in explore.TUNABLE:
         st.warning("Il laboratorio interattivo usa il simulatore rapido: disponibile per guida aperta, W2IMU, "
-                   "Large W2IMU, Skobelev, Pickett-Potter, conico, tromba rettangolare e tromba diagonale. Per VE4MA/Chaparral usa openEMS.")
+                   "Large W2IMU, Skobelev, Pickett-Potter e Dual-Flare. Per VE4MA, Chaparral e corrugato assiale usa openEMS.")
     else:
         dish = S.dish or wizard.dish_from_prime(600, 0.6)
         lam = wavelength_mm(S.f_ghz)
         with st.expander("Scenario d'uso (parabola, ricevitore, cielo)", expanded=True):
-            c = st.columns(6)
+            c = st.columns([1.7, 1, 1, 1, 1, 1], vertical_alignment="bottom")   # «Obiettivo» readable
             objective = c[0].selectbox("Obiettivo", list(explore.OBJECTIVES), format_func=lambda k: explore.OBJECTIVES[k],
                                        index=1)
             # keyed widgets: opening a project puts its scenario back here (project.apply)
-            elev = c[1].slider("Elevazione °", 0, 90, 30 if objective != "tx" else 5, key="lab_sc_elev")
+            elev = c[1].number_input("Elevazione (°)", 0, 90, 30 if objective != "tx" else 5, 1, key="lab_sc_elev")
             nf = c[2].number_input("NF LNA (dB)", 0.1, 20.0, 1.0 if S.f_ghz < 30 else 3.0 if S.f_ghz < 80 else 8.0, 0.1,
                                    key="lab_sc_nf")
-            line = c[3].number_input("Perdita linea feed→LNA/PA (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line")
+            line = c[3].number_input("Perdita linea (dB)", 0.0, 10.0, 0.1, 0.05, key="lab_sc_line",
+                                     help="perdita della linea feed → LNA (RX) o PA → feed (TX)")
             rms = c[4].number_input("RMS superficie (mm)", 0.0, 3.0, 0.1, 0.01, key="lab_sc_rms")
             azen = c[5].number_input("Att. zenitale (dB)", 0.0, 10.0, 0.1 if S.f_ghz < 20 else 0.3 if S.f_ghz < 60 else 1.0, 0.05,
                                      key="lab_sc_azen")
@@ -1601,7 +1762,7 @@ with tabs[2], contextlib.suppress(_Skip):
         cur_over = dict(S.overrides.get(kind, {}))
         start = {**base_vals, **cur_over}
         st.subheader("Quote del feed")
-        cols = st.columns(len(explore.TUNABLE[kind]))
+        cols = st.columns(len(explore.TUNABLE[kind]), vertical_alignment="bottom")
         lab_over = {}
         for col, (key, label, span) in zip(cols, explore.TUNABLE[kind]):
             x0 = base_vals[key]
@@ -1631,7 +1792,7 @@ with tabs[2], contextlib.suppress(_Skip):
             base = lab_eval(kind, S.f_ghz, sc_t, tuple(sorted({}.items())), S.wall, _fdd)
             cur = lab_eval(kind, S.f_ghz, sc_t, tuple(sorted(lab_over.items())), S.wall, _fdd)
         st.subheader("Risultato rispetto al progetto di partenza")
-        m = st.columns(7)
+        m = st.columns(4) + st.columns(4)   # two rows: with seven in a row the values were cut ("59.84 …")
         def met(col, lab, v, b, fmt, unit, better_up=True):
             d = v - b
             col.metric(lab, f"{fmt.format(v)} {unit}", None if abs(d) < 1e-9 else f"{d:+.2f}",
@@ -1690,14 +1851,51 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9)):
+def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
+    v, f = np.asarray(v), np.asarray(f)
+    used = np.unique(f)                        # drop vertices no face uses: they would widen the axes and the fit
+    if len(used) < len(v):
+        remap = np.full(len(v), -1)
+        remap[used] = np.arange(len(used))
+        v, f = v[used], remap[f]
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
                               color=materials.color(S.get("material", "")), flatshading=True,
                               lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
+    if far:
+        fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
+                          scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
+                                     camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
+        return _far(fig)
+    # camera fitted to the part: 90 % of the frame, whole (frame ≈ 0.9 : 1, half a 1500 px window: on wider
+    # screens the frame is wider and the part stays whole, a little narrower than 90 %)
+    from feedlab import view3d
     fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
-                      scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
-                                 camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]))))
-    return _far(fig)
+                      # no axes: their titles and ticks lie outside the part and were cut at the frame edge
+                      scene=dict(xaxis_visible=False, yaxis_visible=False, zaxis_visible=False))
+    view3d.fit(fig, eye, ratio=0.9)
+    return fig
+
+
+def _section_card(mounting, scheme):
+    """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 600 px wide whatever
+    the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
+    import base64
+    import io as _io
+
+    import matplotlib.pyplot as _plt
+    fig = mounting.section_fig(scheme, i18n.tr, notes=False)
+    buf = _io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, facecolor="white")
+    _plt.close(fig)
+    b64 = base64.b64encode(buf.getvalue()).decode()
+    note = html.escape(" · ".join(mounting.section_notes(scheme, i18n.tr)))
+    title = html.escape(i18n.tr("Sezione dello schema (non in scala)"))
+    with st.container(border=True):
+        st.markdown(f'<div style="text-align:center">'
+                    f'<div style="font-size:0.8rem;color:#6b7785;margin-bottom:4px">{title}</div>'
+                    f'<img src="data:image/png;base64,{b64}" style="width:100%;max-width:600px;height:auto"/>'
+                    f'<div style="font-size:0.8rem;color:#6b7785;max-width:600px;margin:6px auto 0">{note}</div></div>',
+                    unsafe_allow_html=True)
 
 
 def _assembly_detail(plv, gfeed):
@@ -1711,7 +1909,7 @@ def _assembly_detail(plv, gfeed):
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
                "Ruota e ingrandisci col mouse.")
     cuts = assembly3d.cut_angles(plv)
-    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6])
+    c1, c2, c3, c4 = st.columns([1.9, 1.5, 1.6, 1.6], vertical_alignment="bottom")
     cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
     screws = c2.toggle("Viti e pin", True, key="asm_screws",
                        help="spegnile per vedere le filettature interne dei fori")
@@ -1756,9 +1954,11 @@ with tabs[6], contextlib.suppress(_Skip):
         st.caption(_T("Come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno {wg} (flangia {name}). "
                       "Scegli lo schema: FeedLab imposta da solo i fori della base del feed e della piastrina (stesso "
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
-        a1, a2 = st.columns([1, 1])
+        a1, a2 = st.columns([1, 1], gap="large")
         with a1:
-            system = st.radio("Viti", ["metric", "imperial"], horizontal=True, key="mount_sys",
+            if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
+                S["mount_sys"] = "imperial"
+            system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
@@ -1773,7 +1973,9 @@ with tabs[6], contextlib.suppress(_Skip):
         _dmax = flanges.max_hole_dia(wg, dcirc_)
         _dmin = round(flanges.SCREWS[_scr][0] + 0.1, 1)
         k_ = f"{scheme}_{wg}_{system}"                       # every scheme keeps its own advanced settings
-        with a1.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
+        with a2:
+            _section_card(mounting, scheme)
+        with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
             if d["holes"]:
                 if d["base_holes"] == "tap":
                     _th = flanges.base_thread_options(wg, S.f_ghz, system)
@@ -1827,11 +2029,6 @@ with tabs[6], contextlib.suppress(_Skip):
             d["plate_t"] = st.number_input("Spessore della piastrina (mm, vuoto = λ/4 calcolato)", min_value=0.5,
                                            max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
                                            placeholder=i18n.tr("automatico (λ/4)"))
-        with a2:
-            _fig = mounting.section_fig(scheme, i18n.tr)
-            st.pyplot(_fig, width="stretch")
-            import matplotlib.pyplot as _plt
-            _plt.close(_fig)
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
@@ -1869,15 +2066,15 @@ with tabs[6], contextlib.suppress(_Skip):
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
-                v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 430,
-                                          (1.2, -1.4, 1.1)), width="stretch")
+                v1.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Piastrina (3D, si aggiorna a ogni modifica)"), 600,
+                                          (1.3, -1.45, 1.2), far=False), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
                 bv, bf = cad.mesh(gfeed)
-                v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 430,
-                                          (1.6, -1.6, 0.6)), width="stretch")
+                v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
+                                          (1.4, -1.4, 0.55), far=False), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -1889,7 +2086,9 @@ with tabs[6], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- matching plate
 with tabs[7], contextlib.suppress(_Skip):
     _need()
-    st.header("Piastrina λ/4 di adattamento: guida circolare del feed → guida rettangolare WR")
+    _wr_round = bool(S.get("wr_wg")) and getattr(flanges_mod.FLANGES.get(S["wr_wg"]), "shape", "") == "round"
+    st.header("Piastrina λ/4 di adattamento: guida circolare del feed → guida WR, flangia rotonda" if _wr_round else
+              "Piastrina λ/4 di adattamento: guida circolare del feed → guida rettangolare WR")
     st.caption("Il feed a simmetria circolare irradia la polarizzazione lineare imposta dall'orientamento della guida WR: "
                "il campo E è parallelo al lato corto 'b'. Metodo: design guide OE2IGL (openEMS), ottimizzazione HB9PZK.")
     geo = current_geometry()
@@ -1897,16 +2096,24 @@ with tabs[7], contextlib.suppress(_Skip):
     if isinstance(geo, geometry.RectHornGeometry):
         st.info(_rect_input_info(geo))
     else:
-        c1, c2, c3, c4 = st.columns(4)
+        c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
         if S.get("wr_wg"):                       # chosen once, in the sidebar (plate, drilling, square base)
             wg = S["wr_wg"]
-            c1.markdown(_T("**Guida rettangolare:** {wg}", wg=wg))
+            c1.markdown(_T("**Guida d'onda:** {wg}, flangia rotonda {name}", wg=wg, name=flanges_mod.FLANGES[wg].name)
+                        if _wr_round else _T("**Guida rettangolare:** {wg}", wg=wg))
             c1.caption("si cambia nella barra laterale")
         else:
             wg = c1.selectbox("Guida rettangolare", list(RECT_WG))
         # keyed widgets: opening a project puts its plate back here (project.apply), never the previous one
         pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True, key="plate_w_pol")
-        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, float(round(2 * geo.r_input, 3)), 0.001,
+        _dc0 = float(round(2 * geo.r_input, 3))   # another feed (or input Ø): the plate follows it, never the old one
+        if S.get("plate_w_dcirc_src") != _dc0:
+            if S.get("plate_w_dcirc_src") is not None:   # None: a project was just opened, its Ø stays
+                S["plate_w_dcirc"] = _dc0
+            S["plate_w_dcirc_src"] = _dc0
+        if "plate_w_dcirc" not in S:
+            S["plate_w_dcirc"] = _dc0
+        dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, step=0.001,
                                 format="%.3f", key="plate_w_dcirc")
         rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, float(round(min(2.0, 0.08 * RECT_WG[wg].a_mm), 2)), 0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
@@ -2025,7 +2232,7 @@ with tabs[7], contextlib.suppress(_Skip):
             fig.add_shape(type="rect", x0=-wa / 2, y0=-wb / 2, x1=wa / 2, y1=wb / 2, line=dict(dash="dot", color="blue"))
             if pl.mount is not None:
                 for hl in pl.mount.plate_holes:
-                    col_ = {"flange": "black", "plate": "magenta", "pin": "green"}[flanges.hole_role(hl)]
+                    col_ = {"flange": "black", "plate": "magenta", "pin": "#8a9099"}[flanges.hole_role(hl)]   # pins: silver, never green
                     fig.add_shape(type="circle", x0=hl.x - hl.dia / 2, y0=hl.y - hl.dia / 2, x1=hl.x + hl.dia / 2,
                                   y1=hl.y + hl.dia / 2, line=dict(color=col_))
                     if hl.kind in ("cbore", "csk"):
@@ -2033,8 +2240,10 @@ with tabs[7], contextlib.suppress(_Skip):
                                       y1=hl.y + hl.cb_dia / 2, line=dict(color="magenta"))
             fig.add_annotation(x=0, y=0, ax=0 if pl.polarization == "V" else -40, ay=40 if pl.polarization == "V" else 0,
                                text="E", showarrow=True, arrowcolor="red", arrowhead=2, arrowwidth=2)
-            fig.update_layout(height=420, xaxis=dict(range=[-h - 3, h + 3], title="mm"),
-                              yaxis=dict(range=[-h - 3, h + 3], scaleanchor="x"), title="Vista frontale (lato feed)")
+            _hv = h / FILL_3D                         # the plate fills 90 % of the square view, not a wide strip
+            fig.update_layout(height=460, margin=dict(l=40, r=10, t=40, b=40),
+                              xaxis=dict(range=[-_hv, _hv], title="mm", constrain="domain"),
+                              yaxis=dict(range=[-_hv, _hv], scaleanchor="x", constrain="domain"), title="Vista frontale (lato feed)")
             v1, v2 = st.columns(2)
             v1.plotly_chart(fig, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
@@ -2043,9 +2252,11 @@ with tabs[7], contextlib.suppress(_Skip):
                                          color=materials.color(S.get("material", "")), flatshading=True,
                                          lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
                 f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
-                                 scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
-                                            camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
-                v2.plotly_chart(_far(f3), width="stretch")
+                                 # no axes: the part fills the frame and their labels were cut at its edges
+                                 # (the dimensions are on the front view and in the PDF)
+                                 scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
+                                            zaxis_visible=False, camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
+                v2.plotly_chart(_far(f3, width_px=440), width="stretch")
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -2331,66 +2542,121 @@ with tabs[10]:
                         else "application/octet-stream")
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
     st.divider()
-    st.subheader("📂 Apri un file di progetto")
-    up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
+    # the three ways to open a project, side by side (they wrap on narrow windows)
+    _oc = st.columns(3, gap="large")
+    with _oc[0]:
+        st.subheader("📂 Apri un file di progetto")
+        up = st.file_uploader("File di progetto FeedLab (.json)", type=["json"], key="proj_up")
 
-    def _open_cb():
-        """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
-        try:
-            from feedlab import project as _project
-            _apply_project(_project.load(S["proj_up"].getvalue()))
-            S["proj_msg"] = ("ok", None)
-        except Exception as e:
-            _diag.log_exc("opening a project file")
-            S["proj_msg"] = ("err", str(e))
-    st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
-    _pm = S.pop("proj_msg", None)
-    if _pm and _pm[0] == "ok":
-        st.success("Progetto aperto.")
-    elif _pm:
-        st.error(i18n.tr("File non valido") + f": {_pm[1]}")
-
-    st.divider()
-    st.subheader("🌐 Progetti dal repository pubblico")
-    from feedlab import public_projects as _pub
-    st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
-                  "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
-                  url=_pub.PAGE))
-    if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list_btn"):
-        try:
-            S["pub_list"] = _pub.list_projects()
-            S.pop("pub_err", None)
-        except Exception as e:
-            _diag.log_exc("list of the public projects")
-            S["pub_err"] = str(e)
-    if S.get("pub_err"):
-        st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
-    if S.get("pub_list"):
-        _pl = S["pub_list"]
-        _pick = st.selectbox(_T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
-                             format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
-
-        def _pub_open_cb():
+        def _open_cb():
+            """Runs before the widgets are drawn: only here their values (band, material…) may be set."""
             try:
                 from feedlab import project as _project
-                _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
+                _apply_project(_project.load(S["proj_up"].getvalue()))
                 S["proj_msg"] = ("ok", None)
+            except _project.RetiredFeedError as e:
+                S["proj_msg"] = ("retired", e.message())
             except Exception as e:
-                _diag.log_exc("opening a public project")
+                _diag.log_exc("opening a project file")
                 S["proj_msg"] = ("err", str(e))
-        c = st.columns(3)
-        c[0].button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
-        if _pl[_pick].get("pdf"):
-            c[1].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
-        if _pl[_pick].get("step"):
-            c[2].link_button("🧊 Modello STEP", _pl[_pick]["step"])
-        if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+        st.button("📂 Apri progetto", key="proj_open", disabled=up is None, on_click=_open_cb)
+        _pm = S.pop("proj_msg", None)
+        if _pm and _pm[0] == "ok":
+            st.success("Progetto aperto.")
+        elif _pm and _pm[0] == "retired":
+            st.error(_pm[1])
+        elif _pm:
+            st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+    with _oc[1]:
+        st.subheader("📁 Apri dai miei feed")
+        st.caption("Progetti salvati da FeedLab nella cartella output, i più recenti in cima.")
+        try:
+            _recent = _outdir.project_files()
+        except Exception:
+            _diag.log_exc("list of the project files in the output folder")
+            _recent = []
+        if _recent:
+            def _rel(i):
+                f, b = _recent[i]
+                try:
+                    r = f.relative_to(b)
+                except ValueError:
+                    r = Path(f.name)
+                return f"{r.as_posix()}   ({time.strftime('%Y-%m-%d %H:%M', time.localtime(f.stat().st_mtime))})"
+            _st.selectbox(_T("1 progetto") if len(_recent) == 1 else _T("{n} progetti", n=len(_recent)),        # raw streamlit: file names must not be translated
+                          range(len(_recent)), key="proj_recent", format_func=_rel)
+
+            def _open_recent_cb():
+                try:
+                    from feedlab import project as _project
+                    f = _recent[S["proj_recent"]][0]
+                    _apply_project(_project.load(f.read_bytes()))
+                    S["proj_msg_mine"] = ("ok", None)
+                except _project.RetiredFeedError as e:
+                    S["proj_msg_mine"] = ("retired", e.message())
+                except Exception as e:
+                    _diag.log_exc("opening a project file from the output folder")
+                    S["proj_msg_mine"] = ("err", str(e))
+            st.button("📂 Apri in FeedLab", key="proj_open_recent", on_click=_open_recent_cb)
+            _pm = S.pop("proj_msg_mine", None)
+            if _pm and _pm[0] == "ok":
+                st.success("Progetto aperto.")
+            elif _pm and _pm[0] == "retired":
+                st.error(_pm[1])
+            elif _pm:
+                st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+        else:
+            st.info("Nessun progetto nella cartella output: i progetti compaiono qui dopo «⚙️ Genera».")
+    with _oc[2]:
+        st.subheader("🌐 Progetti dal repository pubblico")
+        from feedlab import public_projects as _pub
+        st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
+                      "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
+                      url=_pub.PAGE))
+        if st.button("🌐 Mostra i progetti", key="pub_list_btn"):
             try:
-                _it = S["pub_list"][S["pub_pick"]]
-                S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+                S["pub_list"] = _pub.list_projects()
+                S.pop("pub_err", None)
             except Exception as e:
-                _diag.log_exc("adding a public project to the comparison")
-                st.warning(str(e))
+                _diag.log_exc("list of the public projects")
+                S["pub_err"] = str(e)
+        if S.get("pub_err"):
+            st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
+        if S.get("pub_list"):
+            _pl = S["pub_list"]
+            _pick = st.selectbox(_T("1 progetto") if len(_pl) == 1 else _T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
+                                 format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
+
+            def _pub_open_cb():
+                try:
+                    from feedlab import project as _project
+                    _apply_project(_project.load(_pub.download(S["pub_list"][S["pub_pick"]]["path"])))
+                    S["proj_msg_pub"] = ("ok", None)
+                except _project.RetiredFeedError as e:
+                    S["proj_msg_pub"] = ("retired", e.message())
+                except Exception as e:
+                    _diag.log_exc("opening a public project")
+                    S["proj_msg_pub"] = ("err", str(e))
+            st.button("📂 Apri in FeedLab", key="pub_open", on_click=_pub_open_cb, type="primary")
+            _pm = S.pop("proj_msg_pub", None)
+            if _pm and _pm[0] == "ok":
+                st.success("Progetto aperto.")
+            elif _pm and _pm[0] == "retired":
+                st.error(_pm[1])
+            elif _pm:
+                st.error(i18n.tr("File non valido") + f": {_pm[1]}")
+            c = st.columns(2)              # one level of nesting inside the outer columns
+            if _pl[_pick].get("pdf"):
+                c[0].link_button("📄 Disegno PDF", _pl[_pick]["pdf"])
+            if _pl[_pick].get("step"):
+                c[1].link_button("🧊 Modello STEP", _pl[_pick]["step"])
+            if st.button("📊 Aggiungi al confronto", key="pub_cmp", help="mette questo progetto nel confronto qui sotto"):
+                try:
+                    _it = S["pub_list"][S["pub_pick"]]
+                    S.setdefault("cmp_extra", {})[_it["name"]] = _pub.download(_it["path"])
+                except Exception as e:
+                    _diag.log_exc("adding a public project to the comparison")
+                    st.warning(str(e))
 
     st.divider()
     _compare_section()

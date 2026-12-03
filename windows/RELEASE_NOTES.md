@@ -3,10 +3,26 @@
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.2.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.2-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.2-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
 
 ### 🇮🇹 Novità
-- **Guida con flangia rotonda**: da 47 GHz in su (flange rotonde MIL, WR-22 … WR-6) il campo della barra laterale si chiama «Guida d'onda, flangia rotonda» invece di «Guida d'onda rettangolare».
+- **Flangia rotonda da 47 GHz in su** (flange MIL, WR-22 … WR-6): barra laterale «Guida d'onda, flangia rotonda», e lo stesso nella scheda Piastrina WR, nei disegni PDF e nel report.
+- **Viti UNC di default**: le flange standard sono in pollici; con «Metriche (M)» FeedLab propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde M2.5).
+- **Viste 3D senza deformazioni**: proiezione ortografica, pezzo intero al 90% del riquadro; le piastrine rotonde non sembrano più curve e il lobo 3D si vede tutto.
+- **Sezione assiale**: «Vista dalla bocca» accanto alla sezione, evidenziatore arancione sulla parte, niente scritte sopra il disegno.
+- **📁 Apri dai miei feed**: elenco dei progetti salvati nella cartella output, accanto ad «Apri un file di progetto» e ai progetti del repository pubblico.
+- **Lista feed senza trombe** (horn conico, tromba rettangolare, tromba diagonale).
+- **Montaggio**: schema a dimensione fissa, pin argento, 3D dell'accoppiamento senza sfarfallio.
+- **Installer Windows**: se FeedLab è già installato lo dice e sovrascrive il programma; la cartella output con i progetti resta.
+- Correzioni: spessore di parete proposto almeno 2 mm; cambio banda dopo aver aperto un progetto; openEMS almeno 100 celle per λ; campi allineati; manuali IT/EN aggiornati.
 
 ### 🇬🇧 What's new
-- **Waveguide with round flange**: from 47 GHz up (round MIL flanges, WR-22 … WR-6) the sidebar field is called «Waveguide, round flange» instead of «Rectangular waveguide».
+- **Round flange from 47 GHz up** (MIL flanges, WR-22 … WR-6): sidebar «Waveguide, round flange», and the same in the WR plate tab, in the PDF drawings and in the report.
+- **UNC screws by default**: standard flanges are in inches; with «Metric (M)» FeedLab proposes the metric screw that fits the standard holes (WR-90 M4, WR-75 … WR-34 M3, WR-28 and round flanges M2.5).
+- **3D views without distortion**: orthographic projection, whole part at 90% of the frame; round plates no longer look bent and the 3D pattern is shown whole.
+- **Axial section**: «View from the mouth» next to the section, orange highlight on the part, no text over the drawing.
+- **📁 Open from my feeds**: list of the projects saved in the output folder, next to «Open a project file» and the public repository projects.
+- **Feed list without horns** (conical horn, rectangular horn, diagonal horn).
+- **Assembly**: fixed-size scheme, silver pins, 3D coupling view without flicker.
+- **Windows installer**: says when FeedLab is already installed and overwrites the program; the output folder with your projects is kept.
+- Fixes: proposed wall thickness at least 2 mm; band change after opening a project; openEMS at least 100 cells per λ; aligned fields; IT/EN manuals updated.
 
 Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
 
