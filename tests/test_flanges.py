@@ -255,9 +255,9 @@ def test_base_hole_modes(wg, f, tmp_path):
     m = flanges.mount(wg, "metric", "V", d, f, base_holes="clear", hole_dia=99)          # capped: 1 mm to the edge
     assert max(h.dia for h in m.plate_holes if h.kind == "clear") == pytest.approx(dmax)
     opts = flanges.base_thread_options(wg, f)
-    assert opts == {"WR-90": ["M4", "M3"], "WR-42": ["M3", "M2.5", "M2"], "WR-22": ["M2.5"]}[wg]
+    assert opts == {"WR-90": ["M4", "M3"], "WR-42": ["M3", "M2.5", "M2"], "WR-22": ["M2.5", "M2"]}[wg]
     if wg == "WR-22":
-        assert flanges.base_thread_options(wg, f, "imperial") == ["4-40 UNC"]
+        assert flanges.base_thread_options(wg, f, "imperial") == ["4-40 UNC", "3-48 UNC", "2-56 UNC"]
     else:
         assert flanges.base_thread_options(wg, f, "imperial") == [flanges.UNC_FOR_METRIC[x] for x in opts]
     m = flanges.mount(wg, "metric", "V", d, f, base_holes="tap", thread=opts[-1])
