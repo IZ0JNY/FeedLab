@@ -998,7 +998,7 @@ A project saved with a feed type that was removed from the list (for example a h
 
 ### 17.4 Projects from the public repository
 
-**🌐 Load existing projects from the public repository** lists the ready-made projects in the `projects/` folder on GitHub (network needed). Choose a name and press **📂 Open in FeedLab**, or open the **PDF drawing** and the **🧊 STEP model**. Newly published projects appear there without updating FeedLab. Without network a message and the link to the folder appear.
+**🌐 Projects from the public repository** → **🌐 Show the projects** lists the ready-made projects in the `projects/` folder on GitHub (network needed). Choose a name and press **📂 Open in FeedLab**, or open the **PDF drawing** and the **🧊 STEP model**. Newly published projects appear there without updating FeedLab. Without network a message and the link to the folder appear.
 
 ### 17.5 📊 Compare projects (0.4.33)
 

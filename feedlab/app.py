@@ -2583,7 +2583,7 @@ with tabs[10]:
                 except ValueError:
                     r = Path(f.name)
                 return f"{r.as_posix()}   ({time.strftime('%Y-%m-%d %H:%M', time.localtime(f.stat().st_mtime))})"
-            _st.selectbox(_T("{n} progetti", n=len(_recent)),        # raw streamlit: file names must not be translated
+            _st.selectbox(_T("1 progetto") if len(_recent) == 1 else _T("{n} progetti", n=len(_recent)),        # raw streamlit: file names must not be translated
                           range(len(_recent)), key="proj_recent", format_func=_rel)
 
             def _open_recent_cb():
@@ -2613,7 +2613,7 @@ with tabs[10]:
         st.caption(_T("Progetti pronti (file di progetto, disegno PDF e modello STEP) nella cartella [projects]({url}) "
                       "del repository GitHub di FeedLab: nuovi progetti compaiono lì senza aggiornare FeedLab.",
                       url=_pub.PAGE))
-        if st.button("🌐 Carica progetti esistenti dal repository pubblico", key="pub_list_btn"):
+        if st.button("🌐 Mostra i progetti", key="pub_list_btn"):
             try:
                 S["pub_list"] = _pub.list_projects()
                 S.pop("pub_err", None)
@@ -2624,7 +2624,7 @@ with tabs[10]:
             st.warning(_T("Repository non raggiungibile ({e}): apri la cartella dal browser: {url}", e=S["pub_err"], url=_pub.PAGE))
         if S.get("pub_list"):
             _pl = S["pub_list"]
-            _pick = st.selectbox(_T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
+            _pick = st.selectbox(_T("1 progetto") if len(_pl) == 1 else _T("{n} progetti", n=len(_pl)), range(len(_pl)), key="pub_pick",
                                  format_func=lambda i: (_pl[i]["folder"] + " / " if _pl[i]["folder"] else "") + _pl[i]["name"])
 
             def _pub_open_cb():

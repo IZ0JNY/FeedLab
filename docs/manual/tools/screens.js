@@ -80,8 +80,10 @@ const rx = (s) => new RegExp(esc(s));
   await tab(3); await idle(3000); await shot('s16_sim');
   await scrollBy(820); await shot('s17_sim_pattern');
   await scrollBy(820); await shot('s18_sim_eff');
-  await tab(4); await idle(3000); await shot('s19_lobe3d');
-  await tab(5); await idle(4000); await shot('s20_model3d');
+  // 3D views are as tall as the part (up to 820 px): bring the whole chart into the 900 px viewport
+  const to3d = async () => { const c = p.locator('[data-testid="stPlotlyChart"]:visible').first(); await c.evaluate(e => e.scrollIntoView({ block: 'start' })); await scrollBy(-70); await p.waitForTimeout(1500); };
+  await tab(4); await idle(3000); await to3d(); await shot('s19_lobe3d');
+  await tab(5); await idle(4000); await to3d(); await shot('s20_model3d');
 
   await tab(6); await idle(4000); await shot('s21_mount');
   await safe('mount_plate', async () => { await p.getByText(L.plate_scheme.slice(0, 28), { exact: false }).first().click(); await idle(5000); await scrollTo(0); await shot('s22_mount_plate'); });
