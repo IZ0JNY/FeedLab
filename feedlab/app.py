@@ -1961,9 +1961,11 @@ def _assembly_detail(plv, gfeed):
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
-               "Ruota e ingrandisci col mouse.")
+               "Ruota trascinando col mouse; per ingrandire usa la barra del grafico.")
     cuts = assembly3d.cut_angles(plv)
-    c1, c2, c5, c3, c4 = st.columns([1.9, 1.2, 1.3, 1.3, 1.6], vertical_alignment="bottom")
+    # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
+    c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
+    c2, c5, c3 = st.columns(3, vertical_alignment="bottom")
     cut_lab = c1.selectbox("Sezione", list(cuts) + ["Nessuna sezione (pezzi interi)"], key="asm_cut")
     screws = c2.toggle("Viti e pin", True, key="asm_screws",
                        help="spegnile per vedere le filettature interne dei fori")
@@ -1973,7 +1975,7 @@ def _assembly_detail(plv, gfeed):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con la rotella")
+                     help="la vista si può sempre ruotare col mouse (trascina); per ingrandire usa la barra del grafico")
     try:
         # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
         kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
