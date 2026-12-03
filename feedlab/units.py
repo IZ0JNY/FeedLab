@@ -76,7 +76,7 @@ _SEP = r"(?:\s?[×x÷–…]\s?|\s(?:a|to|e|and|-)\s|-)"
 # «N mm» not already converted (not inside «… in (N mm)»), «mm» not followed by ², ³, / or a letter
 _RX = re.compile(r"(?<![\w.,/])(?P<all>(?P<p1>" + _PFX + r")(?P<n1>[-−+]?" + _NUM + r")"
                  r"(?:(?P<sep>" + _SEP + r")(?P<p2>" + _PFX + r")(?P<n2>" + _NUM + r"))?)"
-                 r"\s?mm(?![\w²³/])(?!\s?\(\s?[Ø⌀□±]?\s?[-−+]?" + _NUM + r"(?:\s?" + _SEP + r"[Ø⌀□±]?\s?" + _NUM + r")?\s?in\))")
+                 r"\s?mm(?![\w²³/])(?!\s?\(\s?[Ø⌀□±]?\s?[-−+]?" + _NUM + r"(?:\s?" + _SEP + r"[Ø⌀□±]?\s?" + _NUM + r")?(?:\s?in|\")\))")
 
 
 def _f(s: str) -> float:
@@ -98,7 +98,7 @@ def _sub(mo, system):
     return f"{in_txt} ({mm_txt})" if inch_first(system) else f"{mm_txt} ({in_txt})"
 
 
-_DONE = re.compile(r"(\bin \([^()]*\bmm\))")           # «… in (18.40 mm)»: already converted
+_DONE = re.compile(r"((?:\bin|\d\")\s?\([^()]*\bmm\))")           # «… in (18.40 mm)»: already converted
 
 
 @functools.lru_cache(maxsize=50000)
@@ -138,3 +138,35 @@ def dual_rows(data):
     if isinstance(data, dict):
         return {dual(k): ([dual(x) for x in v] if isinstance(v, list) else dual(v)) for k, v in data.items()}
     return data
+
+
+_DIM = re.compile(r"(?<![A-Za-z0-9_.\[/])([-−]?\d+\.\d+)(?![\d\]]|\s?(?:mm|in\b|GHz|dB|λ|°|%|\"|\s?\[))")
+
+
+def dims_text(s: str, system: str | None = None, stacked: bool = False) -> str:
+    """Dimension texts of the drawings: every decimal number (a length in mm) as «18.40 [0.724]» / «0.724 [18.40]».
+    Integers (d1, 4×), angles, frequencies and texts already converted are left alone."""
+    if not isinstance(s, str):
+        return s
+    if not stacked or "\n" in s:
+        return _DIM.sub(lambda mo: dim(_f(mo.group(1)), _decimals(mo.group(1)), system), s)
+    # stacked (crowded dimensions): the chosen unit on the line, the other one on a second line, in brackets
+    first, second = [], []
+
+    def rep(mo):
+        v, nd = _f(mo.group(1)), _decimals(mo.group(1))
+        a, b = dim(v, nd, system).split(" [")
+        second.append("[" + b)
+        return a
+    first = _DIM.sub(rep, s)
+    return first + ("\n" + " ".join(second) if second else "")
+
+
+_CALL = re.compile(r"(Ø\s?|prof\.\s?|depth\s?)(\d+(?:\.\d+)?)(?![\d\]]|\s?(?:mm|in\b|\"|\[))")
+
+
+def callout_text(s: str, system: str | None = None) -> str:
+    """Hole callouts of the drawings («Ø3.4 passante, lamatura Ø6.5 prof. 3.4»): diameters and depths in both units."""
+    if not isinstance(s, str):
+        return s
+    return _CALL.sub(lambda mo: mo.group(1) + dim(_f(mo.group(2)), max(1, _decimals(mo.group(2))), system), s)

@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Polygon, Rectangle
 
+from . import units
 from .geometry import CHOKE_KINDS, CORRUGATED_KINDS, FEED_TYPES, FeedGeometry, short_title, RectHornGeometry, wall_features
 
 
@@ -29,14 +30,14 @@ def general_tolerance(f_ghz: float) -> float:
     return float(TOLERANCE.get("general") or tolerance_mm(f_ghz))
 
 
-def _dim_h(ax, x0, x1, y, text, off=0.0):
+def _dim_h(ax, x0, x1, y, text, off=0.0, stacked=True):
     ax.annotate("", (x0, y), (x1, y), arrowprops=dict(arrowstyle="<->", lw=0.6))
-    ax.text((x0 + x1) / 2, y + off, text, ha="center", va="bottom", fontsize=6.5)
+    ax.text((x0 + x1) / 2, y + off, units.dims_text(text, stacked=stacked), ha="center", va="bottom", fontsize=6.5)
 
 
 def _dim_v(ax, x, y0, y1, text):
     ax.annotate("", (x, y0), (x, y1), arrowprops=dict(arrowstyle="<->", lw=0.6))
-    ax.text(x, (y0 + y1) / 2, text, ha="right", va="center", fontsize=6.5, rotation=90)
+    ax.text(x, (y0 + y1) / 2, units.dims_text(text, stacked=True), ha="right", va="center", fontsize=6.5, rotation=90)
 
 
 _NOT_DIMS = ("wall", "outer_diam", "length", "rings")
@@ -110,7 +111,7 @@ def _title_block(fig, geo, title, material, sheet):
     rows = [("Titolo", title), ("Frequenza", f"{geo.f_ghz:g} GHz  (λ = {geo.lam:.3f} mm)"),
             ("Materiale", material), ("Tolleranze generali", f"±{general_tolerance(geo.f_ghz):g} mm  (Ø interni: precisione λ/100)"),
             ("Tolleranze fori", HOLE_TOLERANCES),
-            ("Quote", "mm  —  z = 0 faccia flangia d'ingresso"),
+            ("Quote", units.drawing_units_note() + "  —  z = 0 " + i18n.tr("faccia flangia d'ingresso")),
             ("Data / Foglio", f"{_dt.date.today().isoformat()}  —  {sheet}"), ("Generato da", "FeedLab")]
     # translate whole texts first, then wrap (a wrapped line would no longer match the translation)
     cells = [(i18n.tr(k), textwrap.wrap(i18n.tr(str(v)), 52) or [""]) for k, v in rows]
@@ -144,7 +145,7 @@ def _section_axes(fig, geo: FeedGeometry, half: bool = False):
     sp = 0.07 * Rmax                                  # half view: diameter callouts side by side, right of the part
     side = geo.kind in CORRUGATED_KINDS             # many close diameters: callouts side by side, right of the part
     ax.set_xlim(-0.08 * L - 4, (L + (n_d + 1) * sp if side else L * 1.08) + 4)
-    ax.set_ylim(-Rmax * (0.25 if half else 1.5) - 5, Rmax * (1.5 if side else 1.35) + 3)
+    ax.set_ylim(-Rmax * (0.25 if half else 1.5) - 5, Rmax * (1.9 if side else 1.75) + 3)
     ax.set_aspect("equal"); ax.set_axis_off()
     ax.set_title("Mezza sezione assiale, scala doppia (asse in basso)" if half else
                  "Sezione assiale (metà superiore = sezione, metà inferiore = specchio)", fontsize=8)
@@ -159,8 +160,8 @@ def _section_axes(fig, geo: FeedGeometry, half: bool = False):
             continue
         lab = f"{z1 - z0:.2f}" + (f" = {k}" if k and k not in named else "")
         named.add(k)
-        _dim_h(ax, z0, z1, ytop + (i % 2) * 0.08 * Rmax, lab)
-    _dim_h(ax, 0, L, ytop + 0.25 * Rmax, f"L = {L:.2f}")
+        _dim_h(ax, z0, z1, ytop + (i % 2) * 0.17 * Rmax, lab)
+    _dim_h(ax, 0, L, ytop + 0.45 * Rmax, f"L = {L:.2f}", stacked=False)
     # diameters
     seen = set()
     for z, r in prof:
@@ -176,7 +177,7 @@ def _section_axes(fig, geo: FeedGeometry, half: bool = False):
             if not half:
                 ax.plot([z, x], [-r, -r], color="0.5", lw=0.3, ls=":")
         _dim_v(ax, x, 0 if half else -r, r, f"Ø{2 * r:.3f}" + (f" = {k}" if k else ""))
-    ax.text(L, -Rmax * (0.12 if half else 1.3), f"Ø esterno max {2 * geo.outer_radius:.2f}", fontsize=6.5, ha="right")
+    ax.text(L, -Rmax * (0.12 if half else 1.3), units.dims_text(f"Ø esterno max {2 * geo.outer_radius:.2f}"), fontsize=6.5, ha="right")
     _wall_dims(ax, geo)
     if geo.kind in CORRUGATED_KINDS:
         _corrugated_dims(ax, geo, half)
@@ -197,7 +198,7 @@ def _step_dims(ax, geo):
     ax.annotate("", (zs, rs - 0.25 * (rs - ri)), (zs + ls, rs - 0.25 * (rs - ri)),
                 arrowprops=dict(arrowstyle="<->", lw=0.6, color=c))
     R = max(geo.outer_radius, rs)
-    ax.annotate(f"scalino interno: h = {rs - ri:.3f} = (Ds_step − Di_input)/2\nLs = {ls:.3f}",
+    ax.annotate(units.dims_text(f"scalino interno: h = {rs - ri:.3f} = (Ds_step − Di_input)/2\nLs = {ls:.3f}"),
                 xy=(zs + 0.5 * ls, 0.5 * (ri + rs)), xytext=(zs + 0.6 * R, 0.35 * ri),
                 fontsize=6.5, color=c, arrowprops=dict(arrowstyle="-", lw=0.5, color=c))
 
@@ -216,7 +217,7 @@ def _wall_dims(ax, geo):
     if t > 0:                                            # wall at the aperture rim
         r_ap = geo.profile[-1][1]
         ax.annotate("", (L + 0.02 * L, -r_ap), (L + 0.02 * L, -r_ap - t), arrowprops=dict(arrowstyle="<->", lw=0.6))
-        ax.text(L + 0.035 * L, -r_ap - t / 2, f"parete {t:.2f}", fontsize=6.5, va="center", ha="left")
+        ax.text(L + 0.035 * L, -r_ap - t / 2, units.dims_text(f"parete {t:.2f}"), fontsize=6.5, va="center", ha="left")
     for z, ra, rb in feats["steps"]:                     # annular step wall: t thick along z
         z0 = z - t if rb > ra else z
         y_top = -(max(ra, rb) + t)
@@ -225,7 +226,7 @@ def _wall_dims(ax, geo):
         w = max(1.2 * t, 0.025 * L)
         ax.annotate("", (z0, y_dim), (z0 - w, y_dim), arrowprops=dict(arrowstyle="<-", lw=0.6))
         ax.annotate("", (z0 + t, y_dim), (z0 + t + w, y_dim), arrowprops=dict(arrowstyle="<-", lw=0.6))
-        ax.text(z0 + t + w + 0.3, y_dim, f"{t:.2f} (gradino)", fontsize=6.5, ha="left", va="center")
+        ax.text(z0 + t + w + 0.3, y_dim, units.dims_text(f"{t:.2f} (gradino)"), fontsize=6.5, ha="left", va="center")
     for i, (z0, r0, z1, r1, a) in enumerate(feats["flares"]):   # flare half-angle with leader
         zm, rm = z0 + 0.55 * (z1 - z0), r0 + 0.55 * (r1 - r0)
         rr = rm + t / math.cos(math.radians(a))          # outer surface of the wall at zm
@@ -257,9 +258,11 @@ def drawing_pdf(geo, path: str | Path, material: str = "Ottone CuZn39Pb3 / Al 60
         lines = []
         for k, v in geo.params.items():
             if isinstance(v, (int, float)):
-                unit = "°" if k.endswith("_deg") else ("%" if k.endswith("_pct") else ("" if k in ("rings",) else " mm"))
-                lam = "" if (k.endswith(("_deg", "_pct")) or k == "rings") else f"   ({v / geo.lam:.3f} λ)"
-                lines.append(f"{k:<18s} {v:10.3f}{unit}{lam}")
+                if k.endswith(("_deg", "_pct")) or k == "rings":
+                    unit = "°" if k.endswith("_deg") else ("%" if k.endswith("_pct") else "")
+                    lines.append(f"{k:<16s} {v:10.3f}{unit}")
+                else:                                       # lengths: mm and inch, the chosen unit first
+                    lines.append(f"{k:<16s} {units.fmt(v, 3):>23s}  ({v / geo.lam:.3f} λ)")
             else:
                 lines.append(f"{k:<18s} {v}")
         lines.append("")
@@ -268,11 +271,15 @@ def drawing_pdf(geo, path: str | Path, material: str = "Ottone CuZn39Pb3 / Al 60
         ax.text(0, 1, "\n".join(lines), va="top", family="monospace", fontsize=7)
         if tolerances:
             axt = fig.add_axes([0.05, 0.03, 0.55, 0.17]); axt.set_axis_off()
-            rows = [f"{'Quota':<22s}{'Nominale':>12s}{'Tolleranza':>13s}{'Varianza':>10s}"]
+            rows = [f"{'Quota':<22s}{'Nominale':>24s}{'Tolleranza':>26s}{'Varianza':>10s}"]
             for c in tolerances:
                 u = c.get("unit", "mm")
-                rows.append(f"{c['label']:<22.22s}{c['nominal']:>10.3f} {u:<2s}{'±' + format(c['tol_ok'], 'g'):>10s} {u:<2s}"
-                            f"{100 * c['share']:>8.0f}%")
+                if u == "mm":
+                    rows.append(f"{c['label']:<22.22s}{units.fmt(c['nominal'], 3):>24s}  "
+                                f"{units.dual('±' + format(c['tol_ok'], 'g') + ' mm'):>24s}{100 * c['share']:>8.0f}%")
+                else:
+                    rows.append(f"{c['label']:<22.22s}{c['nominal']:>21.3f} {u:<2s}{'±' + format(c['tol_ok'], 'g'):>21s} {u:<2s}"
+                                f"{100 * c['share']:>8.0f}%")
             axt.text(0, 1, "TOLLERANZE PER QUOTA (analisi Monte Carlo FeedLab)\n" + "\n".join(rows),
                      va="top", family="monospace", fontsize=6.5)
         _title_block(fig, geo, title, material, f"{i_view + 1}/{n_sheets}")
@@ -322,7 +329,7 @@ def _flange_sheet(geo, mnt, title, material, sheet="2/2"):
 
     def T(tpl, **kw):                          # whole sentences translated first (then wrapped), numbers after
         return i18n.tr(tpl).format(**kw)
-    size = f"□ {side:.2f} × {side:.2f}" if side else f"Ø{2 * R:.2f}"
+    size = units.dims_text(f"□ {side:.2f} × {side:.2f}" if side else f"Ø{2 * R:.2f}")
     pol = T("verticale" if mnt.polarization == "V" else "orizzontale")
     from .flanges import role_legend
     ax.set_title(T("Flangia d'ingresso: vista dalla faccia z = 0 ({size}, spessore {t:.2f} mm)", size=size,
@@ -352,13 +359,13 @@ def _flange_sheet(geo, mnt, title, material, sheet="2/2"):
     lines = [T("FORATURA per flangia {wg} {name}", wg=mnt.flange.wg, name=mnt.flange.name)]
     for h_ in head:
         lines += textwrap.wrap(h_, 62)
-    lines += ["", f"{'#':>2s} {'x':>8s} {'y':>8s}  " + T("lavorazione")]
+    lines += ["", hole_table_header(T("lavorazione"))]
     for i, h in enumerate(mnt.feed_holes, 1):
-        cw = textwrap.wrap(i18n.tr(h.callout), 44) or [""]
-        lines.append(f"{i:>2d} {h.x:>8.2f} {h.y:>8.2f}  {cw[0]}")
-        lines += [" " * 22 + c for c in cw[1:]]
+        cw = textwrap.wrap(units.callout_text(i18n.tr(h.callout)), 34) or [""]
+        lines.append(hole_table_row(i, h.x, h.y, cw[0]))
+        lines += [" " * 38 + c for c in cw[1:]]
     lines.append("")
-    notes_ = [T("Coordinate in mm dal centro della guida.")]
+    notes_ = [T("Coordinate dal centro della guida, in mm e in pollici (in).")]
     if any(h.kind == "tap" for h in mnt.feed_holes):
         notes_.append(T("Fori filettati nella flangia; nel file STEP sono modellati al diametro di preforo."))
     if any(h.kind == "dowel" for h in mnt.feed_holes):
@@ -371,6 +378,19 @@ def _flange_sheet(geo, mnt, title, material, sheet="2/2"):
     ax2.text(0, 1, "\n".join(lines), va="top", family="monospace", fontsize=7.5)
     _title_block(fig, geo, title, material, sheet)
     return fig
+
+
+def hole_table_header(work: str) -> str:
+    """Hole table: x, y in the chosen unit first, then in the other one (monospace columns)."""
+    a, b = ("in", "mm") if units.inch_first() else ("mm", "in")
+    return f"{'#':>2s} {'x ' + a:>8s} {'y ' + a:>8s} {'x ' + b:>8s} {'y ' + b:>8s}  " + work
+
+
+def hole_table_row(i: int, x: float, y: float, work: str) -> str:
+    x, y = (v if abs(v) >= 0.005 else 0.0 for v in (x, y))                   # no «-0.00»
+    mm_ = f"{x:>8.2f} {y:>8.2f}"
+    in_ = f"{x / units.IN:>8.3f} {y / units.IN:>8.3f}"
+    return f"{i:>2d} " + (f"{in_} {mm_}" if units.inch_first() else f"{mm_} {in_}") + f"  {work}"
 
 
 def hole_labels(ax, holes, R, fontsize=6.5, x_text=None):
@@ -386,7 +406,7 @@ def hole_labels(ax, holes, R, fontsize=6.5, x_text=None):
     for i, (callout, hs) in enumerate(groups.items()):
         h = min(hs, key=lambda q: (q.x, -q.y))                  # left-most hole of the group
         ty = R * (1.15 - 2.3 * (i + 0.5) / max(n, 1))
-        txt = "\n".join(_tw.wrap(f"{len(hs)}× {i18n.tr(callout)}", 30))
+        txt = "\n".join(_tw.wrap(f"{len(hs)}× {units.callout_text(i18n.tr(callout))}", 30))
         ax.annotate(txt, xy=(h.x, h.y), xytext=(x_text if x_text is not None else -1.3 * R, ty), fontsize=fontsize,
                     color="navy", ha="right", va="center",
                     arrowprops=dict(arrowstyle="-", lw=0.5, color="navy", shrinkA=1, shrinkB=2))
@@ -431,4 +451,4 @@ def _rect_views(fig, geo: RectHornGeometry):
         if rot:
             txt += "\n" + i18n.tr("Flangia ruotata di 45°: l'apertura della {wg} attraversa la base ed entra a gradino "
                                   "nella guida quadrata").format(wg=fl.wg)
-        fig.text(0.05, 0.06, txt, fontsize=7.5, va="bottom")
+        fig.text(0.05, 0.06, units.callout_text(txt), fontsize=7.5, va="bottom")

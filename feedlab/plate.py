@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from . import units
 from .waveguide import RECT_WG, C0
 
 ETA0 = 376.730313
@@ -239,14 +240,15 @@ def drawing_pdf(p: MatchingPlate, path, material: str = "Ottone / Alluminio"):
            f"Polarizzazione      {'VERTICALE' if p.polarization == 'V' else 'ORIZZONTALE'}\n\n"
            f"Apertura a × b      {p.a:.3f} × {p.b:.3f} mm\n"
            f"Raggio angoli       {p.corner_r:.2f} mm\n"
-           f"Spessore            {p.thickness:.3f} mm  (± {p.tolerance:.3f})\n"
+           f"Spessore            {p.thickness:.3f} mm  (± {p.tolerance:.3f} mm)\n"
            + (f"Spessore corpo      {p.body_t:.2f} mm: tasca lato feed Ø{p.circ_diam:.3f}\n"
               f"                    prof. {p.pocket_depth:.2f} mm (prolunga la guida circolare)\n"
               if p.pocket_depth > 0.005 else "") +
            (f"Ø esterno           {p.outer:.2f} mm (flangia rotonda)\n" if p.shape == "round" else
-              f"Lato esterno        {p.outer:.2f} mm" + (f", angoli R{p.outer_r:g}" if p.outer_r > 0.01 else "") + "\n") +
+              f"Lato esterno        {p.outer:.2f} mm" + (f", raggio angoli {p.outer_r:g} mm" if p.outer_r > 0.01 else "") + "\n") +
            f"Z0 intermedia       {p.z0:.1f} Ω\n\n"
-           f"Versione base: a {p.basic['a']:.3f}, b {p.basic['b']:.3f}, t {p.basic['thickness']:.3f} mm\n\n"
+           f"Versione base: a {p.basic['a']:.3f} mm, b {p.basic['b']:.3f} mm,\n"
+           f"               t {p.basic['thickness']:.3f} mm\n\n"
            f"Materiale: {material}\nTolleranza generale ±{general_tolerance(p.f_ghz):g} mm\n"
            f"Spessore λ/4: ±{p.tolerance:.3f} mm (critico)\n"
            + ("\n".join(textwrap.wrap(i18n.tr("Tolleranze fori") + ": " + i18n.tr(HOLE_TOLERANCES), 62)) + "\n"
@@ -270,7 +272,7 @@ def _dim_h(ax, x0, x1, y, yref, txt, fs=6.5, below=False):
         ax.plot([x, x], [yref, y + (0.6 if y > yref else -0.6)], lw=0.35, color="0.25")
     ax.annotate("", (x0, y), (x1, y), arrowprops=dict(arrowstyle="<|-|>", lw=0.5, color="k", mutation_scale=5,
                                                       shrinkA=0, shrinkB=0))
-    ax.text((x0 + x1) / 2, y - 0.25 if below else y + 0.25, txt, ha="center", va="top" if below else "bottom",
+    ax.text((x0 + x1) / 2, y - 0.25 if below else y + 0.25, units.dims_text(txt, stacked=True), ha="center", va="top" if below else "bottom",
             fontsize=fs, bbox=dict(fc="white", ec="none", pad=0.3))
 
 
@@ -280,7 +282,7 @@ def _dim_v(ax, y0, y1, x, xref, txt, fs=6.5):
         ax.plot([xref, x + (0.6 if x > xref else -0.6)], [y, y], lw=0.35, color="0.25")
     ax.annotate("", (x, y0), (x, y1), arrowprops=dict(arrowstyle="<|-|>", lw=0.5, color="k", mutation_scale=5,
                                                       shrinkA=0, shrinkB=0))
-    ax.text(x - 0.25, (y0 + y1) / 2, txt, ha="right", va="center", rotation=90, fontsize=fs,
+    ax.text(x - 0.25, (y0 + y1) / 2, units.dims_text(txt, stacked=True), ha="right", va="center", rotation=90, fontsize=fs,
             bbox=dict(fc="white", ec="none", pad=0.3))
 
 
@@ -338,11 +340,11 @@ def _plate_dims(ax, p: MatchingPlate, aa: float, bb: float, h: float, g: float) 
     # corner radii
     if p.outer_r > 0.01:
         c = p.outer_r * (1 - 1 / math.sqrt(2))
-        ax.annotate(f"R{p.outer_r:g}", xy=(h - c, -h + c), xytext=(h + 0.4 * g, -h - 0.8 * g), fontsize=6.5,
+        ax.annotate("R" + units.dim(p.outer_r, 2), xy=(h - c, -h + c), xytext=(h + 0.4 * g, -h - 0.8 * g), fontsize=6.5,
                     arrowprops=dict(arrowstyle="-", lw=0.4))
     if p.corner_r > 0.01:
         c = p.corner_r * (1 - 1 / math.sqrt(2))
-        ax.annotate(f"R{p.corner_r:g}", xy=(-aa / 2 + c, bb / 2 - c), xytext=(-aa / 2 - 0.6 * g, bb / 2 + 0.9 * g),
+        ax.annotate("R" + units.dim(p.corner_r, 2), xy=(-aa / 2 + c, bb / 2 - c), xytext=(-aa / 2 - 0.6 * g, bb / 2 + 0.9 * g),
                     fontsize=6.5, ha="right", arrowprops=dict(arrowstyle="-", lw=0.4))
 
 
@@ -358,9 +360,10 @@ def _holes_text(p: MatchingPlate) -> str:
                            if m.base_holes == "none" else
                            T("(stessi 4 fori della flangia nella piastrina e nella base del feed; coordinate dal centro)"), 58)
     for h in m.plate_holes:
-        cw = textwrap.wrap(i18n.tr(h.callout), 38) or [""]
-        lines.append(f"  x {h.x:+7.2f}  y {h.y:+7.2f}  {cw[0]}")
-        lines += [" " * 22 + c for c in cw[1:]]
+        cw = textwrap.wrap(units.callout_text(i18n.tr(h.callout)), 38) or [""]
+        hx, hy = (v if abs(v) >= 0.005 else 0.0 for v in (h.x, h.y))          # no «-0.00»
+        lines.append(f"  x {units.dims_text(f'{hx:+.2f}')}  y {units.dims_text(f'{hy:+.2f}')}")
+        lines += ["      " + c for c in cw]
     if m.base_holes == "tap":
         lines += ["  " + x for x in textwrap.wrap(T("base del feed: fori filettati {th} passanti; viti della guida: flangia "
                                                     "guida + {t:.1f} mm di piastrina + {s:.1f} mm nella base",
@@ -387,6 +390,7 @@ def _holes_text(p: MatchingPlate) -> str:
                      ln=m.screw_len_label)),
                   T("(2 × spessore {t:.2f} → {ln}); nel feed: vite {s:.1f}, foro prof. {d:.0f} (pari), filetto prof. {tp:.1f}",
                     t=p.body_t, ln=m.screw_len_label, s=m.screw_in, d=drill, tp=m.tap_depth)):
+            x = units.dims_text(units.callout_text(x))                         # lengths in both units
             lines += ["  " + y for y in textwrap.wrap(x, 58)]
     for w in m.warnings:
         lines += ["  " + x for x in textwrap.wrap(i18n.tr(w), 58)]

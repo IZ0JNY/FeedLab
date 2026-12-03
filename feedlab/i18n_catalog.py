@@ -2054,4 +2054,5 @@ ENTRIES = [
      "in pollici con i mm tra parentesi, con Metriche in mm con i pollici tra parentesi",
      "it is also the unit of the interface: with Inch (UNC) lengths are in inches with mm in brackets, "
      "with Metric in mm with inches in brackets"),
+    ('Coordinate dal centro della guida, in mm e in pollici (in).', 'Coordinates from the waveguide centre, in mm and in inches (in).'),
 ]

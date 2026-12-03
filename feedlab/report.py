@@ -4,6 +4,8 @@
 complete report) built from the project dictionary (feedlab.project), plus CSV and ZIP."""
 from __future__ import annotations
 
+import re
+
 import csv
 import io
 import math
@@ -32,18 +34,36 @@ def _fig():
 def _header(fig, proj, title):
     i = proj["inputs"]
     fig.text(0.06, 0.965, "FeedLab — " + _tr(title), fontsize=13, weight="bold")
-    fig.text(0.06, 0.945, f"{short_title(i.get('feed_name', ''), i.get('f_ghz'))} · "
+    from . import units
+    fig.text(0.06, 0.945, units.dual(f"{short_title(i.get('feed_name', ''), i.get('f_ghz'))} · "
              f"{_tr('parabola')} {i['dish']['kind']} D {i['dish']['D_mm']:.0f} mm f/D {i['dish']['fD']:.3f} · "
-             f"{_tr(i.get('material') or '')}", fontsize=8, color="0.3")
+             f"{_tr(i.get('material') or '')}"), fontsize=8, color="0.3")
     fig.text(0.06, 0.02, f"FeedLab {proj.get('app_version', '')} · {proj.get('created_utc', '')} UTC · © Ivan De Cesaris IZ0JNY",
              fontsize=6.5, color="0.45")
 
 
+_MM_KEY = re.compile(r"\(mm\b|_mm$|_mm\b|\bmm\)")
+
+
+def _cell(a, b):
+    """Value of a table row: a length («… (mm)», «…_mm») also in inches, the chosen unit first."""
+    from . import units
+    if isinstance(b, str) and _MM_KEY.search(str(a)):
+        try:
+            v = float(b)
+        except ValueError:
+            return units.dual(b)
+        nd = len(b.split(".")[1]) if "." in b else 0
+        return units.fmt(v, nd)
+    return units.dual(b) if isinstance(b, str) else b
+
+
 def _table(ax, rows, col_w=(0.55, 0.45), fs=8):
+    from . import units
     ax.axis("off")
     if not rows:
         return
-    t = ax.table(cellText=[[_tr(str(a)), b] for a, b in rows], colWidths=list(col_w), loc="upper left", cellLoc="left")
+    t = ax.table(cellText=[[units.dual(_tr(str(a))), _cell(a, b)] for a, b in rows], colWidths=list(col_w), loc="upper left", cellLoc="left")
     t.auto_set_font_size(False)
     t.set_fontsize(fs)
     t.scale(1, 1.25)
@@ -144,6 +164,14 @@ def _dish_pages(pdf, proj):
     pdf.savefig(fig)
 
 
+def _is_num(v) -> bool:
+    try:
+        float(v)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
 def _rows_flat(d, prefix=""):
     rows = []
     for k, v in (d or {}).items():
@@ -161,7 +189,11 @@ def data_rows(proj):
     rows = [("— " + _tr("Dati inseriti") + " —", "")]
     inp = {k: v for k, v in proj["inputs"].items() if k not in ("mount_ui",)}
     rows += _rows_flat(inp)
-    rows += [("— " + _tr("Quote del feed (mm, °)") + " —", "")] + _rows_flat(proj.get("geometry", {}).get("params"))
+    from . import units
+    rows += [("— " + _tr("Quote del feed (mm, °)") + " —", "")] + [
+        (k, units.fmt(float(v), len(v.split(".")[1]) if "." in v else 0)
+         if not k.endswith(("_deg", "_pct")) and k not in ("rings",) and _is_num(v) else v)
+        for k, v in _rows_flat(proj.get("geometry", {}).get("params"))]
     g = proj.get("geometry", {})
     rows += [("length_mm", _fmt(g.get("length_mm"), 3)), ("aperture_diam_mm", _fmt(g.get("aperture_diam_mm"), 3)),
              ("outer_diam_mm", _fmt(g.get("outer_diam_mm"), 3))]
