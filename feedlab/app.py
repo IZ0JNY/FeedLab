@@ -1945,7 +1945,7 @@ def _hole_caption(dia, screw, system):
     if system == "imperial":
         st.caption(_T('Ø{i:.3f}" ({d:.2f} mm) · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
     else:
-        st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
+        st.caption(_T("Ø{d:.2f} mm ({i:.3f}\") · foro passante per viti {s}", d=dia, i=dia / 25.4, s=screw))
 
 
 def _screw_advice(plv, gfeed, d, system):
@@ -1956,6 +1956,10 @@ def _screw_advice(plv, gfeed, d, system):
         return
     std = "ASME B18.3" if system == "imperial" else "ISO 4762"
     lines = []
+
+    def both(mm, lab):                        # chosen unit first, the other one in brackets
+        return f'{lab} ({mm:.1f} mm)' if '"' in lab else f'{lab} ({mm / 25.4:.3f}")'
+
     if d.get("plate_tap") and fm.base_holes != "tap":
         tb = float(gfeed.params.get("flange_thickness", 0.0))
         room = tb if fm.base_holes != "none" else 0.0
@@ -1966,11 +1970,11 @@ def _screw_advice(plv, gfeed, d, system):
                           s=pm.screw))
         else:
             lines.append(_T("guida → piastrina: 4 × {s} × {L} a brugola ({std}), filetto nella piastrina {e:.1f} mm "
-                            "(flangia della guida {g:.1f} mm)", s=pm.screw, L=g[1], std=std, e=g[2],
+                            "(flangia della guida {g:.1f} mm)", s=pm.screw, L=both(g[0], g[1]), std=std, e=g[2],
                             g=float(d.get("guide_t") or 4.0)))
     if fm.plate_screw and fm.screw_len_label:
         lines.append(_T("piastrina → feed: 4 × {s} × {L} ({std}), nella base del feed {e:.1f} mm",
-                        s=fm.plate_screw, L=fm.screw_len_label,
+                        s=fm.plate_screw, L=both(fm.screw_len, fm.screw_len_label),
                         std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else std,
                         e=fm.screw_in))
     if lines:
