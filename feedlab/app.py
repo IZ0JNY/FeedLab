@@ -734,7 +734,7 @@ def _diag_dialog():
                 "o in una e-mail: aiuta a capire subito il problema. FeedLab non invia nulla da solo.")
     _st.code(txt, language=None, height=360)
     c1, c2, c3 = st.columns(3)
-    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"FeedLab_{feedlab.__version__}_diagnostica.txt",
+    c1.download_button("💾 Salva come file", txt.encode("utf-8"), file_name=f"FeedLab_{feedlab.__version__}_{'diagnostics' if i18n.get_lang() == 'en' else 'diagnostica'}.txt",
                        mime="text/plain", width="stretch")
     if c2.button("📂 Apri la cartella dei log", width="stretch"):
         try:
@@ -910,11 +910,17 @@ if not _missing():
     S["tweak_sig"] = _sig
 
 # Barra dei tab su più righe: tutti i tab visibili senza scroll orizzontale.
+# Niente rettangolo grigio intorno alla pagina: è il contorno di focus del contenitore scorrevole di Streamlit
+# (anello disegnato da stMain::before, stMain ha tabindex=0) che compare dopo un clic seguito da un tasto (PagGiù, frecce, spazio).
 _st.markdown("""<style>
 [data-testid="stTabs"] [role="tablist"] {flex-wrap:wrap !important; overflow:visible !important; row-gap:2px}
 [data-testid="stTabs"] [role="tablist"] ~ button {display:none}
 div[data-baseweb="tab-highlight"] {display:none}
 button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 currentColor}
+[data-testid="stMain"]:focus, [data-testid="stMain"]:focus-visible,
+[data-testid="stSidebarContent"]:focus, [data-testid="stSidebarContent"]:focus-visible {outline:none !important}
+[data-testid="stMain"]::before, [data-testid="stMain"]::after,
+[data-testid="stSidebarContent"]::before, [data-testid="stSidebarContent"]::after {box-shadow:none !important}
 </style>""", unsafe_allow_html=True)
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
@@ -2398,7 +2404,7 @@ def _compare_section():
                            yaxis_title="S11 (dB)", margin=dict(t=40, b=10))
         st.plotly_chart(fig3, width="stretch")
     st.download_button("⬇️ Tabella del confronto (CSV)", _cmp.csv_text(entries).encode("utf-8"),
-                       file_name="FeedLab_confronto.csv", mime="text/csv", key="cmp_csv")
+                       file_name=f"FeedLab_{'comparison' if i18n.get_lang() == 'en' else 'confronto'}.csv", mime="text/csv", key="cmp_csv")
 
 
 def _out_save(files: dict, name: str) -> None:
@@ -2484,8 +2490,12 @@ with tabs[10]:
                         "feed": lambda: _report.feed_pdf(proj, geo_o, wdir), "dish": lambda: _report.dish_pdf(proj),
                         "plate": lambda: _report.plate_pdf(S, proj, wdir), "assembly": lambda: _report.assembly_pdf(proj, S),
                         "data": lambda: _report.data_pdf(proj), "openems": lambda: _report.openems_pdf(proj)}
-                names = {"full": "report_completo", "sims": "simulazioni", "feed": "feed", "dish": "parabola",
-                         "plate": "piastrina", "assembly": "feed_piastrina", "data": "dati", "openems": "openems"}
+                _en = i18n.get_lang() == "en"       # file names in the language of the interface
+                names = ({"full": "full_report", "sims": "simulations", "feed": "feed", "dish": "dish",
+                          "plate": "plate", "assembly": "feed_plate", "data": "data", "openems": "openems"} if _en else
+                         {"full": "report_completo", "sims": "simulazioni", "feed": "feed", "dish": "parabola",
+                          "plate": "piastrina", "assembly": "feed_piastrina", "data": "dati", "openems": "openems"})
+                _pl, _da = ("plate", "data") if _en else ("piastrina", "dati")
                 for k, fn in jobs.items():
                     if pick.get(k):
                         try:
@@ -2499,15 +2509,15 @@ with tabs[10]:
                     try:
                         b = _report.plate_step(S, proj, wdir)
                         if b:
-                            files[f"{base_name}_piastrina.stp"] = b
+                            files[f"{base_name}_{_pl}.stp"] = b
                         b = _report.plate_stl(S, proj, wdir)
                         if b:
-                            files[f"{base_name}_piastrina.stl"] = b
+                            files[f"{base_name}_{_pl}.stl"] = b
                     except Exception as e:
                         _diag.log_exc("project output plate STEP/STL")
                         st.warning(f"STEP/STL: {e}")
                 if pick.get("data"):
-                    files[f"{base_name}_dati.csv"] = _report.data_csv(proj)
+                    files[f"{base_name}_{_da}.csv"] = _report.data_csv(proj)
                 if pick.get("json"):
                     files[f"{base_name}.feedlab.json"] = _project.to_json(proj)
                 if pick.get("cad"):
