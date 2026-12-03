@@ -534,6 +534,34 @@ def _section_mark_traces(fig, geo):
     fig.update_layout(meta={"fl_fade": style == "fade", "fl_color": HIGHLIGHT_COLOR})
 
 
+
+def _wheel_js():
+    """3D views (all of them): the mouse wheel scrolls the page, Ctrl + wheel (⌘ + wheel on a Mac) zooms the view
+    (Ivan, 2026-12-03: scrolling the page over a 3D zoomed it into the part). The 🏠 button of the plotly toolbar
+    goes back to the whole part at 90 %. One listener on the page, before plotly sees the event."""
+    _components.html(r"""<script>
+(function () {
+  const P = window.parent, D = P.document;
+  if (P.__flWheelInit) return;
+  P.__flWheelInit = true;
+  D.addEventListener('wheel', e => {
+    const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
+    const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
+    if (!ids || !ids.length) return;
+    const zoom = e.ctrlKey || e.metaKey;
+    if (gd._context && gd._context._scrollZoom) gd._context._scrollZoom.gl3d = zoom;
+    for (const id of ids) { const sc = fl[id] && fl[id]._scene; if (sc && sc.camera) sc.camera.enableWheel = zoom; }
+    if (zoom) e.preventDefault();            // zoom the view, not the browser page
+    else e.stopImmediatePropagation();       // plotly never sees it: the page scrolls
+  }, {capture: true, passive: false});
+})();
+</script>""", height=0)
+
+
+def _zoom_hint(where=st):
+    where.caption("Rotella: scorre la pagina · Ctrl + rotella (⌘ + rotella su Mac): zoom · trascina: ruota · "
+                  "🏠 nella barra del grafico: torna al pezzo intero")
+
 def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
     dimension in the drawing (orange); the mouse over the drawing lights up the field and shows the name.
@@ -933,6 +961,9 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 [data-testid="stSidebarContent"]::before, [data-testid="stSidebarContent"]::after {box-shadow:none !important}
 </style>""", unsafe_allow_html=True)
 
+with st.sidebar:
+    _wheel_js()
+
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
                 "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
                 "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"])
@@ -1173,6 +1204,7 @@ with tabs[0]:
                               scene=dict(aspectmode="data", xaxis_title="m", yaxis_title="m", zaxis_title="m",
                                          camera=dict(eye=dict(x=1.35, y=-1.35, z=0.75))))
             g2.plotly_chart(_far(fd3, width_px=440), width="stretch")
+            _zoom_hint(g2)
             if dish.kind == "offset":
                 g2.caption(i18n.tr("Parabola offset: mostrata come apertura circolare equivalente (f/D visto dal feed)."))
     if st.button("🔎 Trova il feed migliore", type="primary", disabled=dish is None or not S.f_ghz):
@@ -1461,12 +1493,14 @@ with tabs[3], contextlib.suppress(_Skip):
 def _lobe3d_view(pat):
     floor = st.slider("Dinamica (dB)", -60, -15, -35)
     st.plotly_chart(lobe3d_fig(pat, floor), width="stretch")
+    _zoom_hint()
 
 
 @_fragment
 def _model3d_view(geo):
     cut = st.checkbox("Sezione a quarto (vedi l'interno)", True)
     st.plotly_chart(model3d_fig(geo, cut), width="stretch")
+    _zoom_hint()
 
 
 with tabs[4], contextlib.suppress(_Skip):
@@ -1867,8 +1901,7 @@ with tabs[2], contextlib.suppress(_Skip):
 
 
 # ---------------------------------------------------------------- assembly: feed + matching plate → waveguide
-# the mouse wheel scrolls the page, it does not zoom the 3D views (Ivan, 2026-12-03: scrolling the page over the
-# feed view zoomed it into the base, all one grey); zoom with the toolbar or by dragging with the right button
+# plotly's own wheel zoom off (see _wheel_js: the wheel scrolls the page, Ctrl + wheel zooms)
 _NO_WHEEL = {"scrollZoom": False}
 
 
@@ -1961,7 +1994,7 @@ def _assembly_detail(plv, gfeed):
                "dei fori e viti sono disegnate col passo vero: in arancione (viti grigie) quelle che fissano feed e "
                "piastrina alla guida d'onda esterna, in magenta (viti viola) quelle che tengono la piastrina sul feed. "
                "Gli assi tratteggiati attraversano tutti i pezzi, così si vede subito se un foro non coincide. "
-               "Ruota trascinando col mouse; per ingrandire usa la barra del grafico.")
+               "Trascina per ruotare; Ctrl + rotella (⌘ + rotella su Mac) per ingrandire.")
     cuts = assembly3d.cut_angles(plv)
     # two rows: with five controls in one row the toggle labels were cut («Screws and …», «See-through p…»)
     c1, c4 = st.columns([1.9, 1.6], vertical_alignment="bottom")
@@ -1975,7 +2008,7 @@ def _assembly_detail(plv, gfeed):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina); per ingrandire usa la barra del grafico")
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con Ctrl + rotella (⌘ + rotella su Mac)")
     try:
         # cut-away detail and, beside it, the same assembly whole (not cut, light mesh: smooth to rotate), same scale
         kw = dict(screws=screws, guide=guide, explode=explode, feed_color=materials.color(S.get("material", "")),
@@ -2270,11 +2303,9 @@ with tabs[6], contextlib.suppress(_Skip):
                 _diag.log_exc("3D view")
                 v1.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             try:
-                # the drilled base and the first millimetres of the horn, turned over (base up, lit from above): a
-                # corrugated horn is far wider than its base and hid it; seen from below it was all one dark grey
-                _w = max(plv.outer, float(gfeed.params.get("flange_diam") or 0.0),
-                         float(gfeed.params.get("base_square") or 0.0)) + 2.0
-                bv, bf = cad.mesh_base(gfeed, 4.0, None, _w)
+                # the whole feed turned over (base up, lit from above): seen from above a corrugated horn hid its
+                # base, seen from below the base was all one dark grey
+                bv, bf = cad.mesh(gfeed)
                 v2.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed con la base forata (3D, si aggiorna a ogni modifica)"), 600,
                                           (1.3, -1.45, 1.2), far=False, flip=True,
                                           holes=holes3d.annotate("feed", plv, gfeed, system, i18n.tr)),
@@ -2282,6 +2313,7 @@ with tabs[6], contextlib.suppress(_Skip):
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+            _zoom_hint()
             _assembly_detail(plv, gfeed)
         except plate.CutoffError as ex:          # which guide, its cutoff and the size it needs (mm and inch)
             _st.error("⚠️ " + ex.text(imperial=S.get("mount_sys") == "imperial"))
@@ -2461,6 +2493,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                  scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
                                             zaxis_visible=False, camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
                 v2.plotly_chart(_far(f3, width_px=440), width="stretch")
+                _zoom_hint(v2)
             except Exception as ex_:
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
@@ -2492,6 +2525,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                      scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                                 camera=dict(eye=dict(x=1.6, y=-1.6, z=0.6))))   # whole feed, base visible
                     st.plotly_chart(_far(fb), width="stretch")
+                    _zoom_hint()
                     st.caption("Ruota la vista col mouse e usa la rotellina per avvicinarti alla base. "
                                "STEP/STL e disegno PDF (foglio della flangia) riportano gli stessi fori.")
                 except Exception as ex_:

@@ -14,7 +14,7 @@ def test_labels_and_threads(scheme):
         assert h["hole"].any() or h["threads"], part     # some faces carry a label
         assert not (h["plain"] & h["hole"]).any()
         labels = {t for t in h["text"] if t}
-        assert labels and all(" mm" in t and '"' not in t for t in labels)
+        assert labels and all(" mm" in t and '"' not in t for t in labels)     # metric screws: mm only
         for tv, tf, col, tt in h["threads"]:
             assert len(tv) and len(tf) and "passo" in tt and col.startswith("#")
     st_threads = [t for t in __import__("feedlab.assembly3d", fromlist=["x"]).stack(plv, g)["threads"]
@@ -25,7 +25,8 @@ def test_labels_and_threads(scheme):
 
 
 def test_inch_and_english():
-    assert holes3d.length(4.1, "imperial") == '0.161"' and holes3d.length(3.2, "metric") == "3.2 mm"
+    assert holes3d.length(4.1, "imperial") == '4.1 mm (0.161")'
+    assert holes3d.length(3.2, "metric") == "3.2 mm"
     assert holes3d.pitch("M3") == "0.5 mm"
     i18n.set_lang("en")
     try:
@@ -35,9 +36,16 @@ def test_inch_and_english():
         v, f = plate.mesh(plv)
         txt = {t for t in holes3d.annotate("plate", plv, g, "imperial", i18n.tr)(v, f)["text"] if t}
         for t in txt:
-            assert '"' in t                              # diameters in inch (a metric thread keeps its mm pitch)
+            assert ' mm (' in t and '")' in t             # UNC screws: mm, inch in brackets
             for w in ("Foro", "passante", "profondità", "lamatura", "filett", "vite "):
                 assert w not in t, t
     finally:
         i18n.set_lang("it")
     _ = geometry, np
+
+
+def test_unc_drill_name(monkeypatch):
+    from feedlab import flanges
+    monkeypatch.setattr(flanges, "clear_drill_in", lambda d, wg=None: ("#43", 0.089, 2.26), raising=False)
+    assert holes3d.drill(2.26, "imperial", "WR-90") == '#43 (0.089" / 2.26 mm)'
+    assert holes3d.drill(2.5, "metric", "WR-90") == "2.5 mm"
