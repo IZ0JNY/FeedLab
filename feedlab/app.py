@@ -2114,12 +2114,14 @@ def _screw_advice(plv, gfeed, d, system):
             # nominal length in mm (the 3D screw is drawn shorter by the washer: 5/16" showed as «7.1 mm»)
             _sdes = f"{fl.designation} ({gl[0]:.1f} mm)" if '"' in (fl.length or "") else fl.designation
             lines.append(_T(where, n=n, s=_sdes, std=std, e=gl[2]) +
-                         (_T(", con una rondella piana di {w} sotto la testa", w=f"{gl[3]:.2f} mm")
+                         (_T(", con una rondella piana di {w} sotto la testa" if gl[3] <= flanges_mod.WASHER_T.get(fl.name, 0.5) + 1e-6
+                             else ", con rondelle piane per {w} sotto la testa", w=f"{gl[3]:.2f} mm")
                           if len(gl) > 3 and gl[3] else ""))
     ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
     if ps is not None and fm.screw_len_label:
         lines.append(_T("piastrina → feed: 4 × {s} ({std}), nella base del feed {e:.1f} mm", s=ps.designation_both,
-                        std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else std,
+                        std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else
+                        ("ASME B18.6.3" if system == "imperial" else "ISO 7045") if fm.plate_head == "pan" else std,
                         e=fm.screw_in))
     if lines:
         st.info(i18n.tr("Viti consigliate (lunghezze commerciali, spessore della flangia della guida {g:.1f} mm):").format(g=G)
@@ -2225,16 +2227,18 @@ with tabs[6], contextlib.suppress(_Skip):
                     if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
                         d["plate_screw"] = st.selectbox("Viti piastrina → feed", _opts, key=f"adv_psz_{k_}",
                                                         format_func=lambda m_: m_ if system == "metric" else f"{flanges.UNC_FOR_METRIC[m_]} (≈ {m_})")
-                        d["plate_head"] = st.radio("Testa delle viti", ["allen", "flat"], key=f"adv_ph_{k_}",
-                                                   format_func=lambda k: {"allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                        d["plate_head"] = st.radio("Testa delle viti", ["auto", "allen", "pan", "flat"], key=f"adv_ph_{k_}",
+                                                   format_func=lambda k: {"auto": i18n.tr("Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips"),
+                                                                          "allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                                                                          "pan": i18n.tr("Testa cilindrica Phillips con lamatura (ISO 7045)"),
                                                                           "flat": i18n.tr("Testa piana Phillips svasata (ISO 7046)")}[k])
-                        if d["plate_head"] == "allen":
+                        if d["plate_head"] in ("allen", "pan"):
                             _psn = flanges.plate_screw_name(d["plate_screw"], system)
-                            _pcd, _pck = flanges.CBORE[_psn]
+                            _pcd, _pck = flanges.pan_cbore(_psn) if d["plate_head"] == "pan" else flanges.CBORE[_psn]
                             d["plate_cb_dia"] = st.number_input(_T("Lamatura delle viti nella piastrina: diametro (mm, standard {d:g})", d=_pcd),
-                                                                1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}")
+                                                                1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}_{d['plate_head']}")
                             d["plate_cb_depth"] = st.number_input(_T("Lamatura delle viti nella piastrina: profondità (mm, standard {d:g})", d=_pck),
-                                                                  0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}")
+                                                                  0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}_{d['plate_head']}")
                     else:
                         d["plate_screw"] = None
                 else:
@@ -2352,7 +2356,7 @@ with tabs[7], contextlib.suppress(_Skip):
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")
         _cbore, cb_dia, cb_depth = bool(_mu.get("cbore")), _mu.get("cb_dia"), _mu.get("cb_depth")
         pscrew, pins, plate_head, plate_tap = _mu.get("plate_screw"), bool(_mu.get("pins", True)), \
-            _mu.get("plate_head", "allen"), bool(_mu.get("plate_tap"))
+            _mu.get("plate_head", "auto"), bool(_mu.get("plate_tap"))
         _outer, _outer_r, _pt = _mu.get("outer_mm"), _mu.get("outer_r", 0.0), _mu.get("plate_t")
         _round_fl = wg in flanges.FLANGES and flanges.FLANGES[wg].shape == "round"
         _scr = flanges.screw_for(wg, system) if wg in flanges.FLANGES else None
@@ -2417,6 +2421,8 @@ with tabs[7], contextlib.suppress(_Skip):
                 if mm_.plate_screw:
                     _txt += [_T("4 viti piastra→feed {ps} × {ln} a testa piana Phillips, a filo nella svasatura (lato guida).",
                                 ps=mm_.plate_screw, ln=mm_.screw_len_label) if mm_.plate_head == "flat" else
+                             _T("4 viti piastra→feed {ps} × {ln} a testa cilindrica Phillips, con la testa nella lamatura (lato guida).",
+                                ps=mm_.plate_screw, ln=mm_.screw_len_label) if mm_.plate_head == "pan" else
                              _T("4 viti piastra→feed {ps} × {ln} a brugola, con la testa nella lamatura (lato guida).",
                                 ps=mm_.plate_screw, ln=mm_.screw_len_label),
                              _T("Nel feed la vite entra {a} mm; foro profondo {b} mm, filettato per {c} mm.",
