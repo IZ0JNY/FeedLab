@@ -1949,36 +1949,36 @@ def _hole_caption(dia, screw, system):
 
 
 def _screw_advice(plv, gfeed, d, system):
-    """Commercial lengths of the blind screws: waveguide → plate (threaded in the plate) and plate → feed."""
-    from feedlab import flanges
-    pm, fm = plv.mount, getattr(gfeed, "mount", None)
-    if pm is None or fm is None:
+    """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
+    from feedlab import assembly3d
+    if plv.mount is None or getattr(gfeed, "mount", None) is None:
         return
+    stk = assembly3d.stack(plv, gfeed)
+    fm = stk["fm"]
     std = "ASME B18.3" if system == "imperial" else "ISO 4762"
+    G = stk["guide"]["G"] if stk["guide"] else 0.0
     lines = []
-
-    def both(mm, lab):                        # chosen unit first, the other one in brackets
-        return f'{lab} ({mm:.1f} mm)' if '"' in lab else f'{lab} ({mm / 25.4:.3f}")'
-
-    if d.get("plate_tap") and fm.base_holes != "tap":
-        tb = float(gfeed.params.get("flange_thickness", 0.0))
-        room = tb if fm.base_holes != "none" else 0.0
-        g = flanges.guide_screw_length(pm.screw, float(d.get("guide_t") or 4.0), float(plv.body_t), room, system)
-        if g is None:
-            st.warning(_T("Viti della guida {s}: nessuna lunghezza commerciale resta nella piastrina con almeno 1.5 d "
-                          "di filetto: scegli i fori passanti di sfogo nella base o una piastrina più spessa.",
-                          s=pm.screw))
+    fl = next((sc for sc in stk["screws"] if sc.role == "flange"), None)
+    if fl is not None:
+        n = sum(sc.role == "flange" for sc in stk["screws"])
+        gl = stk.get("guide_screw")
+        where = {"feed": "viti dal lato del feed → flangia della guida: {n} × {s} a brugola ({std}), filetto nella flangia della guida {e:.1f} mm",
+                 "guide": ("guida → base del feed: {n} × {s} a brugola ({std}), filetto nella base {e:.1f} mm"
+                           if fm.base_holes == "tap" else
+                           "guida → piastrina: {n} × {s} a brugola ({std}), filetto nella piastrina {e:.1f} mm")}[fl.shift]
+        if gl is None:
+            st.warning(_T("Viti {s}: nessuna lunghezza commerciale va bene con questi spessori (flangia della guida {g:.1f} mm): "
+                          "cambia lo spessore della base o della flangia, o scegli i fori passanti di sfogo.", s=fl.name, g=G))
         else:
-            lines.append(_T("guida → piastrina: 4 × {s} × {L} a brugola ({std}), filetto nella piastrina {e:.1f} mm "
-                            "(flangia della guida {g:.1f} mm)", s=pm.screw, L=both(g[0], g[1]), std=std, e=g[2],
-                            g=float(d.get("guide_t") or 4.0)))
-    if fm.plate_screw and fm.screw_len_label:
-        lines.append(_T("piastrina → feed: 4 × {s} × {L} ({std}), nella base del feed {e:.1f} mm",
-                        s=fm.plate_screw, L=both(fm.screw_len, fm.screw_len_label),
+            lines.append(_T(where, n=n, s=fl.designation_both, std=std, e=gl[2]))
+    ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
+    if ps is not None and fm.screw_len_label:
+        lines.append(_T("piastrina → feed: 4 × {s} ({std}), nella base del feed {e:.1f} mm", s=ps.designation_both,
                         std=("ASME B18.6.3" if system == "imperial" else "ISO 7046") if fm.plate_head == "flat" else std,
                         e=fm.screw_in))
     if lines:
-        st.info(i18n.tr("Viti consigliate (lunghezze commerciali):") + "\n\n" + "\n".join("- " + x for x in lines))
+        st.info(i18n.tr("Viti consigliate (lunghezze commerciali, spessore della flangia della guida {g:.1f} mm):").format(g=G)
+                + "\n\n" + "\n".join("- " + x for x in lines))
 
 
 with tabs[6], contextlib.suppress(_Skip):
@@ -2058,12 +2058,12 @@ with tabs[6], contextlib.suppress(_Skip):
                 if fl.shape == "square":
                     d["plate_tap"] = st.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
                                                  value=d["plate_tap"], key=f"adv_ptap_{k_}")
-                if d["plate_tap"]:
+                if True:                                    # every scheme: the screw lengths depend on it
                     from feedlab.assembly3d import guide_thickness as _gth
                     d["guide_t"] = st.number_input(
                         "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
                         float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
-                        help="serve per la lunghezza consigliata delle viti della guida (cieche nella piastrina)")
+                        help="serve per la lunghezza consigliata delle viti")
                 if not d["plate_tap"]:
                     _pdef = d["hole_dia"] or _dfl
                     d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
