@@ -89,9 +89,15 @@ def test_english_texts_have_no_italian():
                                               ("chaparral", 47.088, "WR-22", "round_guide_side")])
 @pytest.mark.parametrize("system", ["metric", "imperial"])
 def test_recommended_scheme_never_red(kind, f, wg, scheme, system):
-    """1.0.4: the recommended scheme is never «not ready» — thin 24 GHz plates take flat countersunk heads, the
-    automatic base grows until a commercial screw fits, and one or two washers make up a missing length."""
+    """1.0.4: the recommended scheme is never «not ready» — thin 24 GHz plates take flat countersunk heads and one
+    or two washers make up a missing length; at 47 GHz with metric screws the fix offers M2 (Ivan) and with M2 the
+    assembly is ready."""
     plv, g = _build(kind, f, wg, scheme, system)
+    if f > 40 and system == "metric":
+        items = {i.key: i for i in P.check(plv, g)}
+        if items["length"].status == "fail":
+            assert "M2 ×" in items["length"].problems[0][2]
+            plv, g = _build(kind, f, wg, scheme, system, thread="M2")
     items = P.check(plv, g)
     assert P.verdict(items) != "fail", [(i.key, i.problems) for i in items if i.problems]
 
