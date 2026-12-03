@@ -361,7 +361,7 @@ def _new_section(S, geo, dish):
             plan.append((f"{k}={v:.3f}", g, cfg_for(cells_list[0])))
     else:
         for cl in sorted(cells_list):
-            plan.append((f"{cl} celle/λ" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
+            plan.append((f"{cl} {i18n.tr('celle/λ')}" if mode != "Singola simulazione" else "", geo, cfg_for(cl)))
     if pl_cfg:                                   # the stack WR | plate | feed: say it in the name of every run
         plan = [(" · ".join(x for x in (lab, f"{pl_cfg['wg']} + λ/4") if x), g, cf) for lab, g, cf in plan]
     ul = (user_label or "").strip()
@@ -403,8 +403,11 @@ def _new_section(S, geo, dish):
                 jd = openems_local.create_job(g, cf, label=lab, study=study, project=project)
                 for f in ("feed.json", "job.json", json.loads((jd / "job.json").read_text())["script"]):
                     z.write(jd / f, f"{jd.name}/{f}")
-            z.writestr("LEGGIMI.txt", "Per ogni cartella: python -u sim_<feed>.py  (serve openEMS con i binding Python).\n"
-                                      "Poi carica results.json in FeedLab, scheda Full-wave openEMS > Risultati.\n")
+            z.writestr("LEGGIMI_README.txt",
+                       "Per ogni cartella: python -u sim_<feed>.py  (serve openEMS con i binding Python).\n"
+                       "Poi carica results.json in FeedLab, scheda Full-wave openEMS > Risultati.\n\n"
+                       "For each folder: python -u sim_<feed>.py  (needs openEMS with the Python bindings).\n"
+                       "Then load results.json in FeedLab, tab Full-wave openEMS > Results.\n")
         S["oems_zip"] = buf.getvalue()
     if S.get("oems_zip"):
         with c[1]:
@@ -633,7 +636,8 @@ def _results_section(S, geo, dish, polar_fig):
     with zipfile.ZipFile(buf, "w") as z:
         for p in deep_analysis.export_csv(r, jd / "export") + deep_analysis.export_dat(r, jd / "export"):
             z.write(p, p.name)
-    c[1].download_button("CSV + .dat W1GHZ", buf.getvalue(), file_name=(f"{_dn}_dati.zip" if _dn != _dd else f"openems_{r.meta.get('kind')}_dati.zip"))
+    _da = "data" if i18n.get_lang() == "en" else "dati"
+    c[1].download_button("CSV + .dat W1GHZ", buf.getvalue(), file_name=(f"{_dn}_{_da}.zip" if _dn != _dd else f"openems_{r.meta.get('kind')}_{_da}.zip"))
     if c[2].button("↪️ Usa questo lobo nelle altre schede", key="oems_use"):
         S.fullwave = openems_sim.load_results(r.path)
         st.success("Lobo full-wave caricato: la scheda *Simulazione & S11* può usarlo al posto del modello rapido.")
