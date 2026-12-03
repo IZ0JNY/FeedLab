@@ -769,8 +769,18 @@ with st.sidebar:
         for _k in [k_ for k_ in list(S.keys()) if str(k_).startswith(_pre)] + \
                 ["wall_in", "base_t_in", "pdf", "step", "stl"]:
             S.pop(_k, None)
+        # the λ/4 plate and the mounting follow the feed of the new band: the circular-guide Ø, corner radius and
+        # hole sizes of the old band must not survive (two quick band changes left the 76/122 GHz Ø at 24 GHz →
+        # "below cutoff", Ivan 2026-12-03)
+        for _k in ("plate_rf", "plate_rf_src", "plate_w_dcirc", "plate_w_dcirc_src", "plate_w_rr", "mount_cfg",
+                   "plate_pdf", "plate_step"):
+            S.pop(_k, None)
         if _had:
             S["band_reset"] = {"from": _of, "to": S.f_ghz, "proj": (S.get("proj_loaded") or {}).get("name")}
+        elif S.get("band_reset"):            # a later change: the notice names the band shown now, never an old one
+            S["band_reset"] = {**S["band_reset"], "to": S.f_ghz}
+            if abs(S["band_reset"]["from"] - S.f_ghz) <= 0.005 * S.f_ghz:   # back where the edits were made
+                S.pop("band_reset", None)
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
@@ -1882,17 +1892,35 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True):
     return fig
 
 
-def _section_card(mounting, scheme):
+def _plate_rf_now(geo, wg):
+    """(polarisation, circular-guide Ø, corner radius, optimised) of the λ/4 plate for the feed and waveguide shown
+    NOW. Both the mounting tab and the plate tab read it, before their widgets, so neither ever uses the Ø or the
+    radius of a previous band, feed or waveguide (the mounting tab comes first in the page: it used to get the plate
+    of the previous run → "below cutoff" at 24 GHz after two quick band changes, Ivan 2026-12-03)."""
+    from feedlab.waveguide import RECT_WG as _rw
+    dc0 = float(round(2 * geo.r_input, 3))
+    if S.get("plate_w_dcirc_src") != dc0:
+        if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
+            S["plate_w_dcirc"] = dc0
+        S["plate_w_dcirc_src"] = dc0
+    rr0 = float(round(min(2.0, 0.08 * _rw[wg].a_mm), 2)) if wg in _rw else 0.0
+    if S.get("plate_w_rr_wg") != wg or "plate_w_rr" not in S:
+        S["plate_w_rr"], S["plate_w_rr_wg"] = rr0, wg
+    rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
+          float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
+    S["plate_rf"] = rf
+    return rf
+
+
+def _section_card(mounting, scheme, screw=""):
     """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 600 px wide whatever
     the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
     import base64
     import io as _io
 
-    import matplotlib.pyplot as _plt
-    fig = mounting.section_fig(scheme, i18n.tr, notes=False)
+    fig = mounting.section_fig(scheme, i18n.tr, screw, notes=False)
     buf = _io.BytesIO()
     fig.savefig(buf, format="png", dpi=200, facecolor="white")
-    _plt.close(fig)
     b64 = base64.b64encode(buf.getvalue()).decode()
     note = html.escape(" · ".join(mounting.section_notes(scheme, i18n.tr)))
     title = html.escape(i18n.tr("Sezione dello schema (non in scala)"))
@@ -1948,7 +1976,6 @@ with tabs[6], contextlib.suppress(_Skip):
     _need()
     st.header("Montaggio feed + piastrina sulla guida d'onda")
     from feedlab import flanges, mounting
-    from feedlab.waveguide import RECT_WG as _RWG
     geo = current_geometry()
     wg = S.get("wr_wg")
     if isinstance(geo, geometry.RectHornGeometry):
@@ -1968,19 +1995,25 @@ with tabs[6], contextlib.suppress(_Skip):
                               format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
-            scheme = st.radio("Schema di montaggio", _sch, key=f"mount_scheme_{fl.shape}",
-                              index=_sch.index(_prev) if _prev in _sch else len(_sch) - 1,
+            # the radio's value lives only in the session state (no index that changes from run to run): with an
+            # index depending on the previous run, quick clicks/band changes left the radio showing «No holes» while
+            # the page drew another scheme (Ivan, 2026-12-03)
+            _sk = f"mount_scheme_{fl.shape}"
+            if S.get(_sk) not in _sch:
+                S[_sk] = _prev if _prev in _sch else _sch[-1]
+            scheme = st.radio("Schema di montaggio", _sch, key=_sk,
                               format_func=lambda k: i18n.tr(mounting.SCHEMES[k][0]))
             st.caption(i18n.tr(mounting.SCHEMES[scheme][1]))
         d = mounting.defaults(scheme, wg, S.f_ghz, system)
         _scr = flanges.screw_for(wg, system)
         _dfl = flanges.flange_hole(wg)
-        dcirc_ = (S.get("plate_rf") or (None, 2 * geo.r_input))[1]
+        pol0, dcirc0, rr0, opt0 = _plate_rf_now(geo, wg)
+        dcirc_ = dcirc0
         _dmax = flanges.max_hole_dia(wg, dcirc_)
         _dmin = round(flanges.SCREWS[_scr][0] + 0.1, 1)
         k_ = f"{scheme}_{wg}_{system}"                       # every scheme keeps its own advanced settings
         with a2:
-            _section_card(mounting, scheme)
+            _section_card(mounting, scheme, _scr if scheme != "none" else "")
         with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
             if d["holes"]:
                 if d["base_holes"] == "tap":
@@ -2038,7 +2071,6 @@ with tabs[6], contextlib.suppress(_Skip):
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
-        pol0, dcirc0, rr0, opt0 = S.get("plate_rf") or ("V", 2 * geo.r_input, round(min(2.0, 0.08 * _RWG[wg].a_mm), 2), True)
         try:
             plv = plate.design_plate(S.f_ghz, wg, dcirc0, pol0, rr0, opt0, holes=system if d["holes"] else None,
                                      plate_screw=d["plate_screw"], base_holes=d["base_holes"], hole_dia=d["hole_dia"],
@@ -2085,6 +2117,8 @@ with tabs[6], contextlib.suppress(_Skip):
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             _assembly_detail(plv, gfeed)
+        except plate.CutoffError as ex:          # which guide, its cutoff and the size it needs (mm and inch)
+            _st.error("⚠️ " + ex.text(imperial=S.get("mount_sys") == "imperial"))
         except ValueError as ex:
             st.error(str(ex))
 
@@ -2112,16 +2146,10 @@ with tabs[7], contextlib.suppress(_Skip):
             wg = c1.selectbox("Guida rettangolare", list(RECT_WG))
         # keyed widgets: opening a project puts its plate back here (project.apply), never the previous one
         pol_ = c2.radio("Polarizzazione", ["Verticale", "Orizzontale"], horizontal=True, key="plate_w_pol")
-        _dc0 = float(round(2 * geo.r_input, 3))   # another feed (or input Ø): the plate follows it, never the old one
-        if S.get("plate_w_dcirc_src") != _dc0:
-            if S.get("plate_w_dcirc_src") is not None:   # None: a project was just opened, its Ø stays
-                S["plate_w_dcirc"] = _dc0
-            S["plate_w_dcirc_src"] = _dc0
-        if "plate_w_dcirc" not in S:
-            S["plate_w_dcirc"] = _dc0
+        _plate_rf_now(geo, wg)                   # another band/feed/guide: Ø and radius follow it, never the old ones
         dcirc = c3.number_input("Ø guida circolare del feed (mm)", 0.5, 100.0, step=0.001,
                                 format="%.3f", key="plate_w_dcirc")
-        rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, float(round(min(2.0, 0.08 * RECT_WG[wg].a_mm), 2)), 0.05,
+        rr = c4.number_input("Raggio angoli apertura (mm)", 0.0, 5.0, step=0.05,
                              key="plate_w_rr", help="raggio della fresa: angoli arrotondati compensati sulla larghezza (HB9PZK)")
         opt = st.checkbox("Versione ottimizzata (b e spessore corretti con openEMS)", True, key="plate_w_opt")
         from feedlab import flanges
@@ -2299,6 +2327,8 @@ with tabs[7], contextlib.suppress(_Skip):
                 except Exception as ex_:
                     _diag.log_exc("3D view")
                     st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
+        except plate.CutoffError as ex:          # which guide, its cutoff and the size it needs (mm and inch)
+            _st.error("⚠️ " + ex.text(imperial=S.get("mount_sys") == "imperial"))
         except ValueError as ex:
             st.error(str(ex))
 
