@@ -1976,7 +1976,7 @@ def _assembly_detail(plv, gfeed):
     explode = c4.slider("Pezzi separati (esploso, mm)", 0.0, 20.0, 0.0, 1.0, key="asm_explode")
     below = st.radio("Punto di vista", [False, True], horizontal=True, key="asm_below",
                      format_func=lambda b: "Da sotto (lato guida: lamature della piastrina)" if b else "Dall'alto",
-                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con la rotella")
+                     help="la vista si può sempre ruotare col mouse (trascina) e ingrandire con Ctrl + rotella (⌘ + rotella su Mac)")
     try:
         fig = assembly3d.assembly_fig(plv, gfeed, cut=cuts.get(cut_lab), screws=screws, guide=guide, explode=explode,
                                       feed_color=materials.color(S.get("material", "")), below=below)
