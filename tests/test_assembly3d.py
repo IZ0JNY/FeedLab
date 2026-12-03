@@ -133,6 +133,8 @@ def test_whole_view_feed_not_cut_and_light():
     assert fig.layout.showlegend is False
     cut = A.assembly_fig(plv, g, whole=False, frame_w=520)
     assert sum(len(d.i) for d in fig.data if d.type == "mesh3d") < sum(len(d.i) for d in cut.data if d.type == "mesh3d") * 3
+
+
 @pytest.mark.parametrize("base", ["none", "flange"])
 def test_plate_screwed_feed_base_holes_choice(base):
     """Waveguide screwed into the plate (Ivan, 2026-12-03): the feed base needs no hole at the flange positions
