@@ -203,6 +203,7 @@ def _t(s):
     return units.dual(tr(s)) if isinstance(s, str) else s
 
 
+_METRIC_SPLIT = re.compile(r"^(.*?\d(?: in| mm))\s\((.*?\d(?: in| mm))\)$")
 _MM_LABEL = re.compile(r"\((?:mm|mm,[^)]*)\)|\bmm\)|\(mm\b")
 
 
@@ -220,9 +221,22 @@ def _call(fn, name, *args, _box=None, **kw):
         for i in range(min(len(args), 3)):
             if isinstance(args[i], str):
                 args[i] = _t(args[i])
-        for k in ("value", "delta"):
+        for k in ("label", "value", "delta"):
             if isinstance(kw.get(k), str):
                 kw[k] = _t(kw[k])
+        # big number: the chosen unit only; the other one goes into the label («λ · 28.915 mm»), never cut off
+        vi = 1 if len(args) > 1 else None
+        val = args[1] if vi else kw.get("value")
+        mo = _METRIC_SPLIT.match(val) if isinstance(val, str) else None
+        if mo:
+            if vi:
+                args[1] = mo.group(1)
+            else:
+                kw["value"] = mo.group(1)
+            if args and isinstance(args[0], str):
+                args[0] = f"{args[0]} · {mo.group(2)}"
+            elif isinstance(kw.get("label"), str):
+                kw["label"] = f"{kw['label']} · {mo.group(2)}"
     elif name == "write":
         args = [_t(a) if isinstance(a, str) else _tr_data(a) if isinstance(a, dict) else a for a in args]
     elif name == "tabs" and args:

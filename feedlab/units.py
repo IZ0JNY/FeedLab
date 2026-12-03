@@ -91,6 +91,10 @@ def _signed(n: str) -> str:
 
 
 def _sub(mo, system):
+    st, en = mo.span()
+    if mo.group(0).endswith(("0mm", "1mm", "2mm", "3mm", "4mm", "5mm", "6mm", "7mm", "8mm", "9mm")) \
+            and mo.string[st - 1:st] == "(" and mo.string[en:en + 1] == ")":
+        return mo.group(0)                                   # ham band names: «47.088 GHz (6mm)»
     p1, n1, sep, p2, n2 = mo.group("p1", "n1", "sep", "p2", "n2")
     mm_txt = mo.group("all").rstrip() + " mm"
     i1 = p1 + _signed(n1)

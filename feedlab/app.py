@@ -1255,7 +1255,7 @@ with tabs[1], contextlib.suppress(_Skip):
         st.number_input("Spessore parete (mm)", 0.2, 10.0, step=0.05, key="wall_in")
         if not isinstance(geo, geometry.RectHornGeometry):
             st.number_input("Spessore base del feed (mm)", min_value=1.0, max_value=30.0, step=0.5,
-                            key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f})",
+                            key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f} mm)",
                             help="vuoto = automatico (quanto serve ai fori filettati della flangia); minimo 1 mm. "
                                  "Più sottile: i fori filettati diventano passanti e il filetto utile è lo spessore")
         editable = {k: v for k, v in geo.params.items() if isinstance(v, (int, float)) and k not in ("wall", "rings", "flange_diam", "flange_thickness", "outer_fillet_R")}
@@ -1276,7 +1276,7 @@ with tabs[1], contextlib.suppress(_Skip):
             if k not in map_keys:
                 continue
             if S.feed_kind in geometry.W2IMU_KINDS and k == "flare_length":
-                st.text(f"{i18n.tr('lunghezza del cono')} · flare_length ({i18n.tr('calcolata')}) {v:.3f}")
+                st.text(f"{i18n.tr('lunghezza del cono')} · flare_length ({i18n.tr('calcolata')}) {v:.3f} mm")
                 continue
             if S.feed_kind == "conical" and k == "flare_length":
                 continue
