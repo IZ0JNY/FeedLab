@@ -1952,13 +1952,15 @@ def _assembly_detail(plv, gfeed):
     st.dataframe(rows, hide_index=True, width="stretch")
 
 
-def _hole_caption(dia, screw, system):
-    """Which screw a through hole is for; with UNC screws also in inches (Ivan: the app is in mm, holes get both units
-    only with UNC screws; 3.10 mm is not an M3 hole)."""
+def _hole_caption(dia, screw, system, wg=None):
+    """Which screw a through hole is for; with UNC screws the standard inch drill it becomes (Ivan: the app is in mm,
+    holes get both units only with UNC screws, and must be drillable with a standard inch drill)."""
     if not dia:
         return
     if system == "imperial":
-        st.caption(_T('Ø{d:.2f} mm ({i:.3f}") · foro passante per viti {s}', d=dia, i=dia / 25.4, s=screw))
+        n, i, mm = flanges.clear_drill_in(dia, wg)
+        st.caption(_T('Ø{d:.2f} mm → punta {n} ({i:.3f}" / {m:.2f} mm) · foro passante per viti {s}',
+                      d=dia, n=n, i=i, m=mm, s=screw))
     else:
         st.caption(_T("Ø{d:.2f} mm · foro passante per viti {s}", d=dia, s=screw))
 
@@ -2101,7 +2103,7 @@ with tabs[6], contextlib.suppress(_Skip):
                                                     min_value=float(_dmin), max_value=float(_dmax), value=float(min(_dfl, _dmax)),
                                                     step=0.1, key=f"adv_bdia_{k_}",
                                                     help="il massimo lascia almeno 1 mm di metallo verso il bordo più vicino")
-                    _hole_caption(d["hole_dia"], _scr, system)
+                    _hole_caption(d["hole_dia"], _scr, system, wg)
                     d["cbore"] = (False if _ptap_now else      # no screw from the feed side: no head to sink
                                   st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
                                               key=f"adv_cb_{k_}"))
@@ -2125,7 +2127,7 @@ with tabs[6], contextlib.suppress(_Skip):
                     d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
                                                           min_value=float(_dmin), max_value=float(_dmax),
                                                           value=float(min(_pdef, _dmax)), step=0.1, key=f"adv_pdia_{k_}")
-                    _hole_caption(d["plate_hole_dia"], _scr, system)
+                    _hole_caption(d["plate_hole_dia"], _scr, system, wg)
                 if fl.shape == "square":
                     _opts = flanges.plate_screw_options(S.f_ghz)
                     if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
