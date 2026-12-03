@@ -2029,7 +2029,8 @@ def _screw_advice(plv, gfeed, d, system):
                           "cambia lo spessore della base o della flangia, o scegli i fori passanti di sfogo.", s=fl.name, g=G))
         else:
             lines.append(_T(where, n=n, s=fl.designation_both, std=std, e=gl[2]) +
-                         (_T(", con una rondella piana di {w} sotto la testa", w=f"{gl[3]:.2f} mm")
+                         (_T(", con una rondella piana di {w} sotto la testa" if gl[3] <= flanges_mod.WASHER_T.get(fl.name, 0.5) + 1e-6
+                             else ", con rondelle piane per {w} sotto la testa", w=f"{gl[3]:.2f} mm")
                           if len(gl) > 3 and gl[3] else ""))
     ps = next((sc for sc in stk["screws"] if sc.role == "plate"), None)
     if ps is not None and fm.screw_len_label:
@@ -2135,8 +2136,9 @@ with tabs[6], contextlib.suppress(_Skip):
                     if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
                         d["plate_screw"] = st.selectbox("Viti piastrina → feed", _opts, key=f"adv_psz_{k_}",
                                                         format_func=lambda m_: m_ if system == "metric" else f"{flanges.UNC_FOR_METRIC[m_]} (≈ {m_})")
-                        d["plate_head"] = st.radio("Testa delle viti", ["allen", "flat"], key=f"adv_ph_{k_}",
-                                                   format_func=lambda k: {"allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                        d["plate_head"] = st.radio("Testa delle viti", ["auto", "allen", "flat"], key=f"adv_ph_{k_}",
+                                                   format_func=lambda k: {"auto": i18n.tr("Automatica: a brugola, piana svasata se la piastrina è troppo sottile per la lamatura"),
+                                                                          "allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
                                                                           "flat": i18n.tr("Testa piana Phillips svasata (ISO 7046)")}[k])
                         if d["plate_head"] == "allen":
                             _psn = flanges.plate_screw_name(d["plate_screw"], system)
@@ -2260,7 +2262,7 @@ with tabs[7], contextlib.suppress(_Skip):
         base_holes, hole_dia, thread = _mu.get("base_holes", "flange"), _mu.get("hole_dia"), _mu.get("thread")
         _cbore, cb_dia, cb_depth = bool(_mu.get("cbore")), _mu.get("cb_dia"), _mu.get("cb_depth")
         pscrew, pins, plate_head, plate_tap = _mu.get("plate_screw"), bool(_mu.get("pins", True)), \
-            _mu.get("plate_head", "allen"), bool(_mu.get("plate_tap"))
+            _mu.get("plate_head", "auto"), bool(_mu.get("plate_tap"))
         _outer, _outer_r, _pt = _mu.get("outer_mm"), _mu.get("outer_r", 0.0), _mu.get("plate_t")
         _round_fl = wg in flanges.FLANGES and flanges.FLANGES[wg].shape == "round"
         _scr = flanges.screw_for(wg, system) if wg in flanges.FLANGES else None

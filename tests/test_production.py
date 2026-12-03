@@ -81,3 +81,23 @@ def test_english_texts_have_no_italian():
     for it in items:
         for t in [i18n.tr(it.title, "en")] + it.checked + [x for p in it.problems for x in p[1:]]:
             assert not any(w in f" {t} " for w in words), t
+
+
+@pytest.mark.parametrize("kind,f,wg,scheme", [("skobelev", 24.048, "WR-42", "plate_screwed"),
+                                              ("pickett_potter", 24.048, "WR-42", "plate_screwed"),
+                                              ("ve4ma", 47.088, "WR-22", "round_guide_side"),
+                                              ("chaparral", 47.088, "WR-22", "round_guide_side")])
+@pytest.mark.parametrize("system", ["metric", "imperial"])
+def test_recommended_scheme_never_red(kind, f, wg, scheme, system):
+    """1.0.4: the recommended scheme is never «not ready» — thin 24 GHz plates take flat countersunk heads, the
+    automatic base grows until a commercial screw fits, and one or two washers make up a missing length."""
+    plv, g = _build(kind, f, wg, scheme, system)
+    items = P.check(plv, g)
+    assert P.verdict(items) != "fail", [(i.key, i.problems) for i in items if i.problems]
+
+
+def test_thin_plate_gets_flat_heads():
+    plv, g = _build("skobelev", 24.048, "WR-42", "plate_screwed")
+    assert plv.mount.plate_head == "flat" and any(h.kind == "csk" for h in plv.mount.plate_holes)
+    plv, g = _build("iz0jny", 24.048, "WR-42", "plate_screwed")
+    assert plv.mount.plate_head == "allen"                       # IZ0JNY plate: socket heads as before
