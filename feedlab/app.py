@@ -1968,6 +1968,44 @@ def _hole_caption(dia, screw, system):
         st.caption(_T("Ø{d:.2f} mm ({i:.3f}\") · foro passante per viti {s}", d=dia, i=dia / 25.4, s=screw))
 
 
+def _production_check(plv, gfeed, system):
+    """«Ready for production»: one verdict and, for every point, what was checked or the problem and its fix."""
+    from feedlab import production
+    items = production.check(plv, gfeed, i18n.tr, inch=system == "imperial")
+    if not items:
+        S.pop("production_check", None)
+        return
+    v = production.verdict(items)
+    S["production_check"] = {"cfg": S.get("mount_cfg"), "verdict": v,
+                             "items": [{"title": i.title, "status": i.status, "checked": i.checked,
+                                        "problems": i.problems} for i in items]}
+    with st.container(border=True):
+        st.subheader("🏭 Controllo: pronto per la produzione?")
+        n_bad = sum(lv == "fail" for i in items for lv, _, _ in i.problems)
+        n_warn = sum(lv == "warn" for i in items for lv, _, _ in i.problems)
+        if v == "ok":
+            st.success(_T("Pronto per la produzione: {n} controlli superati (fori, viti, filetti, teste, pareti, lamature, "
+                          "interno RF).", n=len(items)))
+        elif v == "warn":
+            st.warning(_T("Si può produrre, ma guarda {n} avvisi qui sotto.", n=n_warn))
+        else:                                       # red box drawn by hand: st.error is kept for real app errors
+            st.markdown('<div style="background:#fdecec;color:#a61e1e;border-radius:0.5rem;padding:0.8rem 1rem;'
+                        'margin-bottom:0.6rem">' + html.escape(_T("Non ancora pronto per la produzione: {n} problemi da "
+                                                                    "correggere (e {w} avvisi), con la correzione suggerita.",
+                                                                    n=n_bad, w=n_warn)) +
+                        "</div>", unsafe_allow_html=True)
+        icon = {"ok": "✅", "warn": "⚠️", "fail": "❌"}
+        for it_ in items:
+            with st.expander(f"{icon[it_.status]} {i18n.tr(it_.title)}", expanded=it_.status != "ok"):
+                for lv, prob, fix in it_.problems:
+                    st.markdown(f"{'❌' if lv == 'fail' else '⚠️'} **{prob}**  \n➜ *{i18n.tr('Correzione')}:* {fix}")
+                if it_.checked:
+                    st.markdown("\n".join(f"- {c}" for c in it_.checked))
+        st.caption("Soglie: fori coassiali entro 0.01 mm · gioco nei fori passanti ≥ 0.05 mm · filetto ≥ 1 × d "
+                   "(sotto 0.6 × d si spana) · metallo ≥ 0.8 mm verso il bordo, ≥ 0.6 mm tra due fori, ≥ 0.8 mm verso la "
+                   "guida circolare e sotto i fori ciechi · lamatura ≤ 40 % dello spessore della piastrina.")
+
+
 def _screw_advice(plv, gfeed, d, system):
     """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
     from feedlab import assembly3d
@@ -2153,6 +2191,11 @@ with tabs[6], contextlib.suppress(_Skip):
             st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
                            o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
             _screw_advice(plv, gfeed, d, system)
+            try:
+                _production_check(plv, gfeed, system)
+            except Exception as ex_:
+                _diag.log_exc("production check")
+                st.caption(_T("Controllo di produzione non disponibile: {e}", e=ex_))
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
