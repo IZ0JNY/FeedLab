@@ -79,7 +79,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | What's new | Where | Section |
 |---|---|---|
 | **FeedLab 1.0.0**: first stable version, no longer labelled BETA TEST (follows 0.4.35) | sidebar · ℹ️ Credits | §4.4 |
-| **☕ Buy me a coffee**: FeedLab stays free; whoever wants can support it with a PayPal donation (Aluminium, Brass, Copper, Silver, Gold, Platinum) and is listed among the sponsors in the credits. The same buttons are at the bottom of the download page | ℹ️ Credits | §19 |
+| **💙 Support FeedLab**: highlighted box with the **Donate with PayPal (any amount)** button and the sponsor levels (Aluminium, Brass, Copper, Silver, Gold, Platinum); all donors are listed in the credits. The levels are also at the bottom of the download page | ℹ️ Credits | §19 |
 
 ## 2. Feed theory in brief
 
@@ -1154,9 +1154,9 @@ The tab shows author and version, the **licence** (GNU GPL v3 or later: you may 
 
 Whoever tests FeedLab, reports bugs and shares measurements is credited here and in the `CONTRIBUTORS.md` file of the repository.
 
-### 19.1 ☕ Buy me a coffee
+### 19.1 💙 Support FeedLab
 
-FeedLab is free and took hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. At the top of Credits there are six small buttons, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum** (any amount, for whoever wants to give more): each one opens the PayPal donation page in the browser. The same buttons are at the bottom of the download page on GitHub. Write your name and call sign in the PayPal message to be listed among the sponsors. The list of sponsors is kept only on GitHub, in the repository's `SPONSORS.md` file, so it is updated without a new version: Credits has the **🏅 List of sponsors on GitHub** link.
+At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount). All donors will be listed in the software credits.» The large **💳 Donate with PayPal (any amount)** button opens the PayPal donation page in the browser with no amount set: you choose how much to give. Below it there are six small buttons for those who prefer a sponsor level, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum**; the same buttons are at the bottom of the download page on GitHub. Write your name and call sign in the PayPal message to be listed. The list of donors is kept only on GitHub, in the repository's `SPONSORS.md` file, so it is updated without a new version: the box has the **🏅 List of donors in the credits (SPONSORS.md on GitHub)** link.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 

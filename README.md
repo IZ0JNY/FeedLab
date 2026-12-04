@@ -23,11 +23,11 @@ Le basi di conoscenza sono:
 | `noise` | T_sky (con correzione di Planck), T_rx, T_spillover, T_antenna integrata sul pattern, G/T, sun noise atteso |
 
 
-## ☕ Offrimi un caffè
+## 💙 Sostieni FeedLab
 
-FeedLab è gratuito e ha richiesto centinaia di ore di sviluppo. Se vuoi sostenerlo, puoi fare una donazione con PayPal: chi dona viene inserito tra gli sponsor nei crediti. I pulsanti PayPal (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest) e nella finestra **ℹ️ Credits** del programma. Gli sponsor sono elencati in [SPONSORS.md](SPONSORS.md).
+FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). Tutti i donatori verranno menzionati nei crediti del software. Il pulsante **Dona con PayPal (offerta libera)** è nella finestra **ℹ️ Credits** del programma; i pulsanti dei livelli (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest). I donatori sono elencati in [SPONSORS.md](SPONSORS.md).
 
-*FeedLab is free and took hundreds of hours of development. If you would like to support it, you can make a donation with PayPal: donors are listed among the sponsors in the credits. The PayPal buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest) and in the program's **ℹ️ Credits** window.*
+*FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount). All donors will be listed in the software credits. The **Donate with PayPal (any amount)** button is in the program's **ℹ️ Credits** window; the sponsor level buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest). Donors are listed in [SPONSORS.md](SPONSORS.md).*
 
 ## FeedLab per Windows
 

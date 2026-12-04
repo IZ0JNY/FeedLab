@@ -2,6 +2,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro in evidenza con il testo di Ivan (centinaia di ore di sviluppo, donazione PayPal a offerta libera, tutti i donatori menzionati nei crediti), il pulsante grande «💳 Dona con PayPal (offerta libera)» / «Donate with PayPal (any amount)», sotto i sei livelli di sponsor e il link all'elenco dei donatori (SPONSORS.md su GitHub). Stesso testo in README, note di rilascio e manuali §19.1 | ✅ fatto |
 
 ---
 
