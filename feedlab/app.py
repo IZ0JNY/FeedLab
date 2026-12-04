@@ -1685,8 +1685,8 @@ with tabs[8], contextlib.suppress(_Skip):
         st.success(_T("Foratura della base attiva per la flangia {wg} {name}: {n} fori nel PDF (foglio della flangia), "
                       "nello STEP e nell'STL.", wg=_m.flange.wg, name=_m.flange.name, n=len(_m.feed_holes)))
     elif not isinstance(geo, geometry.RectHornGeometry):
-        st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio feed + "
-                        "piastrina, poi rigenera STEP/STL."))
+        st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio, "
+                        "poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
     c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
     if c1.button("📄 Genera PDF"):
