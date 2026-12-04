@@ -2164,8 +2164,8 @@ def _quote_section(plv, gfeed):
         if est is None and parts:
             st.info("Stima non disponibile per i pezzi stampati in 3D: scegli un metallo nella barra laterale.")
         elif est is not None:
-            def rng(t):
-                return f"{costing.round_eur(t[0])}–{costing.round_eur(t[2])} €"
+            def rng(t):              # one indicative figure, not the min–max range (Ivan, 2026-12-04)
+                return f"≈ {costing.round_eur(t[1])} €"
             cols = [(lv, q, i18n.tr(h) + " · " + (i18n.tr("1 pezzo") if q == 1 else i18n.tr("10 pezzi, prezzo cad.")))
                     for lv, h in (("asia", "Officine online in Asia"), ("europe", "Officine online in Europa"))
                     for q in (1, 10)]
@@ -2177,7 +2177,7 @@ def _quote_section(plv, gfeed):
             rows.append({hp: i18n.tr("Ordine di 10 set (totale)"),
                          **{h: (rng(est[10].total[lv]) if q == 10 else "") for lv, q, h in cols}})
             st.dataframe(rows, hide_index=True, width="stretch")
-            st.caption(_T("Materiale {m}, tolleranza ±{t:g} mm. Forbice indicativa (circa ±40 %): IVA, spedizione e "
+            st.caption(_T("Materiale {m}, tolleranza ±{t:g} mm. Cifre indicative (possono variare di circa ±40 %): IVA, spedizione e "
                           "dogana escluse. In Asia i prezzi sono più bassi ma spedizione e dogana pesano di più.",
                           m=i18n.tr(S.material), t=tol))
             if tol <= 0.02:
