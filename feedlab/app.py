@@ -432,9 +432,12 @@ def model3d_fig(geo, cut: bool):
             v = None
     if v is None:
         v, f = cad.profile_mesh(geo, n_phi=64, cut_deg=90 if cut else 0)
+    from feedlab import view3d
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
-                              color=materials.color(S.get("material", "")), flatshading=False, lighting=dict(ambient=0.45, diffuse=0.8, specular=0.6, facenormalsepsilon=0, vertexnormalsepsilon=0),
-                              opacity=1.0))
+                              **view3d.surface(v, f, materials.color(S.get("material", "")), (1.25, 1.25, 0.9))))
+    e = view3d.edge_trace(v, f)
+    if e is not None:
+        fig.add_trace(e)
     fig.update_layout(height=900, margin=dict(l=0, r=0, t=40, b=0),
                       scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
                                  camera=dict(eye=dict(x=1.25, y=1.25, z=0.9))),
@@ -621,16 +624,25 @@ def _section_mark_traces(fig, geo):
 
 
 
+def _page_js(flag: str, body: str):
+    """Run `body` once in the page itself (not in the component's iframe). Streamlit replaces a components.html
+    iframe whenever the elements before it change (a band or a scheme picked in the sidebar): a listener whose code
+    lived in the old iframe died with it, while the "already installed" flag stayed on the page, so after the
+    first change the wheel over a 3D view zoomed it and the page no longer scrolled (Ivan, 2026-12-04). The
+    code is copied into a <script> of the page, which no iframe change can remove. In `body`, P is the page's
+    window and D its document."""
+    code = "(function () { const P = window, D = document; " + body + "\n})();"
+    _components.html("<script>(function () { const P = window.parent; if (P[" + json.dumps(flag) + "]) return; "
+                     "P[" + json.dumps(flag) + "] = true; const s = P.document.createElement('script'); "
+                     "s.textContent = " + json.dumps(code).replace("</", "<\\/") + "; "
+                     "P.document.head.appendChild(s); })();</script>", height=0)
+
+
 def _wheel_js():
     """3D views (all of them): the mouse wheel scrolls the page, Ctrl + wheel (⌘ + wheel on a Mac) zooms the view
     (Ivan, 2026-12-03: scrolling the page over a 3D zoomed it into the part). The 🏠 button of the plotly toolbar
     goes back to the whole part at 90 %. One listener on the page, before plotly sees the event."""
-    _components.html(r"""<script>
-(function () {
-  const P = window.parent, D = P.document;
-  if (P.__flWheelInit) return;
-  P.__flWheelInit = true;
-  D.addEventListener('wheel', e => {
+    _page_js("__flWheel2", r"""  D.addEventListener('wheel', e => {
     const gd = e.target && e.target.closest && e.target.closest('.js-plotly-plot');
     const fl = gd && gd._fullLayout, ids = fl && fl._subplots && fl._subplots.gl3d;
     if (!ids || !ids.length) return;
@@ -640,8 +652,7 @@ def _wheel_js():
     if (zoom) e.preventDefault();            // zoom the view, not the browser page
     else e.stopImmediatePropagation();       // plotly never sees it: the page scrolls
   }, {capture: true, passive: false});
-})();
-</script>""", height=0)
+""")
 
 
 def _zoom_hint(where=st):
@@ -652,12 +663,7 @@ def _section_hover_js():
     """Links the dimension fields on the left with the axial section: the mouse over a field lights up its
     dimension in the drawing (orange); the mouse over the drawing lights up the field and shows the name.
     Streamlit has no hover events, so a tiny script in a 0-height component listens in the page."""
-    _components.html(r"""<script>
-(function () {
-  const P = window.parent, D = P.document;
-  if (P.__flAxialInit) return;
-  P.__flAxialInit = true;
-  const keyOf = box => {
+    _page_js("__flAxial2", r"""  const keyOf = box => {
     const lab = box && box.querySelector('label');
     if (!lab) return null;
     const t = lab.innerText.trim();
@@ -721,8 +727,7 @@ def _section_hover_js():
     if (cur && !(e.target.closest && e.target.closest('.js-plotly-plot'))) show(null);
   }, true);
   new P.MutationObserver(hook).observe(D.body, {childList: true, subtree: true});
-})();
-</script>""", height=0)
+""")
 
 
 # readable name of each feed dimension (the code next to it is the label on the section drawing)
@@ -2029,12 +2034,16 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         remap = np.full(len(v), -1)
         remap[used] = np.arange(len(used))
         v, f = v[used], remap[f]
-    light = dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)
+    from feedlab import view3d
     col = materials.color(S.get("material", ""))
+    # smooth metal (fine mesh, smooth normals, light from the upper left) and the sharp edges as thin dark lines:
+    # flat shading drew the facets of the horn as stripes and the holes were hard to see (Ivan, 2026-12-04)
     mk = lambda vv, ff, c=col, **kw: go.Mesh3d(x=vv[:, 0], y=vv[:, 1], z=vv[:, 2], i=ff[:, 0], j=ff[:, 1], k=ff[:, 2],
-                                               color=c, flatshading=True, lighting=light, **kw)
+                                               **view3d.surface(vv, ff, c, eye, **kw))
     if holes is None:
-        fig = go.Figure(mk(v, f))
+        if flip:
+            v = v * np.array([1.0, -1.0, -1.0])
+        tr = [mk(v, f, hoverinfo="skip")]
     else:
         h = holes(v, f)
         if flip:
@@ -2043,7 +2052,9 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
         lab = dict(hovertemplate="%{hovertext}<extra></extra>", hoverlabel=dict(bgcolor="white", font=dict(size=13)))
         tr = [mk(v, f[h["plain"]], hoverinfo="skip"), mk(v, f[h["hole"]], hovertext=h["text"], **lab)]
         tr += [mk(tv, tf, c, hovertext=[tt] * len(tv), **lab) for tv, tf, c, tt in h["threads"]]
-        fig = go.Figure(tr)
+    e = view3d.edge_trace(v, f)
+    fig = go.Figure(tr + ([e] if e is not None else []))
+    fig.update_layout(showlegend=False)
     if far:
         fig.update_layout(height=height, margin=dict(l=0, r=0, t=40, b=0), title=title,
                           scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
@@ -2691,7 +2702,13 @@ with tabs[7], contextlib.suppress(_Skip):
                      f"(fc TE11 {299.792458 / (1.706 * dcirc):.2f} GHz)")
             if pl.mount is not None:
                 mm_ = pl.mount
-                _deep = max(((h.depth or 0.0) for h in mm_.feed_holes if h.kind == 'tap' and h.depth), default=0.0)
+                # the feed as it is built (a thin base shortens the screws and taps the holes through): the same
+                # numbers as the production check, not the plate's first guess («hole 10 mm deep» in a 3 mm base)
+                _gf = current_geometry()
+                _fm = getattr(_gf, "mount", None) or mm_
+                _tb = float(_gf.params.get("flange_thickness", 0.0))
+                _deep = max(((h.depth or 0.0) for h in _fm.feed_holes
+                             if h.kind == 'tap' and flanges_mod.hole_role(h) == 'plate' and h.depth), default=0.0)
                 if mm_.base_holes == "tap":
                     _txt = [_T("Flangia {wg} {name}: fori filettati {th} passanti nella base; le viti della guida "
                                "attraversano flangia e piastrina e si avvitano nella base.",
@@ -2720,7 +2737,9 @@ with tabs[7], contextlib.suppress(_Skip):
                              _T("4 viti piastra→feed {ps} × {ln} a brugola, con la testa nella lamatura (lato guida).",
                                 ps=mm_.plate_screw, ln=mm_.screw_len_label),
                              _T("Nel feed la vite entra {a} mm; foro profondo {b} mm, filettato per {c} mm.",
-                                a=f"{mm_.screw_in:.1f}", b=f"{_deep:.0f}", c=f"{mm_.tap_depth:.1f}")]
+                                a=f"{_fm.screw_in:.1f}", b=f"{_deep:.0f}", c=f"{_fm.tap_depth:.1f}") if _deep else
+                             _T("Nel feed la vite entra {a} mm; fori filettati passanti nella base di {b} mm.",
+                                a=f"{_fm.screw_in:.1f}", b=f"{_tb:.2f}")]
                 if any(h.kind == "dowel" for h in mm_.plate_holes):
                     _txt.append(i18n.tr("4 fori per i pin di allineamento della flangia."))
                 if any(h.kind == "pin" for h in mm_.plate_holes):
@@ -2779,15 +2798,13 @@ with tabs[7], contextlib.suppress(_Skip):
             v1.plotly_chart(fig, width="stretch")
             try:                                      # 3D model of the plate (same solid as the STEP file)
                 pv, pf = plate.mesh(pl)
-                f3 = go.Figure(go.Mesh3d(x=pv[:, 0], y=pv[:, 1], z=pv[:, 2], i=pf[:, 0], j=pf[:, 1], k=pf[:, 2],
-                                         color=materials.color(S.get("material", "")), flatshading=True,
-                                         lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
-                f3.update_layout(height=420, title="Vista 3D della piastrina", margin=dict(l=0, r=0, t=40, b=0),
-                                 # no axes: the part fills the frame and their labels were cut at its edges
-                                 # (the dimensions are on the front view and in the PDF)
-                                 scene=dict(aspectmode="data", xaxis_visible=False, yaxis_visible=False,
-                                            zaxis_visible=False, camera=dict(eye=dict(x=1.2, y=-1.4, z=1.1))))
-                v2.plotly_chart(_far(f3, width_px=440), width="stretch")
+                from feedlab import holes3d as _h3
+                _sys = S.get("mount_sys") or "metric"
+                # same look and behaviour as the mounting tab: smooth metal, edges, holes with their tooltip, 90 %
+                v2.plotly_chart(_mesh_fig(pv, pf, i18n.tr("Vista 3D della piastrina"), 460, (1.2, -1.4, 1.1), far=False,
+                                          holes=_h3.annotate("plate", pl, current_geometry(), _sys, i18n.tr)
+                                          if pl.mount is not None else None),
+                                width="stretch", config=_NO_WHEEL)
                 _zoom_hint(v2)
             except Exception as ex_:
                 _diag.log_exc("3D view")
@@ -2812,16 +2829,16 @@ with tabs[7], contextlib.suppress(_Skip):
                             st.info(_n)
                 try:
                     bv, bf = cad.mesh(_gb)                 # whole feed, base drilled like the plate
-                    fb = go.Figure(go.Mesh3d(x=bv[:, 0], y=bv[:, 1], z=bv[:, 2], i=bf[:, 0], j=bf[:, 1], k=bf[:, 2],
-                                             color=materials.color(S.get("material", "")), flatshading=True,
-                                             lighting=dict(ambient=0.45, diffuse=0.8, specular=0.5, facenormalsepsilon=0, vertexnormalsepsilon=0)))
-                    fb.update_layout(height=620, margin=dict(l=0, r=0, t=40, b=0),
-                                     title=i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) con fori e lamature, in alto l'apertura"),
-                                     scene=dict(aspectmode="data", xaxis_title="x mm", yaxis_title="y mm", zaxis_title="z mm",
-                                                camera=dict(eye=dict(x=1.6, y=-1.6, z=0.6))))   # whole feed, base visible
-                    st.plotly_chart(_far(fb), width="stretch")
+                    from feedlab import holes3d as _h3
+                    # the whole feed, base down, like the mounting tab: smooth metal, edges, holes with their tooltip,
+                    # 90 % of the frame; wheel scrolls the page, Ctrl + wheel zooms (Ivan, 2026-12-04)
+                    st.plotly_chart(_mesh_fig(bv, bf, i18n.tr("Feed: in basso la base (faccia verso la piastrina, z = 0) "
+                                                              "con fori e lamature, in alto l'apertura"), 720,
+                                              (1.6, -1.6, 0.6), far=False,
+                                              holes=_h3.annotate("feed", pl, _gb, S.get("mount_sys") or "metric", i18n.tr)),
+                                    width="stretch", config=_NO_WHEEL)
                     _zoom_hint()
-                    st.caption("Ruota la vista col mouse e usa la rotellina per avvicinarti alla base. "
+                    st.caption("Passa col mouse su un foro per vederne diametro, filetto e lamatura. "
                                "STEP/STL e disegno PDF (foglio della flangia) riportano gli stessi fori.")
                 except Exception as ex_:
                     _diag.log_exc("3D view")
