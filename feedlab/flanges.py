@@ -267,7 +267,7 @@ class Mount:
         d_major = SCREWS[self.thread or self.screw][0]
         guide = [h for h in self.feed_holes if h.kind in ("tap", "cbore_back") and h.depth is None]
         r_need = max((math.hypot(h.x, h.y) + max(h.dia, h.cb_dia) / 2 for h in self.feed_holes), default=0.0)
-        t_need = 3.0
+        t_need = 2.5                              # Ivan, 2026-12-04: the automatic base starts from 2.5 mm
         if self.feed_cbore:                       # through holes: counterbore + 1.5 mm seat, or head on the base
             cb = max((h.cb_depth for h in guide if h.kind == "cbore_back"), default=0.0)
             if not cb:
@@ -581,6 +581,7 @@ def _plate_screws(m: Mount, system: str, feed_input_diam: float, wg: str, n_ang:
         # (Ivan, 2026-12-03)
         cbk = float(cb_depth) if cb_depth else CBORE[screw][1]
         head = "allen"
+        switched = None                                   # index of the «piastrina sottile» warning, if any
         if plate_t and cbk > plate_t - 0.8:
             head, old = "pan", screw
             screw = "2-56 UNC" if "UNC" in screw else "M2"
@@ -592,6 +593,9 @@ def _plate_screws(m: Mount, system: str, feed_input_diam: float, wg: str, n_ang:
                                       "(testa Ø{d:g} × {k:g} mm) invece di {o} a brugola, la cui lamatura avrebbe lasciato "
                                       "meno di 0.8 mm sotto la testa")
                               .format(t=plate_t, s=screw, d=PAN[screw][0], k=PAN[screw][1], o=old))
+            switched = len(m.warnings) - 1
+    else:
+        switched = None
     if head == "flat":
         cs_d = round(dk + 0.2, 1)                             # countersink diameter at the surface
         cs_k = round((cs_d - clear) / 2 / math.tan(math.radians(ang / 2)), 2)   # countersink depth
@@ -635,10 +639,18 @@ def _plate_screws(m: Mount, system: str, feed_input_diam: float, wg: str, n_ang:
             # the counterbore eats a large part of the plate (e.g. M4 Ø8 × 4.4 in 9.3 mm, Ivan 2026-12-03)
             from . import i18n
             csk_k = round((dk + 0.2 - clear) / 2 / math.tan(math.radians(ang / 2)), 1)
-            m.warnings.append(i18n.tr("lamatura {s} profonda {k:.1f} mm su {t:.2f} mm di piastrina ({p:.0f}%): sotto la "
-                                      "testa restano solo {r:.1f} mm. Meglio viti più piccole o la testa piana svasata "
-                                      "(svasatura profonda {c:.1f} mm)")
-                              .format(s=screw, k=cs_k, t=plate_t, p=100 * cs_k / plate_t, r=plate_t - cs_k, c=csk_k))
+            if switched is not None:
+                # the screws were just made smaller because the plate is thin: one warning, not two that contradict
+                # each other («M2 instead of M2.5» and «better smaller screws», 24 GHz, Ivan 2026-12-04)
+                m.warnings[switched] += i18n.tr("; la sua lamatura ({k:.1f} mm, {p:.0f}% della piastrina) lascia {r:.1f} mm "
+                                                "sotto la testa: per una piastrina più robusta scegli «Testa piana Phillips "
+                                                "svasata» nelle opzioni avanzate (svasatura {c:.1f} mm)").format(
+                    k=cs_k, p=100 * cs_k / plate_t, r=plate_t - cs_k, c=csk_k)
+            else:
+                m.warnings.append(i18n.tr("lamatura {s} profonda {k:.1f} mm su {t:.2f} mm di piastrina ({p:.0f}%): sotto la "
+                                          "testa restano solo {r:.1f} mm. Meglio viti più piccole o la testa piana "
+                                          "svasata (svasatura profonda {c:.1f} mm)")
+                                  .format(s=screw, k=cs_k, t=plate_t, p=100 * cs_k / plate_t, r=plate_t - cs_k, c=csk_k))
     # hole in the feed (IZ0JNY): even whole millimetres; the thread must reach the screw end and stops
     # 3 pitches (≥ 1 mm) before the bottom of the blind hole (tap lead)
     lead = max(1.0, 3 * PITCH.get(screw, 0.5))

@@ -236,16 +236,17 @@ def check(plv, gfeed, tr=lambda s: s, inch: bool | None = None) -> list[Item]:
         if drill:
             it.checked.append(T("viti piastrina → feed {s}: nella base {e} (= {k:.1f} × d), filetto prof. {t}, foro cieco prof. {p}")
                               .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(fm.tap_depth, 1), p=L(drill, 1)))
-        else:       # base thinner than the blind hole: tapped through, the thread is the whole base
+        else:                                      # base thinner than the blind hole: threaded through
             it.checked.append(T("viti piastrina → feed {s}: nella base {e} (= {k:.1f} × d), fori filettati passanti "
-                                "(filetto lungo quanto la base, {t})")
-                              .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(fm.tap_depth or tb, 1)))
+                                "(filetto {t}, tutta la base)")
+                              .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(min(fm.tap_depth or tb, tb), 1)))
         _engage(it, T, L, sc.name, eng, d, T("nella base del feed"))
         if fm.tap_depth and eng > fm.tap_depth + 1e-6:
             it.add("fail", T("le viti {s} vanno più a fondo del filetto ({e} su {t})").format(
                 s=sc.designation, e=L(eng, 1), t=L(fm.tap_depth, 1)),
                 T("usa viti più corte o filetta più a fondo"))
-        if drill and drill + MIN_BOTTOM > tb + 1e-6:
+        solid = float(getattr(gfeed, "params", {}).get("solid_hole_depth") or 0.0)   # in the solid cylinder
+        if drill and drill + MIN_BOTTOM > tb + 1e-6 and not solid:
             it.add("fail", T("foro cieco prof. {p} in una base di {b}: sotto restano meno di {m}").format(
                 p=L(drill, 1), b=L(tb), m=L(MIN_BOTTOM, 1)),
                 T("aumenta lo spessore della base ad almeno {b}").format(b=L(drill + MIN_BOTTOM)))

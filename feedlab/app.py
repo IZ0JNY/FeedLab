@@ -385,6 +385,23 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     return fig
 
 
+def _grid_mesh(X, Y, Z, C, **kw):
+    """A coloured surface on a grid (lobe, illuminated dish) as a Mesh3d instead of go.Surface.
+
+    Ivan, 2026-12-04 (1.0.3 on Windows): the 3D lobe and the illuminated dish were empty (only the colour bar and
+    the legend), the meshes of the feed were fine. go.Surface goes through a different WebGL renderer than Mesh3d;
+    in FeedLab's window (WebView2) it drew nothing, and the whole scene with it. Same grid, two triangles per cell,
+    colour from `C` (intensity); the 3D views that always worked use only Mesh3d and lines."""
+    X, Y, Z, C = (np.asarray(a, dtype=float) for a in (X, Y, Z, C))
+    nr, nc = X.shape
+    a = (np.arange(nr - 1)[:, None] * nc + np.arange(nc - 1)[None, :]).ravel()
+    i = np.concatenate([a, a + 1])
+    j = np.concatenate([a + 1, a + nc + 1])
+    k = np.concatenate([a + nc, a + nc])
+    return go.Mesh3d(x=X.ravel(), y=Y.ravel(), z=Z.ravel(), i=i, j=j, k=k, intensity=C.ravel(),
+                     intensitymode="vertex", flatshading=False, **kw)
+
+
 def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     th = np.radians(p.theta_deg)
     ph = np.radians(np.arange(0, 361, 4))
@@ -394,8 +411,9 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     db = 10 * np.log10(P + 1e-12)
     R = np.clip(db - floor, 0, None) / -floor
     X, Y, Z = R * np.sin(T) * np.cos(PH), R * np.sin(T) * np.sin(PH), R * np.cos(T)
-    fig = go.Figure(go.Surface(x=X, y=Y, z=Z, surfacecolor=np.clip(db, floor, 0), colorscale="Turbo",
-                               cmin=floor, cmax=0, colorbar=dict(title="dB")))
+    fig = go.Figure(_grid_mesh(X, Y, Z, np.clip(db, floor, 0), colorscale="Turbo", cmin=floor, cmax=0,
+                               colorbar=dict(title="dB"), hovertemplate="%{intensity:.1f} dB<extra></extra>",
+                               lighting=dict(ambient=0.75, diffuse=0.5, specular=0.1)))
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
@@ -425,6 +443,36 @@ def model3d_fig(geo, cut: bool):
                                  camera=dict(eye=dict(x=1.25, y=1.25, z=0.9))),
                       title=f"Modello 3D ({S.get('material', 'Ottone CuZn39Pb3')}) — z = 0 flangia d'ingresso")
     return _far(fig)
+
+
+@st.cache_data(show_spinner=False, max_entries=200)
+def _cnc_thumb_png(polys: tuple, color: str, selected: bool) -> bytes:
+    """Small picture of the axial section (upper and lower half) for the CNC outer-profile choices (Ivan,
+    2026-12-04: «small previews of the suggested options»)."""
+    import io
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon as _Pg
+    fig, ax = plt.subplots(figsize=(2.6, 1.15), dpi=110)
+    fig.subplots_adjust(0.02, 0.04, 0.98, 0.96)
+    zs, rs = [], []
+    for poly in polys:
+        for sgn in (1, -1):
+            ax.add_patch(_Pg([(z, sgn * r) for r, z in poly], closed=True, facecolor=color, edgecolor="k", lw=0.6))
+        zs += [z for _, z in poly]; rs += [r for r, _ in poly]
+    zl, zh, R = min(zs), max(zs), max(rs)
+    pad = 0.05 * (zh - zl)
+    ax.set_xlim(zl - pad, zh + pad); ax.set_ylim(-1.1 * R, 1.1 * R)
+    ax.axhline(0, color="0.5", lw=0.4, ls="-.")
+    ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(selected); sp.set_color("#d62728"); sp.set_linewidth(2)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", transparent=True)
+    plt.close(fig)
+    return buf.getvalue()
 
 
 def section_fig(geo):
@@ -555,8 +603,9 @@ def _section_mark_traces(fig, geo):
                                  showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
 
     for k, segs in section_marks.marks(geo).items():
-        v = float(geo.params.get(k, 0) or 0)
+        v = float(geo.params.get("flange_thickness" if k == "base_t" else k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
+            i18n.tr("spessore della base del feed") if k == "base_t" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
         hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
@@ -620,7 +669,8 @@ def _section_hover_js():
     const t = lab.innerText.trim();
     let m = t.match(/·\s*([A-Za-z0-9_]+)\s*\((?:mm|°)\)\s*$/);
     if (m) return m[1];
-    return /^(Spessore parete|Wall thickness) \(mm\)$/.test(t) ? 'wall' : null;
+    if (/^(Spessore parete|Wall thickness) \(mm\)$/.test(t)) return 'wall';
+    return /^(Spessore base del feed|Feed base thickness) \(mm\)$/.test(t) ? 'base_t' : null;
   };
   const plot = () => {
     for (const gd of D.querySelectorAll('.js-plotly-plot'))
@@ -1001,6 +1051,9 @@ button[data-baseweb="tab"][aria-selected="true"] {box-shadow:inset 0 -3px 0 curr
 [data-testid="stSidebarContent"]:focus, [data-testid="stSidebarContent"]:focus-visible {outline:none !important}
 [data-testid="stMain"]::before, [data-testid="stMain"]::after,
 [data-testid="stSidebarContent"]::before, [data-testid="stSidebarContent"]::after {box-shadow:none !important}
+[data-testid="stMain"] [data-testid="stExpander"] summary p {font-weight:700; text-decoration:underline;
+  text-underline-offset:3px; font-size:1.02rem}
+[data-testid="stMain"] [data-testid="stExpander"] details {border:1.5px solid rgba(128,128,128,.75) !important}
 </style>""", unsafe_allow_html=True)
 
 with st.sidebar:
@@ -1220,7 +1273,7 @@ with tabs[0]:
             X, Y = _R * RR * np.cos(PP), _R * RR * np.sin(PP)
             Z = (X ** 2 + Y ** 2) / (4 * _f)
             C = np.interp(RR, _rho, _lev)
-            fd3 = go.Figure(go.Surface(x=X / 1000, y=Y / 1000, z=Z / 1000, surfacecolor=C, cmin=-20, cmax=0,
+            fd3 = go.Figure(_grid_mesh(X / 1000, Y / 1000, Z / 1000, C, cmin=-20, cmax=0,
                                        colorscale=[[0, "#14143c"], [0.35, "#3b4cc0"], [0.6, "#d4a017"], [1, "#fff6b0"]],
                                        colorbar=dict(title="dB", len=0.7), showscale=True,
                                        lighting=dict(ambient=0.75, diffuse=0.5), hoverinfo="skip"))
@@ -1285,11 +1338,30 @@ with tabs[1], contextlib.suppress(_Skip):
         st.caption("Opzioni di lavorazione CNC dell'esterno (profilo semplificato, raccordi) non disponibili per questo feed.")
     else:
         with st.expander("🛠️ Lavorazione CNC dell'esterno (facoltativa, l'interno non cambia)", expanded=False):
+            # one small section per choice, for the feed shown now, above its radio button
+            _saved = dict(geometry.OUTER_PROFILE)
+            _thumbs = st.columns(3)
+            for _col, _m, _lab in zip(_thumbs, ["wall", "cone1", "hull"],
+                                      ["Parete costante", "Proposta 1: cilindro pieno fino alla fine del 1° cono",
+                                       "Proposta 2: esterno conico senza rientranze"]):
+                with contextlib.suppress(Exception):
+                    geometry.OUTER_PROFILE.update(mode=_m, fillet=float(S.get("outer_fillet") or 0.0))
+                    try:
+                        _g = current_geometry()
+                    finally:
+                        geometry.OUTER_PROFILE.clear(); geometry.OUTER_PROFILE.update(_saved)
+                    _col.image(_cnc_thumb_png(tuple(tuple(map(tuple, np.round(p_, 3))) for p_ in _g.polygons),
+                                              materials.color(S.get("material", "")),
+                                              S.get("outer_mode", "wall") == _m),
+                               caption=i18n.tr(_lab))
             st.radio("Profilo esterno", ["wall", "cone1", "hull"], key="outer_mode", horizontal=True,
-                     format_func=lambda m: {"wall": "Parete costante", "cone1": "Proposta 1: pieno fino alla fine del 1° cono",
-                                            "hull": "Proposta 2: esterno senza rientranze"}[m],
-                     help="proposte 1 e 2: esterno più semplice ed economico da fare al tornio/CNC, senza lo scalino "
-                          "vicino alla base; si aggiunge solo materiale all'esterno")
+                     format_func=lambda m: {"wall": "Parete costante", "cone1": "Proposta 1: cilindro pieno fino alla fine del 1° cono",
+                                            "hull": "Proposta 2: esterno conico senza rientranze"}[m],
+                     help="Proposta 1: cilindro pieno largo quanto la fine del 1° cono (W2IMU, Skobelev, Pickett-Potter: "
+                          "un unico cilindro per tutta la lunghezza, la base è il fondo del cilindro); le viti "
+                          "piastrina→feed si avvitano da sotto in fori ciechi profondi nel pieno. Proposta 2: esterno "
+                          "che segue i coni, senza scalini né rientranze. In entrambe si aggiunge solo materiale "
+                          "all'esterno, l'interno non cambia.")
             st.number_input("Raggio dei raccordi esterni (mm)", min_value=0.0, max_value=10.0, step=0.25,
                             key="outer_fillet",
                             help="0 = spigoli vivi. Con R > 0 gli spigoli esterni (bordo dell'apertura, scalini, attacco "
@@ -1313,7 +1385,7 @@ with tabs[1], contextlib.suppress(_Skip):
         if not isinstance(geo, geometry.RectHornGeometry):
             st.number_input("Spessore base del feed (mm)", min_value=1.0, max_value=30.0, step=0.5,
                             key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f})",
-                            help="vuoto = automatico (quanto serve ai fori filettati della flangia); minimo 1 mm. "
+                            help="vuoto = automatico (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. "
                                  "Più sottile: i fori filettati diventano passanti e il filetto utile è lo spessore")
         editable = {k: v for k, v in geo.params.items() if isinstance(v, (int, float)) and k not in ("wall", "rings", "flange_diam", "flange_thickness", "outer_fillet_R")}
         newv = {}
@@ -2178,10 +2250,15 @@ with tabs[6], contextlib.suppress(_Skip):
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
-            if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
-                S["mount_sys"] = "imperial"
+            # default screws: metric with the square flanges (10, 24 GHz…, Ivan 1.0.4), UNC with the round MIL flanges
+            # from 47 GHz (4-40, as the flanges). The default follows the band until the user picks one himself.
+            _sys_def = "imperial" if fl.shape == "round" else "metric"
+            if "mount_sys" not in S or (S.get("_mount_sys_auto", True) and S["mount_sys"] != _sys_def):
+                S["mount_sys"] = _sys_def
+                S["_mount_sys_auto"] = True
             system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
-                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
+                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x],
+                              on_change=lambda: S.__setitem__("_mount_sys_auto", False))
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
             _rec = mounting.recommend(wg, S.f_ghz, (S.get("plate_rf") or (None, 2 * geo.r_input))[1])
@@ -2279,6 +2356,17 @@ with tabs[6], contextlib.suppress(_Skip):
             d["outer_mm"] = st.number_input("Misura esterna della piastrina (mm, vuoto = automatica)", min_value=5.0,
                                             max_value=200.0, value=None, step=0.1, key=f"adv_outer_{wg}",
                                             placeholder=i18n.tr("automatica"))
+            if d["outer_mm"] is None and fl.shape == "square" and S.get("outer_mode") == "cone1":
+                # CNC option 1: the feed is one solid cylinder and its base is the bottom of it; the plate is as
+                # wide as the cylinder (IZ0JNY's 24 GHz W2IMU: Ø27.86 cylinder, 27.86 mm square plate)
+                with contextlib.suppress(Exception):
+                    _gc = current_geometry()
+                    _cyl = geometry.solid_cylinder(_gc.profile, float(_gc.params.get("wall") or S.wall),
+                                                   float(_gc.params.get("flange_thickness") or 0.0))
+                    if _cyl is not None and 2 * _cyl[0] > fl.A + 1e-6:
+                        d["outer_mm"] = round(2 * _cyl[0], 2)
+                        st.caption(_T("Piastrina {a:.2f} × {a:.2f} mm, larga quanto il cilindro pieno del feed "
+                                      "(Proposta 1 della lavorazione CNC)", a=d["outer_mm"]))
             d["outer_r"] = st.number_input("Raggio angoli esterni (mm)", min_value=0.0, max_value=10.0,
                                            value=2.0 if fl.shape == "square" else 0.0, step=0.5, key=f"adv_outr_{wg}",
                                            disabled=fl.shape != "square")

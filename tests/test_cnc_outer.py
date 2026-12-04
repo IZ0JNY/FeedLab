@@ -63,3 +63,45 @@ def test_filleted_3d_model_is_valid(kind):
     s0, s1 = cad.solid(_build(kind)).val(), cad.solid(_build(kind, "hull", 1.0)).val()
     assert s1.isValid()
     assert abs(s1.Volume() - s0.Volume()) > 1e-3
+
+
+def test_options_differ_on_one_cone_feeds():
+    """W2IMU has one cone: option 1 (solid cylinder) and option 2 (tapered, no recesses) used to be the same
+    outline (Ivan, 2026-12-04: «option 1 or 2 changes nothing»)."""
+    for kind in ("w2imu", "w2imu_oe2igl", "skobelev", "pickett_potter"):
+        g1, g2 = _build(kind, "cone1"), _build(kind, "hull")
+        assert g1.polygons[0].tolist() != g2.polygons[0].tolist()
+        n = len(g1.profile)
+        # one cylinder up to the aperture (above the neck left for the heads of the feed-side screws)
+        rs = {round(r, 6) for r, z in g1.polygons[0][n:] if z > 10.0}
+        assert len(rs) == 1
+
+
+def test_solid_cylinder_like_iz0jny_w2imu_24ghz():
+    """IZ0JNY's 24 GHz W2IMU: one Ø cylinder, base = its bottom, square plate as wide, 4 M2.5 from below in blind
+    holes 12 mm deep at radius 9 on the axes."""
+    pytest.importorskip("cadquery")
+    from feedlab import cad
+    geometry.BASE.update({"shape": "square", "wg": "WR-42", "thickness": 3.0})
+    geometry.MOUNT.update({"wg": "WR-42", "system": "metric", "pol": "V", "plate_screw": "M2.5", "plate_t": 3.59,
+                           "base_holes": "none", "plate_tap": True})
+    try:
+        geometry.OUTER_PROFILE.update(mode="cone1")
+        g = geometry.build("w2imu_oe2igl", 24.048, opening_deg=79.6, wall=3.0)
+        geometry.OUTER_PROFILE.update(mode="hull")
+        g2 = geometry.build("w2imu_oe2igl", 24.048, opening_deg=79.6, wall=3.0)
+    finally:
+        geometry.OUTER_PROFILE.update(mode="wall", fillet=0.0)
+        geometry.MOUNT.clear()
+        geometry.MOUNT.update({"wg": None, "system": "metric", "pol": "V", "plate_screw": None, "plate_t": None})
+        geometry.BASE.update({"shape": "round", "wg": None, "thickness": None})
+    assert "base_square" not in g.params and g.params["flange_diam"] == pytest.approx(2 * g.outer_radius)
+    holes = [h for h in g.mount.feed_holes if h.kind == "tap"]
+    assert len(holes) == 4 and all(h.depth == pytest.approx(12.0) for h in holes)
+    assert sorted(round(abs(h.x) + abs(h.y), 3) for h in holes) == [9.0] * 4
+    assert g.params["solid_hole_depth"] == pytest.approx(12.0)
+    # option 2 keeps the square base; its plate-screw holes go through the 3 mm base (thread = the base)
+    assert g2.params["base_square"] == pytest.approx(22.41)
+    assert g2.mount.tap_depth == pytest.approx(3.0)
+    s = cad.solid(g).val()
+    assert s.isValid()
