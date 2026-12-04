@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import io
+import inspect
 import json
 import math
 import contextlib
@@ -226,6 +227,38 @@ def current_geometry():
     return geometry.build(kind, S.f_ghz, fD=_fd_design(), wall=S.wall, **ov)
 
 
+def _plate_rf_now(geo, wg):
+    """(polarisation, circular-guide Ø, corner radius, optimised) of the λ/4 plate for the feed and waveguide shown
+    NOW. Both the mounting tab and the plate tab read it, before their widgets, so neither ever uses the Ø or the
+    radius of a previous band, feed or waveguide (the mounting tab comes first in the page: it used to get the plate
+    of the previous run → "below cutoff" at 24 GHz after two quick band changes, Ivan 2026-12-03)."""
+    from feedlab.waveguide import RECT_WG as _rw
+    dc0 = float(round(2 * geo.r_input, 3))
+    if S.get("plate_w_dcirc_src") != dc0:
+        if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
+            S["plate_w_dcirc"] = dc0
+        S["plate_w_dcirc_src"] = dc0
+    rr0 = float(round(min(2.0, 0.08 * _rw[wg].a_mm), 2)) if wg in _rw else 0.0
+    if S.get("plate_w_rr_wg") != wg or "plate_w_rr" not in S:
+        S["plate_w_rr"], S["plate_w_rr_wg"] = rr0, wg
+    rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
+          float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
+    S["plate_rf"] = rf
+    return rf
+
+
+def _plate_rf_sync(geo):
+    """_plate_rf_now for the tabs drawn before the mounting and plate tabs (Drawing & STEP, openEMS): their «λ/4
+    plate + WR» option read plate_rf of the previous run, so it was off at the first run («open the WR plate tab
+    once» did nothing: opening a tab does not run anything) and after a band change it used the plate of the
+    previous band (check 1.0.4)."""
+    wg = S.get("wr_wg")
+    if wg and not isinstance(geo, geometry.RectHornGeometry):
+        from feedlab.waveguide import RECT_WG as _rw
+        if wg in _rw:
+            _plate_rf_now(geo, wg)
+
+
 @st.cache_data(show_spinner=False)
 def run_modematch(sections: tuple, f_list: tuple, n_modes: int):
     r = modematch.simulate(list(sections), np.array(f_list), n_modes=n_modes)
@@ -253,6 +286,10 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
     return 2 * float(t)
 
 
+# st.metric with an informative note under the value (not a change): grey, without the ↑/↓ arrow (delta_arrow
+# exists only in newer Streamlit; the arrow made «± 0.087» or «davanti all'apertura» read as a rise, check 1.0.4)
+_INFO_DELTA = {"delta_color": "off", **({"delta_arrow": "off"} if "delta_arrow" in inspect.signature(_st.metric).parameters
+                                         else {})}
 FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
 _ORTHO = 0.463         # orthographic camera: an axis with aspectratio 1 spans this fraction of the plot height (measured)
 
@@ -1464,15 +1501,17 @@ with tabs[3], contextlib.suppress(_Skip):
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("η sulla tua parabola", f"{100 * here.total:.1f} %")
         m2.metric("Taper al bordo", f"{here.edge_taper_db:.1f} dB")
-        m3.metric("f/D ottimo del feed", f"{best.fD:.2f}", f"{100 * best.total:.1f} %")
-        m4.metric("Centro di fase", f"{pc * lam:+.2f} mm", "davanti all'apertura" if pc > 0 else "dentro la tromba")
+        m3.metric("f/D ottimo del feed", f"{best.fD:.2f}", f"η {100 * best.total:.1f} %", **_INFO_DELTA)
+        m4.metric("Centro di fase", f"{pc * lam:+.2f} mm", "davanti all'apertura" if pc > 0 else "dentro la tromba",
+                  **_INFO_DELTA)
         beam = efficiency.dish_beam(pat.shifted(pc), dish.fD, dish.D_mm, lam, blk)
         b1, b2, b3 = st.columns(3)
         b1.metric("HPBW della parabola", f"{beam.hpbw_deg:.3f}°",
                   help="dal lobo reale del feed (integrazione sull'apertura, feed nel centro di fase)")
         b2.metric("HPBW piano E / H", f"{beam.hpbw_E_deg:.3f}° / {beam.hpbw_H_deg:.3f}°")
-        b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB",
-                  f"taper al bordo {beam.edge_taper_db:.1f} dB", delta_color="off")
+        # no «↑ taper al bordo 14.5 dB» under it: the taper is the card above (14.6 dB there, computed on the
+        # pattern before the phase-centre shift: two different numbers for the same thing, check 1.0.4)
+        b3.metric("Primo lobo laterale", f"{beam.first_sidelobe_db:.1f} dB")
         G = reflector.gain_dbi(dish.D_mm, lam, max(here.total, 1e-3))
         st.write(f"Guadagno teorico con questo feed: **{G:.1f} dBi** (reale ≈ {reflector.gain_dbi(dish.D_mm, lam, max(here.total - 0.13, 0.01)):.1f} dBi, −13 punti)")
         with st.expander("G/T (prime focus, modello W1GHZ 2014)"):
@@ -1554,6 +1593,7 @@ with tabs[8], contextlib.suppress(_Skip):
     _need()
     st.header("Disegno meccanico (PDF) e file per la produzione")
     geo = current_geometry()
+    _plate_rf_sync(geo)
     mat = st.text_input("Materiale", f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
     name = st.text_input("Titolo", geometry.short_title(geometry.FEED_TYPES[geo.kind], S.f_ghz))
     _tol_rec = drawing.tolerance_mm(S.f_ghz)
@@ -1606,7 +1646,9 @@ with tabs[8], contextlib.suppress(_Skip):
 # ---------------------------------------------------------------- 7 openEMS (optional deep analysis)
 with tabs[9], contextlib.suppress(_Skip):
     _need()
-    app_openems.render(S, current_geometry(), polar_fig)
+    _g9 = current_geometry()
+    _plate_rf_sync(_g9)
+    app_openems.render(S, _g9, polar_fig)
 
 
 # ---------------------------------------------------------------- 3 laboratory
@@ -1945,26 +1987,6 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
     return fig
 
 
-def _plate_rf_now(geo, wg):
-    """(polarisation, circular-guide Ø, corner radius, optimised) of the λ/4 plate for the feed and waveguide shown
-    NOW. Both the mounting tab and the plate tab read it, before their widgets, so neither ever uses the Ø or the
-    radius of a previous band, feed or waveguide (the mounting tab comes first in the page: it used to get the plate
-    of the previous run → "below cutoff" at 24 GHz after two quick band changes, Ivan 2026-12-03)."""
-    from feedlab.waveguide import RECT_WG as _rw
-    dc0 = float(round(2 * geo.r_input, 3))
-    if S.get("plate_w_dcirc_src") != dc0:
-        if S.get("plate_w_dcirc_src") is not None or "plate_w_dcirc" not in S:   # None: a project's Ø stays
-            S["plate_w_dcirc"] = dc0
-        S["plate_w_dcirc_src"] = dc0
-    rr0 = float(round(min(2.0, 0.08 * _rw[wg].a_mm), 2)) if wg in _rw else 0.0
-    if S.get("plate_w_rr_wg") != wg or "plate_w_rr" not in S:
-        S["plate_w_rr"], S["plate_w_rr_wg"] = rr0, wg
-    rf = ("H" if S.get("plate_w_pol") == "Orizzontale" else "V", float(S["plate_w_dcirc"]),
-          float(S["plate_w_rr"]), bool(S.get("plate_w_opt", True)))
-    S["plate_rf"] = rf
-    return rf
-
-
 def _section_card(mounting, scheme, screw=""):
     """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 600 px wide whatever
     the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
@@ -1985,7 +2007,7 @@ def _section_card(mounting, scheme, screw=""):
                     unsafe_allow_html=True)
 
 
-def _assembly_detail(plv, gfeed):
+def _assembly_detail(plv, gfeed, system=None):
     """3D detail of the mating faces: waveguide flange | plate | feed base cut through the holes, with screws,
     threads and hole axes, and the hole-by-hole check that the three parts match."""
     from feedlab import assembly3d
@@ -2023,7 +2045,7 @@ def _assembly_detail(plv, gfeed):
         _diag.log_exc("assembly 3D view")
         st.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
         return
-    rows, worst, problems = assembly3d.hole_check(plv, gfeed)
+    rows, worst, problems = assembly3d.hole_check(plv, gfeed, system)
     if not rows:
         st.caption("Nessun foro da confrontare: scegli uno schema di montaggio con i fori.")
         return
@@ -2269,6 +2291,8 @@ with tabs[6], contextlib.suppress(_Skip):
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
                    "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t")}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
+                if cfg.get("wg") or (S.get("mount_cfg") or {}).get("wg"):      # the drilling changed
+                    S["_mount_changed"] = True
                 S["mount_cfg"] = cfg
                 geometry.MOUNT.clear()
                 geometry.MOUNT.update(cfg)
@@ -2313,7 +2337,7 @@ with tabs[6], contextlib.suppress(_Skip):
                 _diag.log_exc("3D view")
                 v2.caption(_T("Vista 3D non disponibile: {e}", e=ex_))
             _zoom_hint()
-            _assembly_detail(plv, gfeed)
+            _assembly_detail(plv, gfeed, system)
         except plate.CutoffError as ex:          # which guide, its cutoff and the size it needs (mm and inch)
             _st.error("⚠️ " + ex.text(imperial=S.get("mount_sys") == "imperial"))
         except ValueError as ex:
@@ -2377,10 +2401,15 @@ with tabs[7], contextlib.suppress(_Skip):
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
                        "plate_head": plate_head, "plate_tap": plate_tap, "plate_hole_dia": _mu.get("plate_hole_dia"),
-                       "plate_cb_dia": _mu.get("plate_cb_dia"), "plate_cb_depth": _mu.get("plate_cb_depth")}
+                       "plate_cb_dia": _mu.get("plate_cb_dia"), "plate_cb_depth": _mu.get("plate_cb_depth"),
+                       # same keys as the mounting tab: without guide_t the two tabs replaced mount_cfg in turn at
+                       # every run, so the drawings/STEP just generated vanished at the next click and the assembly
+                       # PDF never had its production page (check 1.0.4)
+                       "guide_t": _mu.get("guide_t")}
             if new_cfg != (S.get("mount_cfg") or {"wg": None}) and (holes_on or (S.get("mount_cfg") or {}).get("wg")):
                 S["mount_cfg"] = new_cfg
                 geometry.MOUNT.update(new_cfg)
+                S["_mount_changed"] = True
                 for k in ("pdf", "step", "stl", "plate_pdf", "plate_step"):
                     S.pop(k, None)
             _gf = current_geometry()                 # screws follow the feed base thickness (sidebar)
@@ -2390,7 +2419,7 @@ with tabs[7], contextlib.suppress(_Skip):
                 pl.mount.screw_in, pl.mount.guide_in = _gf.mount.screw_in, _gf.mount.guide_in
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Apertura a", f"{pl.a:.3f} mm"); m2.metric("Apertura b", f"{pl.b:.3f} mm")
-            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f}", delta_color="off")
+            m3.metric("Spessore", f"{pl.thickness:.3f} mm", f"± {pl.tolerance:.3f} mm", **_INFO_DELTA)
             m4.metric("Z0 intermedia", f"{pl.z0:.0f} Ω")
             w = RECT_WG[wg]
             st.write(f"{wg}: {w.a_mm} × {w.b_mm} mm (fc TE10 {w.fc_te10_ghz:.2f} GHz) · guida circolare Ø{dcirc:.3f} mm "
@@ -2687,7 +2716,7 @@ with tabs[10]:
             for k, lab, _d in items:
                 pick[k] = col.checkbox(lab, key=f"out_{k}")
         if not S.get("wr_wg") or not S.get("plate_rf"):
-            st.caption(i18n.tr("La piastrina si progetta nella scheda 🔲 Piastrina WR: aprila una volta per includerla."))
+            st.caption(i18n.tr("La piastrina si include dopo aver scelto la guida d'onda nella barra laterale."))
         base_name = f"FeedLab_{S.feed_kind}_{S.f_ghz:.3f}GHz"
         out_name = _filenames.pick(st, base_name, "outputs")
         try:
@@ -2950,3 +2979,12 @@ with tabs[11], contextlib.suppress(_Skip):
 with tabs[-1]:
     from feedlab import credits as _credits
     _credits.render(st)
+
+# the mounting and plate tabs run after the 3D model and drawing tabs: when they changed the drilling, the page runs
+# once more so that those tabs show the holes just chosen (check 1.0.4: «Base del feed senza fori» and a 3D model
+# without holes right after choosing a scheme). At most one extra run in a row, so a config that kept changing
+# could never loop.
+if S.pop("_mount_changed", False) and not S.get("_mount_rerun"):
+    S["_mount_rerun"] = True
+    st.rerun()
+S["_mount_rerun"] = False
