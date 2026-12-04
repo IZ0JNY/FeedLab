@@ -2698,8 +2698,12 @@ with tabs[6], contextlib.suppress(_Skip):
                         st.warning(_n)
                     elif "allargata" in _n:
                         st.info(_n)
-            st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
-                           o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
+            if gfeed.params.get("base_merged"):     # CNC option 1 down to the bottom: no base, blind holes in the solid
+                st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · nessuna base: fori ciechi nel "
+                               "fondo del cilindro pieno", o=plv.outer, t=plv.body_t))
+            else:
+                st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
+                               o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
             _screw_advice(plv, gfeed, d, system)
             # the feasibility check and the price estimate are in the Project outputs tab, in this order: feasibility,
             # generate the files, estimate (Ivan, 2026-12-04): same plate and feed as drawn here
