@@ -2319,4 +2319,5 @@ ENTRIES = [
     ("dalla base alla bocca (interno invariato)", "from the base to the mouth (inside unchanged)"),
     ("al choke", "to the choke"),
     ("alla bocca", "to the mouth"),
+    ("Non ci sono opzioni disponibili.", "No options available."),
 ]

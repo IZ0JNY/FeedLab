@@ -1403,27 +1403,11 @@ with tabs[1], contextlib.suppress(_Skip):
                 if "hull" in _gm and _gm["hull"].params.get("outer_body") == "base":
                     _labels["hull"] = ("Proposta 2: raccordo conico dalla base al choke" if _choke else
                                        "Proposta 2: raccordo conico dalla base alla bocca")
-            _heads = "wall" in _gm and getattr(_gm["wall"], "mount", None) is not None and _gm["wall"].mount.feed_cbore
             if S.get("outer_mode", "wall") not in _modes:     # a choice that is no longer offered: constant wall
                 S["outer_mode"] = "wall"
-            if len(_modes) < 2 and _heads and not _corr:
-                st.info("Con le viti dal lato del feed lo spazio sopra la base serve per le teste delle viti: il corpo "
-                        "non si può allargare né raccordare alla base. Scegli un altro schema nella scheda 🔩 Montaggio "
-                        "per avere le proposte.")
-            elif len(_modes) < 2 and _corr:
-                st.info("Con questo schema di montaggio e a questa frequenza il corpo sotto il disco corrugato non si "
-                        "può riempire: lo spazio sopra la base serve per le teste delle viti dal lato del feed, oppure "
-                        "il disco corrugato poggia già sulla base. Scegli un altro schema nella scheda 🔩 Montaggio "
-                        "per avere le proposte.")
-            elif len(_modes) < 2:
-                st.info("Con questo feed a questa frequenza l'esterno è già un cilindro senza coni da riempire né "
-                        "rientranze: le proposte 1 e 2 darebbero lo stesso pezzo della parete costante, quindi non "
-                        "sono mostrate. Resta solo il raggio dei raccordi esterni.")
+            if len(_modes) < 2:      # nothing that changes the part: no explanation (Ivan, 2026-12-04)
+                st.info("Non ci sono opzioni disponibili.")
             else:
-                if len(_modes) < 3:
-                    _miss = [m for m in ("cone1", "hull") if m not in _modes]
-                    st.caption(_T("«{lab}» non è mostrata: con questo feed darebbe lo stesso pezzo di un'altra scelta.",
-                                  lab=i18n.tr(_labels[_miss[0]])))
                 # the pictures are buttons too (Ivan, 2026-12-04: «let me click the picture, not only the button»)
                 st.markdown("<style>" + "".join(
                     f".st-key-cnc_pick_{m} {{position:relative}}"
