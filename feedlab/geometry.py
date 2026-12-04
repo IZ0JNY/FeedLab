@@ -479,6 +479,49 @@ def _corrugated_cnc(wall_poly, head, profile, fl_r, fl_t, mnt, params, notes):
     return np.array(poly), {**params, "outer_profile": mode}, notes
 
 
+def _body_to_base(wall_poly, n_inner, fl_r, fl_t, extra_polys, mode):
+    """CNC options of the feeds whose outside is already one straight tube on a wider base (coffee-can, VE4MA,
+    Chaparral, small feeds at 47 GHz and up), where "fill the 1st cone" and "no recesses" change nothing (Ivan,
+    2026-12-04: «you must add them»):
+    "cone1": a solid body as wide as the base (= the plate), from the base up to the choke, or the whole length;
+    "hull":  a cone from the rim of the base to the rim of the choke, or to the rim of the mouth.
+    Only material outside the tube is added: the inside does not change. Returns (polygon, note, z_top) or None."""
+    P = [tuple(map(float, q)) for q in wall_poly]
+    inner, outer = P[:n_inner], P[n_inner:]
+    above = [(r, z) for r, z in outer if z > fl_t + 1e-6]
+    if not above:
+        return None
+    r_o = above[0][0]
+    # a base only a little wider than the tube: option 1 just removes the step; a cone would be pointless
+    if any(abs(r - r_o) > 1e-6 for r, _ in above) or fl_r - r_o < (0.2 if mode == "cone1" else max(0.5, 0.05 * fl_r)):
+        return None
+    z_end = max(z for _, z in above)
+    if abs(inner[-1][1] - z_end) > 1e-6:
+        return None
+    z_top, r_head = z_end, r_o
+    for q in extra_polys or []:                    # choke ring touching the tube: fill / taper up to its bottom
+        Q = [tuple(map(float, x)) for x in q]
+        zb = min(z for _, z in Q)
+        if fl_t + 1e-6 < zb < z_top and min(r for r, _ in Q) <= r_o + 0.05:
+            z_top, r_head = zb, max(r for r, z in Q if abs(z - zb) < 1e-6)
+    if z_top < z_end - 1e-6:                       # Chaparral: rings side by side on the same bottom face
+        r_head = max([r_head] + [float(x[0]) for q in extra_polys or [] for x in q
+                                 if abs(min(float(y[1]) for y in q) - z_top) < 1e-6 and abs(float(x[1]) - z_top) < 1e-6])
+    r_in0 = inner[0][0]
+    to = "al choke" if z_top < z_end - 1e-6 else "alla bocca"
+    if mode == "cone1":
+        out = ([(r_o, z_end), (r_o, z_top), (fl_r, z_top)] if z_top < z_end - 1e-6 else [(fl_r, z_end)]) + [(fl_r, 0.0)]
+        note = f"esterno a corpo pieno Ø{2 * fl_r:.2f} mm dalla base {to} (interno invariato)"
+    else:
+        if abs(r_head - fl_r) < max(0.3, 0.02 * fl_r) and z_top < z_end - 1e-6:
+            return None                            # choke as wide as the base: the cone is the solid body
+        out = ([(r_o, z_end), (r_o, z_top)] if z_top < z_end - 1e-6 else [(r_o, z_end)]) + \
+              ([(r_head, z_top)] if z_top < z_end - 1e-6 else []) + [(fl_r, fl_t), (fl_r, 0.0)]
+        note = (f"esterno a raccordo conico dalla base Ø{2 * fl_r:.2f} {to} Ø{2 * r_head:.2f} mm "
+                "(interno invariato)")
+    return np.array(inner + out + [(r_in0, 0.0)]), note, z_top
+
+
 def shape_key(poly) -> tuple:
     """Outline of a polygon without repeated points and without points in the middle of a straight edge: two
     geometries with the same keys are the same part (section, 3D model, STEP)."""
@@ -711,7 +754,14 @@ def _finish_impl(kind, f, params, profile, t, extra_polys=None, notes=None, desi
     mode = OUTER_PROFILE.get("mode", "wall") if cnc_ok else "wall"
     if mode != "wall":
         simpler = cnc_outer(wall_poly, len(profile), fl_t, mode)
-        if simpler is wall_poly or np.array_equal(simpler, wall_poly):
+        same = simpler is wall_poly or np.array_equal(simpler, wall_poly)
+        body = (_body_to_base(wall_poly, len(profile), fl_r, fl_t, extra_polys, mode)
+                if same and fl_r and fl_t and not (mnt is not None and mnt.feed_cbore) else None)
+        if body is not None:                       # straight tube on a wider base: body as wide as the base
+            wall_poly = body[0]
+            params = {**params, "outer_profile": mode, "outer_body": "base"}
+            notes = list(notes or []) + [body[1]]
+        elif same:
             notes = list(notes or []) + [{"cone1": "profilo esterno: nessun primo cono da riempire, parete costante",
                                           "hull": "profilo esterno: già senza rientranze"}.get(mode, "")]
         else:

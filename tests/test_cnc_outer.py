@@ -1,5 +1,6 @@
 """Optional CNC options for the outside of every feed of revolution: simplified outer profile and outer
 fillets. The inner (RF) surface never changes and the wall never gets thinner than 60% of its thickness."""
+import numpy as np
 import pytest
 
 from feedlab import geometry
@@ -152,3 +153,26 @@ def test_solid_cylinder_like_iz0jny_w2imu_24ghz():
     assert g2.mount.tap_depth == pytest.approx(3.0)
     s = cad.solid(g).val()
     assert s.isValid()
+
+
+@pytest.mark.parametrize("kind", ["open_circular", "ve4ma", "chaparral"])
+def test_tube_on_a_wider_base_gets_body_options(kind):
+    """Coffee-can, VE4MA, Chaparral: the outside is one tube on a wider base; option 1 = body as wide as the base,
+    option 2 = cone from the base rim to the choke / mouth rim (Ivan, 2026-12-04: «non vedo opzioni coffee can»)."""
+    gs = {}
+    try:
+        for m in ("wall", "cone1", "hull"):
+            geometry.OUTER_PROFILE.update(mode=m, fillet=0.0)
+            gs[m] = geometry.build(kind, 24.048, fD=0.7)
+    finally:
+        geometry.OUTER_PROFILE.update(mode="wall", fillet=0.0)
+    assert not geometry.same_part(gs["wall"], gs["cone1"])
+    assert not geometry.same_part(gs["wall"], gs["hull"])
+    assert not geometry.same_part(gs["cone1"], gs["hull"])
+    assert gs["cone1"].params.get("outer_body") == "base" and gs["cone1"].params.get("base_merged")
+    fl_r = gs["wall"].params["flange_diam"] / 2
+    assert max(r for r, _ in gs["cone1"].polygons[0]) == pytest.approx(fl_r)
+    # the inside is untouched
+    n = len(gs["wall"].profile)
+    for m in ("cone1", "hull"):
+        assert np.allclose(gs[m].polygons[0][:n], gs["wall"].polygons[0][:n])

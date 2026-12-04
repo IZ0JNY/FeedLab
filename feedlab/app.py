@@ -1393,9 +1393,24 @@ with tabs[1], contextlib.suppress(_Skip):
             for _m in ("wall", "cone1", "hull"):
                 if _m in _gm and not any(geometry.same_part(_gm[_m], _gm[_o]) for _o in _modes):
                     _modes.append(_m)
+            # a straight tube on a wider base (coffee-can, VE4MA, Chaparral…): body as wide as the base / cone
+            _body = not _corr and any(_gm[_m].params.get("outer_body") == "base" for _m in _modes if _m != "wall")
+            if _body:
+                _choke = S.feed_kind in ("ve4ma", "chaparral")
+                _labels = dict(_labels)
+                if "cone1" in _gm and _gm["cone1"].params.get("outer_body") == "base":
+                    _labels["cone1"] = "Proposta 1: corpo pieno largo quanto la base e la piastrina"
+                if "hull" in _gm and _gm["hull"].params.get("outer_body") == "base":
+                    _labels["hull"] = ("Proposta 2: raccordo conico dalla base al choke" if _choke else
+                                       "Proposta 2: raccordo conico dalla base alla bocca")
+            _heads = "wall" in _gm and getattr(_gm["wall"], "mount", None) is not None and _gm["wall"].mount.feed_cbore
             if S.get("outer_mode", "wall") not in _modes:     # a choice that is no longer offered: constant wall
                 S["outer_mode"] = "wall"
-            if len(_modes) < 2 and _corr:
+            if len(_modes) < 2 and _heads and not _corr:
+                st.info("Con le viti dal lato del feed lo spazio sopra la base serve per le teste delle viti: il corpo "
+                        "non si può allargare né raccordare alla base. Scegli un altro schema nella scheda 🔩 Montaggio "
+                        "per avere le proposte.")
+            elif len(_modes) < 2 and _corr:
                 st.info("Con questo schema di montaggio e a questa frequenza il corpo sotto il disco corrugato non si "
                         "può riempire: lo spazio sopra la base serve per le teste delle viti dal lato del feed, oppure "
                         "il disco corrugato poggia già sulla base. Scegli un altro schema nella scheda 🔩 Montaggio "
@@ -1430,6 +1445,10 @@ with tabs[1], contextlib.suppress(_Skip):
                                "pieno largo quanto la base (e la piastrina). Proposta 2: un cono pieno raccorda il bordo "
                                "della base con il bordo del disco corrugato. Si aggiunge solo materiale all'esterno, "
                                "l'interno non cambia. Si sceglie anche cliccando sulla figura.") if _corr else
+                         ("Proposta 1: il tubo diventa un corpo pieno largo quanto la base (e la piastrina), dalla base "
+                          "fino al choke o alla bocca. Proposta 2: un cono pieno raccorda il bordo della base con il "
+                          "bordo del choke o della bocca. Si aggiunge solo materiale all'esterno, l'interno non cambia. "
+                          "Si sceglie anche cliccando sulla figura.") if _body else
                          ("Proposta 1: cilindro pieno largo quanto la fine del 1° cono (W2IMU, Skobelev, Pickett-Potter: "
                               "un unico cilindro per tutta la lunghezza, la base è il fondo del cilindro); le viti "
                               "piastrina→feed si avvitano da sotto in fori ciechi profondi nel pieno. Proposta 2: esterno "

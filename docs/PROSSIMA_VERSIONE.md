@@ -14,6 +14,7 @@
 | 10 | **Pin di allineamento delle flange tonde (47–134 GHz) molto più corti**: sporgono di 2,54 mm come i pin veri; il foro cieco nella base del feed segue (o sparisce se il pin non ci arriva) | ✅ fatto |
 | 11 | **Spaccato del montaggio tondo con le flange tonde**: a 76 GHz lo spaccato era tagliato quadrato mentre la vista intera era tonda; ora da 47 a 134 GHz nessuna vista è quadrata | ✅ fatto |
 | 12 | **Corrugato assiale: proposte CNC dell'esterno** (prima non disponibili): Proposta 1 corpo pieno largo quanto la base e la piastrina; Proposta 2 raccordo conico dalla base al disco corrugato; miniature cliccabili, tutte le bande. Con le viti dal lato del feed (servono le teste sopra la base) o con il disco che poggia sulla base un riquadro spiega perché non ci sono | ✅ fatto |
+| 14 | **Coffee-can, VE4MA, Chaparral e feed piccoli: proposte CNC vere** (prima nessuna): Proposta 1 corpo pieno largo quanto la base e la piastrina, dalla base fino al choke o alla bocca (la base diventa il fondo del corpo); Proposta 2 raccordo conico dal bordo della base al bordo del choke o della bocca. Interno invariato. Con le viti dal lato del feed un riquadro spiega perché non ci sono | ✅ fatto |
 | 13 | **Corrugato assiale a 122/134 GHz**: avviso giallo chiaro che la design guide OE2IGL è verificata solo 10–76 GHz e va controllato con openEMS | ✅ fatto |
 
 ---
