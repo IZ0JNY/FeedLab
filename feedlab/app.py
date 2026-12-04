@@ -582,8 +582,9 @@ def _section_mark_traces(fig, geo):
                                  showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
 
     for k, segs in section_marks.marks(geo).items():
-        v = float(geo.params.get(k, 0) or 0)
+        v = float(geo.params.get("flange_thickness" if k == "base_t" else k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
+            i18n.tr("spessore della base del feed") if k == "base_t" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
         hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
@@ -644,7 +645,8 @@ def _section_hover_js():
     const t = lab.innerText.trim();
     let m = t.match(/·\s*([A-Za-z0-9_]+)\s*\((?:mm|°)\)\s*$/);
     if (m) return m[1];
-    return /^(Spessore parete|Wall thickness) \(mm\)$/.test(t) ? 'wall' : null;
+    if (/^(Spessore parete|Wall thickness) \(mm\)$/.test(t)) return 'wall';
+    return /^(Spessore base del feed|Feed base thickness) \(mm\)$/.test(t) ? 'base_t' : null;
   };
   const plot = () => {
     for (const gd of D.querySelectorAll('.js-plotly-plot'))
@@ -1360,7 +1362,7 @@ with tabs[1], contextlib.suppress(_Skip):
         if not isinstance(geo, geometry.RectHornGeometry):
             st.number_input("Spessore base del feed (mm)", min_value=1.0, max_value=30.0, step=0.5,
                             key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f})",
-                            help="vuoto = automatico (quanto serve ai fori filettati della flangia); minimo 1 mm. "
+                            help="vuoto = automatico (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. "
                                  "Più sottile: i fori filettati diventano passanti e il filetto utile è lo spessore")
         editable = {k: v for k, v in geo.params.items() if isinstance(v, (int, float)) and k not in ("wall", "rings", "flange_diam", "flange_thickness", "outer_fillet_R")}
         newv = {}
