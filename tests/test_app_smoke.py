@@ -239,13 +239,19 @@ def test_base_default_square_at_10_and_24_ghz(isolated, band, square):
 
 
 def test_openems_invitation_after_some_changes(isolated):
-    """Every 5 changes of the design the user is invited to validate it with openEMS."""
+    """Every 5 changes of the feed GEOMETRY the user is invited to validate it with openEMS; material, screws and
+    other settings the simulations do not see never count (Ivan, 2026-12-04)."""
     at = AppTest.from_file(str(ROOT / "feedlab_main.py"), default_timeout=600)
     at.run()
     _start(at)
     shown = []
     for m in ["Ottone argentato", "Ottone CuZn39Pb3"] * 3:
         at.selectbox(key="material_sel").select(m).run()
+        shown += [t.value for t in at.toast]
+    assert not any("openEMS" in t for t in shown)
+    for w in [1.5, 2.5] * 3:
+        at.session_state["wall"] = w
+        at.run()
         shown += [t.value for t in at.toast]
     assert any("openEMS" in t for t in shown)
 

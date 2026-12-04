@@ -37,6 +37,29 @@ def _T(tpl: str, **kw) -> str:
 
 st = i18n.wrap(_st)
 
+
+def _orbit_patch():
+    """Every 3D view rotates freely in all directions (plotly «orbit»): with the default «turntable» a long part
+    standing on its axis only spun around itself, as if it turned on one axis only (Ivan, 2026-12-04, feed with the
+    drilled base in the Assembly tab). Patched once on Streamlit's plotly_chart, so columns and containers get it too."""
+    from streamlit.elements.plotly_chart import PlotlyMixin
+    if getattr(PlotlyMixin.plotly_chart, "_fl_orbit", False):
+        return
+    orig = PlotlyMixin.plotly_chart
+
+    def plotly_chart(self, figure_or_data=None, *a, **k):
+        with contextlib.suppress(Exception):
+            if isinstance(figure_or_data, go.Figure) and any(getattr(t, "type", "") in ("mesh3d", "surface", "scatter3d",
+                                                                                         "cone", "isosurface")
+                                                             for t in figure_or_data.data):
+                figure_or_data.update_scenes(dragmode="orbit")
+        return orig(self, figure_or_data, *a, **k)
+    plotly_chart._fl_orbit = True
+    PlotlyMixin.plotly_chart = plotly_chart
+
+
+_orbit_patch()
+
 from feedlab import (app_openems, cad, dishes, drawing, efficiency, explore, materials, plate, geometry, modematch, noise, openems_local, openems_sim, patterns, tolerance,
                      reflector, wizard)
 from feedlab.waveguide import HAM_BANDS_GHZ, wavelength_mm
@@ -417,7 +440,9 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
-    return _far(fig)
+    # a little more room than the parts (85 %): the lobe has axes with ticks around it, and in the Windows window the
+    # back lobes touched the bottom edge and were cut (Ivan, 2026-12-04)
+    return _far(fig, fill=0.85)
 
 
 def model3d_fig(geo, cut: bool):
@@ -1030,13 +1055,20 @@ with st.sidebar:
 
 # whoever plays with the settings is invited, every few changes, to validate the design with openEMS
 if not _missing():
-    _sig = repr((S.feed_kind, S.f_ghz, S.dish, S.material, S.get("overrides", {}).get(S.feed_kind),
-                 S.get("ill_taper"), S.get("ill_mode"), S.get("fd_design"), S.get("wall"), S.get("base_t"),
-                 S.get("base_shape"), S.get("wr_wg"), S.get("mount_cfg")))
+    # only what the simulations see: the feed type, the frequency and the RF (inner) surface with the wall at the
+    # aperture. Screws, holes, counterbores, mounting scheme, base, CNC outer profile, fillets and material do not
+    # count (Ivan, 2026-12-04: «only if we change the geometry, not the screws»)
+    try:
+        _g_rf = current_geometry()
+        _rf = (np.round(np.asarray(_g_rf.profile, float), 3).tolist() if hasattr(_g_rf, "profile") else
+               sorted((k, round(float(v), 3)) for k, v in _g_rf.params.items() if isinstance(v, (int, float))))
+    except Exception:
+        _rf = repr(S.get("overrides", {}).get(S.feed_kind))
+    _sig = repr((S.feed_kind, S.f_ghz, _rf, S.get("wall")))
     if S.get("tweak_sig") not in (None, _sig):
         S["tweaks"] = S.get("tweaks", 0) + 1
         if S["tweaks"] % 5 == 0:
-            _st.toast(i18n.tr("Hai cambiato parecchie impostazioni: è il momento di una validazione con openEMS. Lancia una simulazione full-wave nella scheda 🖥️ Full-wave openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e verifica che i due risultati convergano."), icon="🖥️", duration=12)
+            _st.toast(i18n.tr("Hai cambiato parecchie volte la geometria del feed: è il momento di una validazione con openEMS. Lancia una simulazione full-wave nella scheda 🖥️ Full-wave openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e verifica che i due risultati convergano."), icon="🖥️", duration=12)
     S["tweak_sig"] = _sig
 
 # Barra dei tab su più righe: tutti i tab visibili senza scroll orizzontale.
@@ -1334,41 +1366,84 @@ with tabs[1], contextlib.suppress(_Skip):
         S.feed_kind = _kind
         st.rerun()
     _need()
-    if S.feed_kind in (*geometry.RECT_KINDS, *geometry.CORRUGATED_KINDS):
+    if S.feed_kind in geometry.RECT_KINDS:
         st.caption("Opzioni di lavorazione CNC dell'esterno (profilo semplificato, raccordi) non disponibili per questo feed.")
     else:
         with st.expander("🛠️ Lavorazione CNC dell'esterno (facoltativa, l'interno non cambia)", expanded=False):
-            # one small section per choice, for the feed shown now, above its radio button
+            # one small section per choice, for the feed shown now, above its radio button. Only the choices that
+            # really change the part are offered: on a feed without a cone to fill (coffee-can, VE4MA, Chaparral,
+            # and the small feeds at 47 GHz and up whose outside is already one cylinder) the three choices gave the
+            # same part (Ivan, 2026-12-04: «3 options all 3 identical»)
+            _corr = S.feed_kind in geometry.CORRUGATED_KINDS
+            _labels = ({"wall": "Corpo com'è (guida d'ingresso sottile)",
+                        "cone1": "Proposta 1: corpo pieno largo quanto la base e la piastrina",
+                        "hull": "Proposta 2: raccordo conico dalla base al disco corrugato"} if _corr else
+                       {"wall": "Parete costante", "cone1": "Proposta 1: cilindro pieno fino alla fine del 1° cono",
+                        "hull": "Proposta 2: esterno conico senza rientranze"})
             _saved = dict(geometry.OUTER_PROFILE)
-            _thumbs = st.columns(3)
-            for _col, _m, _lab in zip(_thumbs, ["wall", "cone1", "hull"],
-                                      ["Parete costante", "Proposta 1: cilindro pieno fino alla fine del 1° cono",
-                                       "Proposta 2: esterno conico senza rientranze"]):
+            _gm = {}
+            for _m in ("wall", "cone1", "hull"):
                 with contextlib.suppress(Exception):
                     geometry.OUTER_PROFILE.update(mode=_m, fillet=float(S.get("outer_fillet") or 0.0))
                     try:
-                        _g = current_geometry()
+                        _gm[_m] = current_geometry()
                     finally:
                         geometry.OUTER_PROFILE.clear(); geometry.OUTER_PROFILE.update(_saved)
-                    _col.image(_cnc_thumb_png(tuple(tuple(map(tuple, np.round(p_, 3))) for p_ in _g.polygons),
-                                              materials.color(S.get("material", "")),
-                                              S.get("outer_mode", "wall") == _m),
-                               caption=i18n.tr(_lab))
-            st.radio("Profilo esterno", ["wall", "cone1", "hull"], key="outer_mode", horizontal=True,
-                     format_func=lambda m: {"wall": "Parete costante", "cone1": "Proposta 1: cilindro pieno fino alla fine del 1° cono",
-                                            "hull": "Proposta 2: esterno conico senza rientranze"}[m],
-                     help="Proposta 1: cilindro pieno largo quanto la fine del 1° cono (W2IMU, Skobelev, Pickett-Potter: "
-                          "un unico cilindro per tutta la lunghezza, la base è il fondo del cilindro); le viti "
-                          "piastrina→feed si avvitano da sotto in fori ciechi profondi nel pieno. Proposta 2: esterno "
-                          "che segue i coni, senza scalini né rientranze. In entrambe si aggiunge solo materiale "
-                          "all'esterno, l'interno non cambia.")
-            st.number_input("Raggio dei raccordi esterni (mm)", min_value=0.0, max_value=10.0, step=0.25,
-                            key="outer_fillet",
-                            help="0 = spigoli vivi. Con R > 0 gli spigoli esterni (bordo dell'apertura, scalini, attacco "
-                                 "alla base) diventano raccordi: niente spigoli taglienti, lavorazione con utensile a "
-                                 "raggio. L'interno resta a spigolo vivo, quindi le prestazioni RF non cambiano. Dove "
-                                 "la parete resterebbe troppo sottile il raggio si riduce da solo.")
-            st.caption("Le scelte si applicano al disegno PDF, al modello 3D e ai file STEP/STL.")
+            _modes = []
+            for _m in ("wall", "cone1", "hull"):
+                if _m in _gm and not any(geometry.same_part(_gm[_m], _gm[_o]) for _o in _modes):
+                    _modes.append(_m)
+            if S.get("outer_mode", "wall") not in _modes:     # a choice that is no longer offered: constant wall
+                S["outer_mode"] = "wall"
+            if len(_modes) < 2 and _corr:
+                st.info("Con questo schema di montaggio e a questa frequenza il corpo sotto il disco corrugato non si "
+                        "può riempire: lo spazio sopra la base serve per le teste delle viti dal lato del feed, oppure "
+                        "il disco corrugato poggia già sulla base. Scegli un altro schema nella scheda 🔩 Montaggio "
+                        "per avere le proposte.")
+            elif len(_modes) < 2:
+                st.info("Con questo feed a questa frequenza l'esterno è già un cilindro senza coni da riempire né "
+                        "rientranze: le proposte 1 e 2 darebbero lo stesso pezzo della parete costante, quindi non "
+                        "sono mostrate. Resta solo il raggio dei raccordi esterni.")
+            else:
+                if len(_modes) < 3:
+                    _miss = [m for m in ("cone1", "hull") if m not in _modes]
+                    st.caption(_T("«{lab}» non è mostrata: con questo feed darebbe lo stesso pezzo di un'altra scelta.",
+                                  lab=i18n.tr(_labels[_miss[0]])))
+                # the pictures are buttons too (Ivan, 2026-12-04: «let me click the picture, not only the button»)
+                st.markdown("<style>" + "".join(
+                    f".st-key-cnc_pick_{m} {{position:relative}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stButton'] {{position:absolute;inset:0;z-index:2}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stButton'] button {{width:100%;height:100%;opacity:0;"
+                    f"cursor:pointer}}" for m in _modes) + "</style>", unsafe_allow_html=True)
+                _thumbs = st.columns(len(_modes))
+                for _col, _m in zip(_thumbs, _modes):
+                    with _col, st.container(key=f"cnc_pick_{_m}"):
+                        st.image(_cnc_thumb_png(tuple(tuple(map(tuple, np.round(p_, 3))) for p_ in _gm[_m].polygons),
+                                                materials.color(S.get("material", "")),
+                                                S.get("outer_mode", "wall") == _m),
+                                 caption=i18n.tr(_labels[_m]))
+                        st.button(" ", key=f"cnc_pick_btn_{_m}", help=i18n.tr(_labels[_m]),
+                                  on_click=lambda m=_m: S.__setitem__("outer_mode", m))
+                st.radio("Profilo esterno", _modes, key="outer_mode", horizontal=True,
+                         format_func=lambda m: _labels[m],
+                         help=("Proposta 1: il tratto sottile di guida tra la base e il disco corrugato diventa un corpo "
+                               "pieno largo quanto la base (e la piastrina). Proposta 2: un cono pieno raccorda il bordo "
+                               "della base con il bordo del disco corrugato. Si aggiunge solo materiale all'esterno, "
+                               "l'interno non cambia. Si sceglie anche cliccando sulla figura.") if _corr else
+                         ("Proposta 1: cilindro pieno largo quanto la fine del 1° cono (W2IMU, Skobelev, Pickett-Potter: "
+                              "un unico cilindro per tutta la lunghezza, la base è il fondo del cilindro); le viti "
+                              "piastrina→feed si avvitano da sotto in fori ciechi profondi nel pieno. Proposta 2: esterno "
+                              "che segue i coni, senza scalini né rientranze. In entrambe si aggiunge solo materiale "
+                              "all'esterno, l'interno non cambia. Si sceglie anche cliccando sulla figura."))
+            if not _corr:      # Axial Corrugated: the tube is joined to the corrugated head, a fillet would leave a groove
+                st.number_input("Raggio dei raccordi esterni (mm)", min_value=0.0, max_value=10.0, step=0.25,
+                                key="outer_fillet",
+                                help="0 = spigoli vivi. Con R > 0 gli spigoli esterni (bordo dell'apertura, scalini, attacco "
+                                     "alla base) diventano raccordi: niente spigoli taglienti, lavorazione con utensile a "
+                                     "raggio. L'interno resta a spigolo vivo, quindi le prestazioni RF non cambiano. Dove "
+                                     "la parete resterebbe troppo sottile il raggio si riduce da solo.")
+            if len(_modes) >= 2 or not _corr:      # nothing to choose on the corrugated: no caption about choices
+                st.caption("Le scelte si applicano al disegno PDF, al modello 3D e ai file STEP/STL.")
     geometry.OUTER_PROFILE.update(mode=S.get("outer_mode", "wall"), fillet=float(S.get("outer_fillet") or 0.0))
     geo = current_geometry()
     if not isinstance(geo, geometry.RectHornGeometry):
@@ -1382,7 +1457,15 @@ with tabs[1], contextlib.suppress(_Skip):
         if "base_t_in" not in S:
             S["base_t_in"] = S.get("base_t")
         st.number_input("Spessore parete (mm)", 0.2, 10.0, step=0.05, key="wall_in")
-        if not isinstance(geo, geometry.RectHornGeometry):
+        if not isinstance(geo, geometry.RectHornGeometry) and geo.params.get("base_merged"):
+            # CNC option 1 down to the bottom: the base is the bottom of the solid cylinder, nothing to choose (Ivan,
+            # 2026-12-04); a thickness typed before stays saved and comes back with the other outer profiles
+            st.text_input("Spessore base del feed (mm)", value=i18n.tr("nessuna base: fondo del cilindro pieno"),
+                          disabled=True, key="base_t_merged",
+                          help="Con la Proposta 1 il cilindro pieno arriva fino in fondo: la base è il fondo del "
+                               "cilindro, quindi non c'è uno spessore da scegliere. Le viti piastrina → feed si "
+                               "avvitano in fori ciechi nel pieno.")
+        elif not isinstance(geo, geometry.RectHornGeometry):
             st.number_input("Spessore base del feed (mm)", min_value=1.0, max_value=30.0, step=0.5,
                             key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f})",
                             help="vuoto = automatico (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. "
@@ -1489,7 +1572,10 @@ with tabs[1], contextlib.suppress(_Skip):
                  f"Ø ingombro **{geo.blockage_diameter():.2f} mm** ({geo.blockage_diameter() / lam:.2f} λ) · "
                  f"tolleranza consigliata **±{drawing.tolerance_mm(S.f_ghz)} mm**")
         for n in getattr(geo, "notes", []) or []:
-            st.caption("• " + n)
+            if str(n).startswith("ATTENZIONE"):      # out of the validated range: a yellow box, not a footnote
+                st.warning("⚠️ " + i18n.tr(n))
+            else:
+                st.caption("• " + n)
         if S.feed_kind in ("w2imu_oe2igl", "axial_corrugated") and S.dish and S.dish.kind == "offset":
             st.caption("• " + i18n.tr("parabola offset: l'angolo di apertura viene dalla geometria offset (f/D equivalente "
                                       "visto dal feed), non dall'F/D del datasheet, che usa un'altra convenzione "
@@ -2255,6 +2341,9 @@ def _quote_files(plv, gfeed) -> dict[str, bytes]:
             f"{fname}.pdf": S["pdf"], f"{pname}.pdf": S["plate_pdf"]}
 
 
+_QUOTE_PARTS: list = []        # [plate, feed, screw system] of the Assembly tab, for Project outputs
+
+
 def _quote_section(plv, gfeed):
     """Indicative CNC cost of feed + plate (offline, from the 3D model), the package for a real quote and the
     online workshops to send it to. Nothing is uploaded by FeedLab (Ivan, 2026-12-04: no service names in the
@@ -2345,6 +2434,7 @@ def _screw_advice(plv, gfeed, d, system):
     lines = []
     fl = next((sc for sc in stk["screws"] if sc.role == "flange"), None)
     if fl is not None:
+        std = "ASME B18.3" if "UNC" in fl.name else "ISO 4762"     # a UNC screw can be chosen with metric too
         n = sum(sc.role == "flange" for sc in stk["screws"])
         gl = stk.get("guide_screw")
         where = {"feed": "viti dal lato del feed → flangia della guida: {n} × {s} a brugola ({std}), filetto nella flangia della guida {e:.1f} mm",
@@ -2415,7 +2505,14 @@ with tabs[6], contextlib.suppress(_Skip):
                 st.success(_T("Consigliato: {s}. Perché: {w}", s=i18n.tr(mounting.SCHEMES[_rec][0]),
                               w=i18n.tr(mounting.RECOMMEND_WHY[_rec])))
         d = mounting.defaults(scheme, wg, S.f_ghz, system)
-        _scr = flanges.screw_for(wg, system)
+        # waveguide screw: the flange's own (M3 for WR-42 metric…) or one chosen in «Guida → piastrina», metric or
+        # inch whatever the system above (Ivan, 2026-12-04: «and if I wanted to choose one myself? both inch and metric»)
+        _scr_std = flanges.screw_for(wg, system)
+        _gk = f"adv_gscr_{wg}_{system}"
+        if S.get(_gk) not in flanges.SCREWS:
+            S[_gk] = _scr_std
+        _scr = S[_gk] if d["base_holes"] != "tap" and scheme != "none" else _scr_std
+        d["guide_screw"] = _scr if _scr != _scr_std else None
         _dfl = flanges.flange_hole(wg)
         pol0, dcirc0, rr0, opt0 = _plate_rf_now(geo, wg)
         dcirc_ = dcirc0
@@ -2480,6 +2577,18 @@ with tabs[6], contextlib.suppress(_Skip):
                             d["cb_depth"] = st.number_input(_T("Profondità della lamatura (mm, standard {d:g} per la testa {s})", d=_ck, s=_scr),
                                                             0.5, 20.0, float(_ck), 0.5, key=f"adv_cbk_{k_}")
                 with t_guide:
+                    if d["base_holes"] == "tap":      # the waveguide screw is the thread of the base
+                        st.caption(_T("Vite della guida = filetto della base del feed ({th}): si sceglie nella scheda "
+                                      "dei fori della base.", th=d.get("thread") or _scr))
+                    else:
+                        _sopts = sorted(flanges.SCREWS, key=lambda x_: (flanges.SCREWS[x_][0], "UNC" in x_))
+                        st.selectbox("Vite della guida (metrica o in pollici)", _sopts, key=_gk,
+                                     format_func=lambda x_: x_ + (f" — {i18n.tr('standard della flangia')} {wg}"
+                                                                  if x_ == _scr_std else ""),
+                                     help=_T("Proposta: la vite della flangia {wg} ({name}). Puoi sceglierne un'altra, "
+                                             "metrica o UNC: fori, filetti, viti consigliate, 3D, PDF e controllo di "
+                                             "fattibilità si aggiornano; un avviso giallo dice se non passa nei fori "
+                                             "della flangia.", wg=wg, name=fl.name))
                     if fl.shape == "square":
                         _cl, _cr = _choice_cols()
                         d["plate_tap"] = _cl.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
@@ -2555,13 +2664,15 @@ with tabs[6], contextlib.suppress(_Skip):
                                      thread=d["thread"], cbore=d["cbore"], cb_depth=d["cb_depth"], cb_dia=d["cb_dia"],
                                      pins=d["pins"], plate_t=d["plate_t"], plate_head=d["plate_head"], plate_tap=d["plate_tap"],
                                      outer_mm=d["outer_mm"], outer_r=d["outer_r"], plate_hole_dia=d["plate_hole_dia"],
-                                     plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"))
+                                     plate_cb_dia=d.get("plate_cb_dia"), plate_cb_depth=d.get("plate_cb_depth"),
+                                     guide_screw=d.get("guide_screw"))
             cfg = {"wg": wg if d["holes"] else None, "system": system, "pol": pol0, "plate_screw": d["plate_screw"],
                    "plate_t": plv.body_t if d["holes"] else None, "base_holes": d["base_holes"], "hole_dia": d["hole_dia"],
                    "thread": d["thread"], "cbore": d["cbore"], "cb_depth": d["cb_depth"], "cb_dia": d["cb_dia"],
                    "pins": d["pins"], "plate_head": d["plate_head"], "plate_tap": d["plate_tap"],
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
-                   "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t")}
+                   "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t"),
+                   "guide_screw": d.get("guide_screw")}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
                 if cfg.get("wg") or (S.get("mount_cfg") or {}).get("wg"):      # the drilling changed
                     S["_mount_changed"] = True
@@ -2582,16 +2693,9 @@ with tabs[6], contextlib.suppress(_Skip):
             st.markdown(_T("Piastrina **{o:.2f} mm**, spessore **{t:.2f} mm** · base del feed spessa **{b:.2f} mm**",
                            o=plv.outer, t=plv.body_t, b=gfeed.params.get("flange_thickness", 0.0)))
             _screw_advice(plv, gfeed, d, system)
-            try:
-                _production_check(plv, gfeed, system)
-            except Exception as ex_:
-                _diag.log_exc("production check")
-                st.caption(_T("Controllo di produzione non disponibile: {e}", e=ex_))
-            try:
-                _quote_section(plv, gfeed)
-            except Exception as ex_:
-                _diag.log_exc("cost estimate")
-                st.caption(_T("Stima dei costi non disponibile: {e}", e=ex_))
+            # the feasibility check and the price estimate are in the Project outputs tab, in this order: feasibility,
+            # generate the files, estimate (Ivan, 2026-12-04): same plate and feed as drawn here
+            _QUOTE_PARTS[:] = [plv, gfeed, system]
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)
@@ -2673,7 +2777,7 @@ with tabs[7], contextlib.suppress(_Skip):
                                     cbore=_cbore, cb_depth=cb_depth, cb_dia=cb_dia, pins=pins, plate_t=_pt,
                                     plate_head=plate_head, plate_tap=plate_tap, outer_mm=_outer, outer_r=_outer_r,
                                     plate_hole_dia=_mu.get("plate_hole_dia"), plate_cb_dia=_mu.get("plate_cb_dia"),
-                                    plate_cb_depth=_mu.get("plate_cb_depth"))
+                                    plate_cb_depth=_mu.get("plate_cb_depth"), guide_screw=_mu.get("guide_screw"))
             new_cfg = {"wg": wg if holes_on else None, "system": system, "pol": pol_c, "plate_screw": pscrew,
                        "plate_t": pl.body_t if holes_on else None, "base_holes": base_holes, "hole_dia": hole_dia,
                        "thread": thread, "cbore": _cbore, "cb_depth": cb_depth, "cb_dia": cb_dia, "pins": pins,
@@ -2682,7 +2786,7 @@ with tabs[7], contextlib.suppress(_Skip):
                        # same keys as the mounting tab: without guide_t the two tabs replaced mount_cfg in turn at
                        # every run, so the drawings/STEP just generated vanished at the next click and the assembly
                        # PDF never had its production page (check 1.0.4)
-                       "guide_t": _mu.get("guide_t")}
+                       "guide_t": _mu.get("guide_t"), "guide_screw": _mu.get("guide_screw")}
             if new_cfg != (S.get("mount_cfg") or {"wg": None}) and (holes_on or (S.get("mount_cfg") or {}).get("wg")):
                 S["mount_cfg"] = new_cfg
                 geometry.MOUNT.update(new_cfg)
@@ -2965,6 +3069,13 @@ with tabs[10]:
         st.info(_T("Per iniziare seleziona: {m}.", m=", ".join(i18n.tr(x) for x in _missing())))
     else:
         from feedlab import project as _project, report as _report
+        # 1) mechanical feasibility (moved here from the Assembly tab in 1.1.0), 2) the files, 3) the price estimate
+        if len(_QUOTE_PARTS) == 3:
+            try:
+                _production_check(*_QUOTE_PARTS)
+            except Exception as ex_:
+                _diag.log_exc("production check")
+                st.caption(_T("Controllo di produzione non disponibile: {e}", e=ex_))
         # Grouped by kind: report, simulations, drawings, fabrication files, data (same order in every language).
         OUT_GROUPS = [
             (None, [("full", "📄 Report completo di progetto (PDF)", True)]),
@@ -3098,6 +3209,16 @@ with tabs[10]:
                         else "text/csv" if name.endswith(".csv") else "application/zip" if name.endswith(".zip")
                         else "application/octet-stream")
                 st.download_button(f"⬇️ {name}", data, file_name=name, mime=mime, key=f"dl_{name}")
+        # price ESTIMATE and quote of feed + plate, as drilled in the Assembly tab (moved here from Assembly in 1.1.0,
+        # Ivan 2026-12-04: «the cost must go in Project outputs»)
+        if len(_QUOTE_PARTS) == 3:
+            try:
+                _quote_section(*_QUOTE_PARTS[:2])
+            except Exception as ex_:
+                _diag.log_exc("cost estimate")
+                st.caption(_T("Stima dei costi non disponibile: {e}", e=ex_))
+        else:
+            st.caption("La stima del prezzo compare dopo aver scelto la guida d'onda nella barra laterale.")
     st.divider()
     # the three ways to open a project, side by side (they wrap on narrow windows)
     _oc = st.columns(3, gap="large")
