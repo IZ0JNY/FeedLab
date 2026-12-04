@@ -385,6 +385,23 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     return fig
 
 
+def _grid_mesh(X, Y, Z, C, **kw):
+    """A coloured surface on a grid (lobe, illuminated dish) as a Mesh3d instead of go.Surface.
+
+    Ivan, 2026-12-04 (1.0.3 on Windows): the 3D lobe and the illuminated dish were empty (only the colour bar and
+    the legend), the meshes of the feed were fine. go.Surface goes through a different WebGL renderer than Mesh3d;
+    in FeedLab's window (WebView2) it drew nothing, and the whole scene with it. Same grid, two triangles per cell,
+    colour from `C` (intensity); the 3D views that always worked use only Mesh3d and lines."""
+    X, Y, Z, C = (np.asarray(a, dtype=float) for a in (X, Y, Z, C))
+    nr, nc = X.shape
+    a = (np.arange(nr - 1)[:, None] * nc + np.arange(nc - 1)[None, :]).ravel()
+    i = np.concatenate([a, a + 1])
+    j = np.concatenate([a + 1, a + nc + 1])
+    k = np.concatenate([a + nc, a + nc])
+    return go.Mesh3d(x=X.ravel(), y=Y.ravel(), z=Z.ravel(), i=i, j=j, k=k, intensity=C.ravel(),
+                     intensitymode="vertex", flatshading=False, **kw)
+
+
 def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     th = np.radians(p.theta_deg)
     ph = np.radians(np.arange(0, 361, 4))
@@ -394,8 +411,9 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     db = 10 * np.log10(P + 1e-12)
     R = np.clip(db - floor, 0, None) / -floor
     X, Y, Z = R * np.sin(T) * np.cos(PH), R * np.sin(T) * np.sin(PH), R * np.cos(T)
-    fig = go.Figure(go.Surface(x=X, y=Y, z=Z, surfacecolor=np.clip(db, floor, 0), colorscale="Turbo",
-                               cmin=floor, cmax=0, colorbar=dict(title="dB")))
+    fig = go.Figure(_grid_mesh(X, Y, Z, np.clip(db, floor, 0), colorscale="Turbo", cmin=floor, cmax=0,
+                               colorbar=dict(title="dB"), hovertemplate="%{intensity:.1f} dB<extra></extra>",
+                               lighting=dict(ambient=0.75, diffuse=0.5, specular=0.1)))
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
@@ -1250,7 +1268,7 @@ with tabs[0]:
             X, Y = _R * RR * np.cos(PP), _R * RR * np.sin(PP)
             Z = (X ** 2 + Y ** 2) / (4 * _f)
             C = np.interp(RR, _rho, _lev)
-            fd3 = go.Figure(go.Surface(x=X / 1000, y=Y / 1000, z=Z / 1000, surfacecolor=C, cmin=-20, cmax=0,
+            fd3 = go.Figure(_grid_mesh(X / 1000, Y / 1000, Z / 1000, C, cmin=-20, cmax=0,
                                        colorscale=[[0, "#14143c"], [0.35, "#3b4cc0"], [0.6, "#d4a017"], [1, "#fff6b0"]],
                                        colorbar=dict(title="dB", len=0.7), showscale=True,
                                        lighting=dict(ambient=0.75, diffuse=0.5), hoverinfo="skip"))
