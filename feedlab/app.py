@@ -2143,9 +2143,8 @@ def _quote_section(plv, gfeed):
     from feedlab import report as _rep
     with st.container(border=True):
         st.subheader("💶 Quanto costa farlo? Stima e preventivo")
-        st.caption("Stima indicativa calcolata da FeedLab sul modello 3D (materiale grezzo, tempo di tornitura e "
-                   "fresatura, fori e filetti, tolleranza della banda, 1 o 10 pezzi). Nessun file viene inviato: per il "
-                   "prezzo vero carica il pacchetto qui sotto sul sito di un'officina.")
+        st.caption("Stima calcolata da FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito "
+                   "di un'officina: FeedLab non invia nessun file.")
         tol = drawing.general_tolerance(S.f_ghz)
         try:
             v, f = cad.mesh(gfeed)
@@ -2164,22 +2163,27 @@ def _quote_section(plv, gfeed):
         if est is None and parts:
             st.info("Stima non disponibile per i pezzi stampati in 3D: scegli un metallo nella barra laterale.")
         elif est is not None:
-            def rng(t):              # one indicative figure, not the min–max range (Ivan, 2026-12-04)
-                return f"≈ {costing.round_eur(t[1])} €"
-            cols = [(lv, q, i18n.tr(h) + " · " + (i18n.tr("1 pezzo") if q == 1 else i18n.tr("10 pezzi, prezzo cad.")))
-                    for lv, h in (("asia", "Officine online in Asia"), ("europe", "Officine online in Europa"))
-                    for q in (1, 10)]
-            hp = i18n.tr("Pezzo")
-            rows = [{hp: i18n.tr(p.name), **{h: rng(est[q].parts[i][1][lv]) for lv, q, h in cols}}
-                    for i, p in enumerate(parts)]
-            rows.append({hp: i18n.tr("Set feed + piastrina"),
-                         **{h: rng([x / q for x in est[q].total[lv]]) for lv, q, h in cols}})
-            rows.append({hp: i18n.tr("Ordine di 10 set (totale)"),
-                         **{h: (rng(est[10].total[lv]) if q == 10 else "") for lv, q, h in cols}})
-            st.dataframe(rows, hide_index=True, width="stretch")
-            st.caption(_T("Materiale {m}, tolleranza ±{t:g} mm. Cifre indicative (possono variare di circa ±40 %): IVA, spedizione e "
-                          "dogana escluse. In Asia i prezzi sono più bassi ma spedizione e dogana pesano di più.",
-                          m=i18n.tr(S.material), t=tol))
+            # one table, grouped headers: Asia | Europe, each with 1 piece and 10 pieces (price each); one indicative
+            # figure per cell (Ivan, 2026-12-04: «dai solo 1 cifra», «è confuso», «metti meglio tabella»)
+            def eur(x):
+                return f"{costing.round_eur(x)} €"
+            lv_ = (("asia", "Asia"), ("europe", "Europa"))
+            th = 'style="padding:6px 14px;text-align:center;border-bottom:1px solid rgba(128,128,128,.35)"'
+            td = 'style="padding:6px 14px;text-align:center"'
+            tl = 'style="padding:6px 14px;text-align:left"'
+            head1 = f"<th {th}></th>" + "".join(f'<th colspan="2" {th}>{i18n.tr(n)}</th>' for _, n in lv_)
+            head2 = f"<th {th}></th>" + "".join(f"<th {th}>{i18n.tr('1 pezzo')}</th><th {th}>{i18n.tr('10 pezzi (cad.)')}</th>"
+                                               for _ in lv_)
+            body = ""
+            for i, p in enumerate(parts):
+                body += f"<tr><td {tl}>{html.escape(i18n.tr(p.name))}</td>" + "".join(
+                    f"<td {td}>{eur(est[q].parts[i][1][lv][1])}</td>" for lv, _ in lv_ for q in (1, 10)) + "</tr>"
+            body += (f'<tr style="font-weight:600;border-top:1px solid rgba(128,128,128,.35)"><td {tl}>'
+                     f"{html.escape(i18n.tr('Totale feed + piastrina'))}</td>" + "".join(
+                         f"<td {td}>{eur(est[q].total[lv][1] / q)}</td>" for lv, _ in lv_ for q in (1, 10)) + "</tr>")
+            _st.markdown(f'<table style="border-collapse:collapse;margin:0.4rem 0 0.2rem 0"><thead><tr>{head1}</tr>'
+                         f"<tr>{head2}</tr></thead><tbody>{body}</tbody></table>", unsafe_allow_html=True)
+            st.caption("Prezzi indicativi delle officine online, IVA e spedizione escluse.")
             if tol <= 0.02:
                 st.warning(_T("Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella "
                               "richiesta e controlla che sia confermata nel preventivo.", t=tol))
