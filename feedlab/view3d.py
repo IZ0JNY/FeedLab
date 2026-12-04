@@ -126,11 +126,9 @@ def shade(v, f, color: str, eye) -> list:
 def surface(v=None, f=None, color: str = "#a0a5aa", eye=(1.3, -1.45, 1.2), **kw) -> dict:
     """Mesh3d keyword arguments of the smooth metal look (extra keywords win). With v, f the colour is shaded
     per vertex (see shade); without them a plain colour with plotly's flat ambient light."""
-    out = {"flatshading": False, "lighting": _FLAT_LIGHT}
+    out = {"flatshading": False, "lighting": _FLAT_LIGHT, "color": color}     # color: the part's colour (legend)
     if v is not None and f is not None and len(f):
-        out["vertexcolor"] = shade(v, f, color, eye)
-    else:
-        out["color"] = color
+        out["vertexcolor"] = shade(v, f, color, eye)                       # plotly draws these instead
     out.update(kw)
     return out
 
