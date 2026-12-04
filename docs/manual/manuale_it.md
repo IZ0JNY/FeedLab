@@ -45,10 +45,18 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità delle versioni 1.0.4, 1.0.3, 1.0.2 e 1.0.1
+### 1.4 Novità delle versioni 1.1.0, 1.0.4, 1.0.3, 1.0.2 e 1.0.1
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **1.1.0 · Lavorazione CNC: solo le proposte che cambiano il pezzo**: FeedLab confronta le proposte per il feed e la banda scelti e mostra solo quelle che danno un pezzo diverso; se non ce n'è nessuna scrive «Non ci sono opzioni disponibili». Si sceglie anche cliccando sulla figura | 📐 Progetto feed | §8.3 |
+| **1.1.0 · Nuove proposte CNC per coffee-can, VE4MA, Chaparral, corrugato assiale e feed a tubo dritto**: corpo pieno largo quanto la base e la piastrina (fino al choke, al disco corrugato o alla bocca) oppure raccordo conico dal bordo della base | 📐 Progetto feed | §8.3 |
+| **1.1.0 · Nessuna base con il corpo pieno fino in fondo**: lo spessore della base non si sceglie più (è il fondo del corpo pieno) | 📐 Progetto feed | §8.1 |
+| **1.1.0 · Vite della guida a scelta**: nella scheda «Viti guida → piastrina» un menu con tutte le viti metriche e in pollici (proposta: quella della flangia), con avvisi gialli se non passa nei fori o se è più piccola dello standard | 🔩 Montaggio | §13.2 |
+| **1.1.0 · Pin delle flange tonde corti**: da 47 a 134 GHz i pin sporgono 2,54 mm come quelli veri, e lo spaccato del montaggio è tondo come la flangia | 🔩 Montaggio | §13.2, §13.4 |
+| **1.1.0 · Fattibilità meccanica e stima del prezzo in 📦 Output di progetto**, in quest'ordine: fattibilità, Genera, stima | 📦 Output di progetto | §17.1 |
+| **1.1.0 · Tutorial passo passo**: un W2IMU a 24 GHz per una parabola da 240 cm, dal primo campo della barra laterale ai file per la CNC, con corpo pieno fino alla piastrina, viti M2 in lamatura e verifica openEMS a 100 celle/λ | tutte le schede | §26 |
+| **1.1.0 · 3D che ruotano in tutte le direzioni**, lobo 3D intero con più margine, corrugato assiale a 122/134 GHz con avviso giallo (design guide verificata 10–76 GHz), invito a openEMS solo quando cambia la geometria del feed | 🧊 Modello 3D · 🌐 Lobo 3D · 🖥️ openEMS | §5.3, §11, §12 |
 | **1.0.4 · Viti metriche di default a 10 e 24 GHz**: con le flange quadrate FeedLab parte con **Metriche (M)**; con le flange rotonde da 47 GHz resta **Pollici (UNC)**. La scelta fatta a mano resta, anche cambiando banda | 🔩 Montaggio | §13.1 |
 | **1.0.4 · Lunghezza vera delle viti e rondelle**: la nota del disegno dice la vite intera (es. «8-32 UNC × 5/8" (15.9 mm)») con base, piastrina e filetto nella flangia; se nessuna lunghezza commerciale va bene, FeedLab propone una o due rondelle piane sotto la testa; a 24 GHz con piastrina sottile un solo avviso per testa e lamatura | 🔩 Montaggio · 📄 Disegno & STEP | §13.1, §13.5 |
 | **1.0.4 · Lavorazione CNC, Proposta 1 = cilindro pieno**: un unico cilindro esterno per tutta la lunghezza, largo quanto la fine del 1° cono, con le viti piastrina → feed da sotto in fori ciechi; anteprime delle due proposte e opzioni CNC ben visibili | 📐 Progetto feed | §8.3 |
@@ -350,7 +358,7 @@ La finestra ha due parti:
 
 ### 5.3 L'invito alla validazione
 
-Ogni **5 modifiche** al progetto (quote, materiale, illuminazione, base, montaggio…) compare per qualche secondo un avviso che invita a lanciare una simulazione nella scheda 🖥️ Full-wave openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e mostra se i due risultati convergono. È solo un promemoria.
+Ogni **5 modifiche della geometria del feed** (tipo di feed, banda, quote interne, spessore di parete) compare per qualche secondo un avviso che invita a lanciare una simulazione nella scheda 🖥️ Full-wave openEMS: è più lenta ma più precisa del simulatore veloce, valida i dati e mostra se i due risultati convergono. È solo un promemoria. Viti, fori, schema di montaggio, base, opzioni CNC e materiale non contano: non cambiano la simulazione (dalla 1.1.0).
 
 ### 5.4 Un'interfaccia che risponde subito
 
@@ -539,7 +547,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 |---|---|
 | **Tipo di feed** | tutti i feed, in ordine alfabetico; cambiarlo qui equivale a "Usa questo feed" |
 | **Spessore parete (mm)** | parete metallica del feed (proposta in base alla banda, mai meno di 2 mm) |
-| **Spessore base del feed (mm)** | vuoto = **automatico** (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. Filetti e lunghezze delle viti si adattano; lo spessore si evidenzia nella sezione del feed |
+| **Spessore base del feed (mm)** | vuoto = **automatico** (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. Filetti e lunghezze delle viti si adattano; lo spessore si evidenzia nella sezione del feed. Con un corpo pieno che arriva fino in fondo (Proposta 1) non c'è una base: il campo è spento e dice «nessuna base: fondo del cilindro pieno» (1.1.0) |
 | **Quote interne** | dipendono dal feed. Ogni campo ha il nome della quota nella tua lingua e la sigla che compare sulla sezione (es. «lunghezza del cono · flare_length»); **lunghezze in blu, diametri in verde, angoli dei flare in rosso** |
 | **input_length** | allunga la guida d'ingresso diritta: feed più lungo, stesse prestazioni (utile per far passare le viti) |
 | **Angoli dei flare** | cambiando un angolo si ricalcola la lunghezza del cono; i diametri restano |
@@ -566,10 +574,20 @@ Accanto alla sezione laterale c'è la **Vista dalla bocca** (1.0.2): il feed vis
 
 | Campo | Scelte | Effetto |
 |---|---|---|
-| **Profilo esterno** | Parete costante · Proposta 1: cilindro pieno fino alla fine del 1° cono · Proposta 2: esterno conico senza rientranze | più semplice ed economico al tornio o al CNC; si aggiunge solo metallo all'esterno |
+| **Profilo esterno** | Parete costante · Proposta 1 · Proposta 2 (dipendono dal feed, vedi sotto) | più semplice ed economico al tornio o al CNC; si aggiunge solo metallo all'esterno |
 | **Raggio dei raccordi esterni (mm)** | 0 = spigoli vivi | arrotonda gli spigoli esterni; si riduce da solo dove la parete diventerebbe troppo sottile |
 
-Con la **Proposta 1** (dalla 1.0.4) il feed è un unico cilindro largo quanto la fine del 1° cono, per tutta la lunghezza: la base è il fondo del cilindro e le viti piastrina → feed si avvitano da sotto in fori ciechi profondi nel pieno, come nel feed W2IMU 24 GHz di IZ0JNY. Accanto alle scelte una piccola anteprima mostra le due proposte.
+Con la **Proposta 1** (dalla 1.0.4) il feed è un unico cilindro largo quanto la fine del 1° cono, per tutta la lunghezza: la base è il fondo del cilindro e le viti piastrina → feed si avvitano da sotto in fori ciechi profondi nel pieno, come nel feed W2IMU 24 GHz di IZ0JNY. Accanto alle scelte una piccola anteprima mostra le due proposte; dalla 1.1.0 si sceglie anche **cliccando sulla figura**.
+
+Dalla **1.1.0** FeedLab mostra **solo le proposte che cambiano davvero il pezzo** per il feed e la banda scelti; se nessuna cambia il pezzo, il riquadro dice soltanto **«Non ci sono opzioni disponibili»** e resta il raggio dei raccordi. Le proposte dipendono dal feed:
+
+| Feed | Proposta 1 | Proposta 2 |
+|---|---|---|
+| W2IMU, Skobelev, Pickett-Potter, Dual-Flare | cilindro pieno fino alla fine del 1° cono | esterno conico senza rientranze |
+| Coffee-can, VE4MA, Chaparral e feed a tubo dritto sulla base | corpo pieno largo quanto la base e la piastrina, fino al choke o alla bocca | raccordo conico dal bordo della base al bordo del choke o della bocca |
+| Corrugato assiale | corpo pieno largo quanto la base e la piastrina, fino al disco corrugato | raccordo conico dalla base al disco corrugato |
+
+Con le viti dal lato del feed lo spazio sopra la base serve per le teste delle viti, quindi le proposte che allargano il corpo non ci sono. Quando il corpo pieno arriva fino in fondo, la base è il fondo del corpo e lo spessore della base non si sceglie.
 
 L'**interno non cambia mai**: le prestazioni elettriche restano le stesse.
 
@@ -765,7 +783,8 @@ Dalla **1.0.4** le opzioni sono divise in **quattro schede**: **🕳️ Fori del
 | **4 viti piastrina → feed (nei 4 punti liberi)** | attive con lo schema "piastrina avvitata alla base" | 24 GHz M2.5 o M2, 10 GHz M3 o M4; lunghezza = 2 × spessore della piastrina |
 | **Testa delle viti** | **Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips** (1.0.3) | a 24 GHz, se sotto la lamatura a brugola resterebbero meno di 0.8 mm, usa viti M2 (2-56 UNC) a testa cilindrica Phillips ISO 7045, Ø4.0 × 1.6 mm, in una lamatura Ø4.4 × 1.7 mm; a mano: A brugola con lamatura (ISO 4762), Testa cilindrica Phillips con lamatura (ISO 7045; la M2.5 con un avviso), Testa piana Phillips svasata (ISO 7046) |
 | **Lamatura delle viti nella piastrina: diametro / profondità** | standard per la testa (M2.5: 5.5 × 2.5) | modificabili |
-| **Fori per i pin di allineamento** | attivi con le flange MIL | passanti nella piastrina, 3 mm nella base |
+| **Vite della guida (metrica o in pollici)** (1.1.0, scheda Viti guida → piastrina) | la vite standard della flangia (es. «M3 — standard della flangia WR-42») | tutte le viti metriche e UNC, qualunque sia la scelta Metriche/Pollici; avviso giallo se non passa nei fori della flangia, se il gioco è minimo o se è più piccola della standard; fori, viti consigliate, 3D, PDF e fattibilità seguono la scelta |
+| **Fori per i pin di allineamento** | attivi con le flange MIL | passanti nella piastrina; nella base un foro cieco solo dove arriva il pin, che sporge 2,54 mm come i pin veri (1.1.0) |
 | **Misura esterna della piastrina (mm, vuoto = automatica)** | come la flangia, più grande se le viti della piastrina lo richiedono (WR-42 + M2.5: 25.5 mm) | puoi scrivere la tua (per esempio 27.86) |
 | **Raggio angoli esterni (mm)** | 2 mm (piastrine quadrate) | |
 | **Spessore della piastrina (mm, vuoto = λ/4 calcolato)** | il λ/4 calcolato | cambia **solo se lo imposti tu**; un corpo più spesso ha una tasca sul lato feed |
@@ -816,11 +835,11 @@ La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si v
 
 Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per foro**: posizione, tipo di foro, vite ed esito. Se tutto torna compare "I *n* fori coincidono in flangia della guida, piastrina e base del feed (scarto massimo … mm) e ogni vite passa nei fori passanti"; altrimenti **Fori da controllare** con il motivo (foro mancante in un pezzo, foro passante troppo stretto per la vite). Con uno schema senza fori la tabella non compare.
 
-### 13.5 🛠️ Fattibilità meccanica: pronto per la produzione? (1.0.3, pulsante dalla 1.0.4)
+### 13.5 🛠️ Fattibilità meccanica: pronto per la produzione? (1.0.3, in 📦 Output di progetto dalla 1.1.0)
 
 ![Controllo «pronto per la produzione» con l'esito di ogni voce]({IMG}/s53_mount_check.jpg)
 
-Sotto le viti consigliate, il pulsante **🛠️ Verifica la fattibilità meccanica** (1.0.4) apre il riquadro **🛠️ Fattibilità meccanica: pronto per la produzione?**: una volta aperto segue ogni modifica, finché non premi **Nascondi**. Il riquadro riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
+Dalla **1.1.0** il controllo è in cima alla scheda **📦 Output di progetto** (§17.1). Il pulsante **🛠️ Verifica la fattibilità meccanica** apre il riquadro **🛠️ Fattibilità meccanica: pronto per la produzione?**: una volta aperto segue ogni modifica, finché non premi **Nascondi**. Il riquadro riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
 
 - **Verde, «Pronto per la produzione»**: tutte le voci sono a posto.
 - **Giallo, «Si può produrre, con avvisi»**: si può costruire, ma c'è qualcosa da guardare.
@@ -840,9 +859,9 @@ Sotto le viti consigliate, il pulsante **🛠️ Verifica la fattibilità meccan
 
 Ogni voce dice anche cosa ha misurato: in mm, con i pollici tra parentesi quando le viti sono UNC.
 
-### 13.6 💶 Quanto costa farlo? STIMA del prezzo e preventivo (1.0.4)
+### 13.6 💶 Quanto costa farlo? STIMA del prezzo e preventivo (1.0.4, in 📦 Output di progetto dalla 1.1.0)
 
-Sotto la fattibilità meccanica un riquadro stima quanto costa far lavorare **feed** e **piastrina λ/4**. La stima è calcolata da FeedLab sul modello 3D (volume, superfici, fori, materiale e tolleranza generale del disegno), senza collegarsi a nessun servizio. La tabella dà una sola cifra indicativa per ogni pezzo e il **totale feed + piastrina**, per **Asia**, **Europa** e **USA**, con **1 pezzo** e **10 pezzi (cad.)**.
+Dalla **1.1.0** il riquadro è in fondo alla scheda **📦 Output di progetto**, sotto i documenti; compare dopo aver scelto la guida d'onda nella barra laterale. Stima quanto costa far lavorare **feed** e **piastrina λ/4**. La stima è calcolata da FeedLab sul modello 3D (volume, superfici, fori, materiale e tolleranza generale del disegno), senza collegarsi a nessun servizio. La tabella dà una sola cifra indicativa per ogni pezzo e il **totale feed + piastrina**, per **Asia**, **Europa** e **USA**, con **1 pezzo** e **10 pezzi (cad.)**.
 
 > **È solo una STIMA**, non un preventivo: il prezzo vero lo dà l'officina quando carichi il pacchetto. IVA e spedizione escluse.
 
@@ -1011,6 +1030,8 @@ Disponibile per guida aperta, W2IMU, Skobelev, Pickett-Potter. Ogni studio ha il
 
 Scegli quali documenti generare (**✅ Seleziona tutto** in cima li spunta tutti per il pacchetto completo), premi **⚙️ Genera** e scarica i file uno per uno oppure tutti insieme con **⬇️ Scarica tutto (ZIP)**. Ogni documento riporta in testa feed, banda, parabola e materiale, e in fondo la versione di FeedLab e la data UTC.
 
+Dalla **1.1.0** la scheda segue l'ordine di lavoro: in cima **🛠️ Verifica la fattibilità meccanica** (§13.5), poi la scelta dei documenti e **⚙️ Genera**, in fondo **💶 Quanto costa farlo?** (§13.6).
+
 | Documento | Contenuto |
 |---|---|
 | **📄 Report completo di progetto (PDF)** | copertina con i risultati principali, simulazioni veloci, parabola, disegno del feed, piastrina, montaggio, openEMS e tabella di tutti i dati |
@@ -1159,6 +1180,8 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
+
+Un riassunto in 11 passi; lo stesso lavoro, schermata per schermata, è nel tutorial del capitolo 26.
 
 1. **Barra laterale:** Banda **24.048 GHz**, materiale **Ottone argentato** (al posto dell'Alluminio 6082/6061 T6 proposto all'avvio; va bene anche Ottone CuZn39Pb3), guida **WR-42**, base **Quadrata** o **Circolare**.
 2. **Procedura guidata:** catalogo → **Channel Master** → **Type 243 2.4 m**; obiettivo **Massimo G/T**; illuminazione **Automatica** o per esempio 12 dB; **🔎 Trova il feed migliore** → **Dual-Flare** → **➡️ Usa questo feed**.
@@ -1322,5 +1345,176 @@ La pagina ha anche una tabella **Misure** da riempire con i risultati dei radioa
 | **Lamatura / svasatura** | sede a fondo piano per una testa cilindrica / sede conica per una testa piana |
 | **6H, H7, m6** | classi di tolleranza ISO per filetti interni, fori e spine |
 | **Sun noise / Y** | rapporto tra il rumore puntando il Sole (o il terreno) e il cielo freddo |
+
+## 26. Tutorial passo passo: W2IMU a 24 GHz con corpo pieno fino alla piastrina
+
+In questo capitolo costruiamo un progetto completo dall'inizio alla fine, schermata per schermata: un feed **W2IMU dual-mode a 24.048 GHz** per la parabola offset **Channel Master Type 243 da 240 cm**, con l'esterno lavorato a CNC come **corpo pieno fino alla piastrina** (Proposta 1), la **piastrina λ/4 avvitata alla base del feed con 4 viti M2 a brugola in lamatura**, la verifica **full-wave con openEMS a 100 celle/λ** e infine i **file per l'officina CNC** (STEP, PDF e pacchetto per il preventivo). Tutte le immagini sono catture reali di FeedLab {VERSION}; i numeri che vedi sono quelli che ottieni ripetendo gli stessi passi.
+
+### 26.1 Frequenza: la banda
+
+Nella barra laterale apri **Banda** e scegli **24.048 GHz (1.2cm)**. FeedLab mostra subito la lunghezza d'onda λ = 12.466 mm: tutte le quote del feed sono proporzionali a λ.
+
+![Barra laterale: banda 24.048 GHz, λ = 12.466 mm]({IMG}/tut_t01_band.jpg)
+
+### 26.2 Materiale del feed
+
+Sempre nella barra laterale scegli **Materiale del feed**. Per un pezzo fresato a CNC l'**Alluminio 6082/6061 T6** è la scelta più comune ed economica: sotto la tendina FeedLab mostra la conducibilità σ e lo spessore pelle δ a questa frequenza, che entrano nel calcolo delle perdite. La guida d'ingresso (**WR-42**) e la forma della base (**Quadrata**, come la flangia) restano quelle proposte per la banda.
+
+![Materiale Alluminio 6082/6061 T6, guida WR-42, base quadrata]({IMG}/tut_t01b_material.jpg)
+
+### 26.3 La parabola
+
+Nella scheda **🧭 Procedura guidata**, sotto **Parabola**, lascia **Catalogo commerciale (datasheet)**, scegli **Costruttore → Channel Master** e **Modello → Channel Master Type 243 2.4 m**. A destra compaiono i dati della parabola: offset, D 2400 mm, f/D equivalente visto dal feed **0.691**, angolo di apertura **79.6°**, guadagno al 60 % e perdita di Ruze per la precisione della superficie. Polarizzazione **Lineare**, obiettivo **Massimo G/T (RX, EME, sole)**, mezzi di costruzione **Tornio / CNC**.
+
+![Procedura guidata: Channel Master Type 243 da 2.4 m, f/D equivalente 0.691]({IMG}/tut_t02_dish.jpg)
+
+### 26.4 L'illuminazione
+
+**Illuminazione della parabola → Automatica (consigliata)**: FeedLab sceglie il taper al bordo migliore per l'obiettivo G/T. Se vuoi un taper preciso scegli *Taper al bordo scelto da me* e muovi il cursore.
+
+![Illuminazione automatica della parabola]({IMG}/tut_t03_illumination.jpg)
+
+### 26.5 Il feed: classifica e scelta del W2IMU
+
+Premi **🔎 Trova il feed migliore**: FeedLab progetta e simula ogni tipo di feed per questa parabola e li mette in classifica. Nella tendina della classifica scegli **W2IMU dual-mode** (anche se non è il primo: qui vogliamo proprio questo feed) e premi **➡️ Usa questo feed**.
+
+![Classifica dei feed per la Channel Master 243 e scelta del W2IMU dual-mode]({IMG}/tut_t04_ranking.jpg)
+
+La barra laterale ora riassume parabola e feed scelti.
+
+![Barra laterale con parabola offset D 2400 mm e feed W2IMU dual-mode]({IMG}/tut_t05_sidebar.jpg)
+
+### 26.6 Il progetto del feed
+
+La scheda **📐 Progetto feed** mostra le quote calcolate (diametro della guida d'ingresso, diametro dell'apertura, semi-angolo e lunghezza del cono, sezione di fase), la sezione assiale e la vista dalla bocca.
+
+![Progetto feed del W2IMU a 24.048 GHz]({IMG}/tut_t06_design.jpg)
+
+### 26.7 Esterno a CNC: corpo pieno fino alla piastrina (Proposta 1)
+
+Apri **🛠️ Lavorazione CNC dell'esterno**: le miniature mostrano le opzioni che danno davvero un pezzo diverso. Di partenza è scelta *Parete costante* (il tubo segue l'interno).
+
+![Opzioni di lavorazione CNC dell'esterno]({IMG}/tut_t07_cnc.jpg)
+
+Clicca sulla miniatura **Proposta 1: cilindro pieno fino alla fine del 1° cono** (o sul pulsante corrispondente): sul W2IMU, che ha un solo cono, l'esterno diventa un cilindro pieno per tutta la lunghezza, come un feed tornito dal pieno. L'interno non cambia, quindi le prestazioni elettriche restano le stesse.
+
+![Proposta 1 scelta: cilindro pieno per tutta la lunghezza]({IMG}/tut_t08_cnc_option1.jpg)
+
+Con il corpo pieno fino in fondo **non c'è più una base separata**: il campo *Spessore base del feed* è disattivato e dice «nessuna base: fondo del cilindro pieno». Le viti della piastrina entreranno in fori ciechi nel fondo del cilindro. Nelle note sotto la sezione FeedLab conferma la lunghezza totale (74.28 mm) e il diametro d'ingombro (Ø25.85 mm).
+
+![Quote del feed: base fusa nel cilindro pieno]({IMG}/tut_t09_base_merged.jpg)
+
+### 26.8 Simulazione rapida, lobo e modello 3D
+
+La scheda **📈 Simulazione & S11** calcola in pochi secondi (mode matching) S11, diagrammi di radiazione, efficienza sulla parabola e centro di fase.
+
+![Simulazione rapida: S11 sulla banda]({IMG}/tut_t10_sim.jpg)
+
+![Diagrammi di radiazione nei piani E e H]({IMG}/tut_t11_sim_pattern.jpg)
+
+![Efficienza sulla parabola e centro di fase]({IMG}/tut_t12_sim_eff.jpg)
+
+**🌐 Lobo 3D** mostra il lobo del feed e la parabola illuminata; **🧊 Modello 3D** il pezzo vero, già con il corpo pieno (trascina per ruotarlo, Ctrl + rotella per lo zoom).
+
+![Lobo 3D del feed]({IMG}/tut_t13_lobe3d.jpg)
+
+![Modello 3D del feed con corpo pieno]({IMG}/tut_t14_model3d.jpg)
+
+### 26.9 Montaggio: piastrina avvitata con viti M2 in lamatura
+
+Nella scheda **🔩 Montaggio** scegli **Viti → Metriche (M)** e lo schema **Piastrina avvitata alla base del feed con viti in lamatura (guida avvitata alla piastrina)**: la guida WR-42 si avvita alla piastrina (fori della flangia filettati M3 nella piastrina) e 4 viti a brugola, con la testa nella lamatura della piastrina dal lato guida, fissano la piastrina al feed. A destra lo schema in sezione con i numeri dei pezzi.
+
+![Schema di montaggio: piastrina avvitata alla base del feed con viti in lamatura]({IMG}/tut_t15_mount_scheme.jpg)
+
+Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. La prima scheda, *Fori della base del feed*, riassume i fori che FeedLab ha impostato da solo.
+
+![Avanzate: fori della base del feed]({IMG}/tut_t16_mount_adv_holes.jpg)
+
+Nella scheda **🔩 Viti guida → piastrina** restano le viti della flangia WR-42 (M3), filettate nella piastrina.
+
+![Viti della guida filettate nella piastrina]({IMG}/tut_t17_mount_guide_screws.jpg)
+
+Nella scheda **🟣 Viti piastrina → feed** lascia spuntato *4 viti piastrina → feed (nei 4 punti liberi)*, scegli **M2** e la testa **A brugola con lamatura (ISO 4762)**. FeedLab propone la lamatura standard (Ø4.4 × 2.1 mm). Il riquadro giallo ricorda quanto materiale resta sotto la testa: è un avviso, non un errore; se vuoi più margine puoi scegliere la testa piana svasata.
+
+![Viti piastrina → feed M2 a brugola in lamatura]({IMG}/tut_t18_mount_m2.jpg)
+
+La scheda **⬛ Piastrina: misure** mostra la misura esterna della piastrina, che con la Proposta 1 è larga quanto il cilindro (25.85 mm), e il suo spessore λ/4 (3.59 mm).
+
+![Misure della piastrina]({IMG}/tut_t19_mount_plate_size.jpg)
+
+Sotto, **Viti consigliate** dà le viti da comprare con lunghezze commerciali: M3×8 a brugola per la guida (con una rondella) e **4 × M2×10 ISO 4762** per la piastrina, con quanto filetto lavora nel feed. Le due viste 3D mostrano la piastrina e il fondo del feed forato.
+
+![Viti consigliate con lunghezze commerciali]({IMG}/tut_t20_mount_screws.jpg)
+
+![Piastrina e feed forato in 3D]({IMG}/tut_t21_mount_3d.jpg)
+
+Il **🔍 Dettaglio 3D dell'accoppiamento piastrina – feed** mostra le viti al loro posto, anche da sotto, e la tabella dei fori.
+
+![Dettaglio 3D dell'accoppiamento]({IMG}/tut_t22_mount_detail.jpg)
+
+![Dettaglio visto da sotto: teste M2 nelle lamature]({IMG}/tut_t23_mount_detail_below.jpg)
+
+![Tabella dei fori]({IMG}/tut_t24_mount_holes.jpg)
+
+### 26.10 Piastrina WR e disegno
+
+La scheda **🔲 Piastrina WR** riporta le quote della piastrina λ/4 (apertura rettangolare WR-42 → tondo del feed) e i suoi file.
+
+![Piastrina λ/4 WR-42]({IMG}/tut_t25_plate.jpg)
+
+In **📄 Disegno & STEP** controlla materiale, titolo e tolleranza generale (±0.1 mm a 24 GHz) e premi **📄 Genera PDF**.
+
+![Disegno & STEP del feed]({IMG}/tut_t26_drawing.jpg)
+
+### 26.11 Verifica full-wave con openEMS a 100 celle/λ
+
+Apri **🖥️ Full-wave openEMS**. Nella scheda **① Installazione openEMS** FeedLab verifica che openEMS sia installato (la prima volta segui le istruzioni della stessa scheda, vedi il capitolo 16).
+
+![openEMS installato]({IMG}/tut_t27_openems_install.jpg)
+
+Nella scheda **② Nuova analisi** imposta: **Singola simulazione**, banda ±10 %, 3 frequenze del lobo, fine simulazione −40 dB, **100 celle per λ** (il valore consigliato per questa banda), sfera completa a f0, aria attorno al feed 0.5 λ, 20 celle per λ in aria, gradazione 1.4 e **Simmetria → mezzo modello (parete PEC x = 0)**: per un feed a simmetria di rotazione dà lo stesso risultato del modello intero con metà RAM e tempo.
+
+![Nuova analisi openEMS: 100 celle/λ, mezzo modello]({IMG}/tut_t28_openems_new.jpg)
+
+Più in basso FeedLab stima celle, RAM e durata; premi **▶️ Avvia in background**. La simulazione gira mentre continui a usare l'app; per questo feed sono circa 31 milioni di celle e, secondo la stima di FeedLab, circa 6 ore su un PC da tavolo tipico.
+
+![Stima delle risorse e avvio della simulazione]({IMG}/tut_t29_openems_new2.jpg)
+
+### 26.12 I risultati openEMS
+
+Quando la simulazione è finita la scheda **③ Simulazioni** la segna come completata.
+
+![Simulazione openEMS completata]({IMG}/tut_t32_openems_done.jpg)
+
+Nella scheda **④ Risultati** scegli la simulazione: FeedLab mostra S11 full-wave, diagrammi di radiazione, efficienza sulla parabola e il confronto con il simulatore rapido. Per questo feed: **S11 −28.6 dB** a 24.048 GHz (sotto −20 dB da 21.93 a 26.45 GHz), **efficienza sulla parabola 70.9 %**, direttività del feed 14.84 dBi, guadagno 54.14 dBi, G/T 33.32 dB/K, centro di fase +1.07 mm. L'S11 full-wave (linea continua) segue quello del simulatore rapido (tratteggio): il progetto è confermato prima di tagliare il metallo. Questa simulazione (28.3 milioni di celle) è durata 54 minuti su un computer veloce.
+
+![Risultati openEMS: S11 full-wave]({IMG}/tut_t33_openems_results.jpg)
+
+![Risultati openEMS: diagrammi di radiazione]({IMG}/tut_t34_openems_results2.jpg)
+
+![Risultati openEMS: efficienza e confronto]({IMG}/tut_t35_openems_results3.jpg)
+
+### 26.13 I file per la CNC
+
+Nella scheda **📦 Output di progetto** si procede in tre passi, nell'ordine. Primo: **🛠️ Verifica la fattibilità meccanica**, che controlla spessori, fori, lamature, filetti e viti del feed e della piastrina.
+
+![Fattibilità meccanica: pronto per la produzione?]({IMG}/tut_t36_feasibility.jpg)
+
+![Fattibilità meccanica, dettaglio]({IMG}/tut_t37_feasibility2.jpg)
+
+Secondo: spunta **✅ Seleziona tutto (pacchetto completo)** e premi **⚙️ Genera**: FeedLab prepara disegni PDF, STEP, STL, report e file di progetto, che puoi scaricare uno per uno o tutti insieme in un ZIP.
+
+![Scelta dei file da generare]({IMG}/tut_t38_outputs_select.jpg)
+
+![File generati pronti da scaricare]({IMG}/tut_t39_outputs_files.jpg)
+
+Terzo: **💶 Quanto costa farlo?** dà una STIMA del prezzo di feed e piastrina (1 pezzo e 10 pezzi, Asia, Europa, USA); **📦 Prepara il pacchetto (STEP + PDF)** crea lo ZIP con i due STEP e i due PDF da caricare sul sito di un servizio CNC online per avere il preventivo vero.
+
+![Stima del prezzo]({IMG}/tut_t40_cost.jpg)
+
+![Pacchetto STEP + PDF per il preventivo]({IMG}/tut_t41_package.jpg)
+
+Il feed è progettato, verificato full-wave e pronto per l'officina. A pezzo costruito, carica l'S11 misurato e il Sun noise nella scheda **🧪 Misure vs simulazione** (capitolo 18).
+
 
 *FeedLab è software libero (GNU GPL v3.0 o successiva), © 2026 Ivan De Cesaris, IZ0JNY, senza alcuna garanzia: i risultati sono stime di progetto da verificare con simulazione full-wave e misure. Fonti: W1GHZ Online Microwave Antenna Book, design guide OE2IGL, Balanis, Kildal e i lavori elencati nella scheda Credits.*

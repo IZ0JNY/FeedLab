@@ -45,10 +45,18 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | 9 | 🖥️ Full-wave openEMS | (optional) confirm the design with a full-wave simulation |
 | 10 | 📦 Project outputs · 🧪 Measurements vs simulation | generate the documents, save the project and, once the part is built, compare the measurements |
 
-### 1.4 What's new in versions 1.0.4, 1.0.3, 1.0.2 and 1.0.1
+### 1.4 What's new in versions 1.1.0, 1.0.4, 1.0.3, 1.0.2 and 1.0.1
 
 | What's new | Where | Section |
 |---|---|---|
+| **1.1.0 · CNC machining: only the options that change the part**: FeedLab compares the options for the chosen feed and band and shows only those that give a different part; when none does it says «No options available». You can also click the picture to choose | 📐 Feed design | §8.3 |
+| **1.1.0 · New CNC options for coffee-can, VE4MA, Chaparral, Axial Corrugated and straight-tube feeds**: a solid body as wide as the base and the plate (up to the choke, the corrugated disc or the mouth) or a conical transition from the rim of the base | 📐 Feed design | §8.3 |
+| **1.1.0 · No base with the solid body down to the bottom**: the base thickness can no longer be chosen (it is the bottom of the solid body) | 📐 Feed design | §8.1 |
+| **1.1.0 · Waveguide screw of your choice**: in the «Waveguide → plate screws» tab a menu with every metric and inch screw (proposed: the flange's one), with yellow warnings if it does not pass through the holes or is smaller than the standard | 🔩 Assembly | §13.2 |
+| **1.1.0 · Short pins on round flanges**: from 47 to 134 GHz the pins stick out 2.54 mm like real ones, and the assembly cut-away is round like the flange | 🔩 Assembly | §13.2, §13.4 |
+| **1.1.0 · Mechanical feasibility and price estimate in 📦 Project outputs**, in this order: feasibility, Generate, estimate | 📦 Project outputs | §17.1 |
+| **1.1.0 · Step-by-step tutorial**: a 24 GHz W2IMU for a 240 cm dish, from the first sidebar field to the files for the CNC, with a solid body down to the plate, M2 screws in counterbores and an openEMS check at 100 cells/λ | all tabs | §26 |
+| **1.1.0 · 3D views that rotate in every direction**, whole 3D pattern with more margin, Axial Corrugated at 122/134 GHz with a yellow warning (design guide verified 10–76 GHz), openEMS invitation only when the feed geometry changes | 🧊 3D model · 🌐 3D pattern · 🖥️ openEMS | §5.3, §11, §12 |
 | **1.0.4 · Metric screws by default at 10 and 24 GHz**: with square flanges FeedLab starts with **Metric (M)**; with the round flanges from 47 GHz it stays on **Inch (UNC)**. A choice made by hand is kept, even when you change band | 🔩 Assembly | §13.1 |
 | **1.0.4 · True screw length and washers**: the drawing note gives the whole screw (e.g. «8-32 UNC × 5/8" (15.9 mm)») with base, plate and thread in the flange; when no commercial length fits, FeedLab proposes one or two flat washers under the head; at 24 GHz with a thin plate a single warning covers head and counterbore | 🔩 Assembly · 📄 Drawing & STEP | §13.1, §13.5 |
 | **1.0.4 · CNC machining, Option 1 = solid cylinder**: a single outer cylinder over the whole length, as wide as the end of the 1st cone, with the plate → feed screws from below in blind holes; previews of both options and clearly visible CNC options | 📐 Feed design | §8.3 |
@@ -350,7 +358,7 @@ The window has two parts:
 
 ### 5.3 The invitation to validate
 
-Every **5 changes** to the design (dimensions, material, illumination, base, assembly…) a notice appears for a few seconds inviting you to run a simulation in the 🖥️ Full-wave openEMS tab: it is slower but more accurate than the fast simulator, validates the data and shows whether the two results converge. It is only a reminder.
+Every **5 changes to the feed geometry** (feed type, band, inner dimensions, wall thickness) a notice appears for a few seconds inviting you to run a simulation in the 🖥️ Full-wave openEMS tab: it is slower but more accurate than the fast simulator, validates the data and shows whether the two results converge. It is only a reminder. Screws, holes, mounting scheme, base, CNC options and material do not count: they do not change the simulation (from 1.1.0).
 
 ### 5.4 An interface that answers at once
 
@@ -539,7 +547,7 @@ Choose the feed in **Feed to design** and press **➡️ Use this feed**: the fe
 |---|---|
 | **Feed type** | every feed, in alphabetical order; changing it here is the same as "Use this feed" |
 | **Wall thickness (mm)** | metal wall of the feed (proposed from the band, never less than 2 mm) |
-| **Feed base thickness (mm)** | empty = **automatic** (at least 2.5 mm, more if holes, pins and screws need it); minimum 1 mm. Threads and screw lengths adapt; the thickness is highlighted in the feed section |
+| **Feed base thickness (mm)** | empty = **automatic** (at least 2.5 mm, more if holes, pins and screws need it); minimum 1 mm. Threads and screw lengths adapt; the thickness is highlighted in the feed section. With a solid body down to the bottom (Option 1) there is no base: the field is off and reads «no base: bottom of the solid cylinder» (1.1.0) |
 | **Internal dimensions** | they depend on the feed. Every field has the name of the dimension in your language and the symbol shown on the section (e.g. «cone length · flare_length»); **lengths in blue, diameters in green, flare angles in red** |
 | **input_length** | lengthens the straight input waveguide: longer feed, same performance (useful to make room for the screws) |
 | **Flare angles** | changing an angle recomputes the cone length; the diameters stay |
@@ -566,10 +574,20 @@ Next to the side section there is the **View from the mouth** (1.0.2): the feed 
 
 | Field | Choices | Effect |
 |---|---|---|
-| **Outer profile** | Constant wall · Option 1: solid cylinder up to the end of the 1st cone · Option 2: tapered outside without recesses | simpler and cheaper on the lathe or CNC; metal is only added outside |
+| **Outer profile** | Constant wall · Option 1 · Option 2 (they depend on the feed, see below) | simpler and cheaper on the lathe or CNC; metal is only added outside |
 | **Outer fillet radius (mm)** | 0 = sharp edges | rounds the outer edges; it shrinks by itself where the wall would become too thin |
 
-With **Option 1** (from 1.0.4) the feed is a single cylinder as wide as the end of the 1st cone, over its whole length: the base is the bottom of the cylinder and the plate → feed screws go in from below into deep blind holes in the solid metal, as in IZ0JNY's 24 GHz W2IMU feed. Next to the choices a small preview shows both options.
+With **Option 1** (from 1.0.4) the feed is a single cylinder as wide as the end of the 1st cone, over its whole length: the base is the bottom of the cylinder and the plate → feed screws go in from below into deep blind holes in the solid metal, as in IZ0JNY's 24 GHz W2IMU feed. Next to the choices a small preview shows both options; from 1.1.0 you can also **click the picture** to choose.
+
+From **1.1.0** FeedLab shows **only the options that really change the part** for the chosen feed and band; when none does, the box just says **«No options available»** and the fillet radius is left. The options depend on the feed:
+
+| Feed | Option 1 | Option 2 |
+|---|---|---|
+| W2IMU, Skobelev, Pickett-Potter, Dual-Flare | solid cylinder up to the end of the 1st cone | tapered outside without recesses |
+| Coffee-can, VE4MA, Chaparral and straight-tube feeds on the base | solid body as wide as the base and the plate, up to the choke or the mouth | conical transition from the rim of the base to the rim of the choke or of the mouth |
+| Axial Corrugated | solid body as wide as the base and the plate, up to the corrugated disc | conical transition from the base to the corrugated disc |
+
+With the screws from the feed side the space above the base is needed for the screw heads, so the options that widen the body are not there. When the solid body reaches the bottom, the base is the bottom of the body and its thickness is not chosen.
 
 The **inside never changes**: the electrical performance stays the same.
 
@@ -765,7 +783,8 @@ From **1.0.4** the options are split into **four tabs**: **🕳️ Feed-base hol
 | **4 plate → feed screws (in the 4 free spots)** | active with the "plate screwed to the feed base" scheme | 24 GHz M2.5 or M2, 10 GHz M3 or M4; length = 2 × plate thickness |
 | **Screw head** | **Automatic: socket head; on thin plates M2 Phillips pan head** (1.0.3) | at 24 GHz, when less than 0.8 mm would be left under a socket-head counterbore, it uses M2 (2-56 UNC) Phillips pan-head screws ISO 7045, Ø4.0 × 1.6 mm, in a Ø4.4 × 1.7 mm counterbore; by hand: Socket head in a counterbore (ISO 4762), Phillips pan head in a counterbore (ISO 7045; M2.5 with a warning), Flat countersunk Phillips head (ISO 7046) |
 | **Plate screw counterbore: diameter / depth** | standard for the head (M2.5: 5.5 × 2.5) | editable |
-| **Holes for the alignment pins** | active with MIL flanges | through the plate, 3 mm into the base |
+| **Waveguide screw (metric or inch)** (1.1.0, Waveguide → plate screws tab) | the standard screw of the flange (e.g. «M3 — standard for the flange WR-42») | every metric and UNC screw, whatever the Metric/Inch choice; yellow warning if it does not pass through the flange holes, if the play is minimal or if it is smaller than the standard; holes, recommended screws, 3D, PDF and feasibility follow the choice |
+| **Holes for the alignment pins** | active with MIL flanges | through the plate; in the base a blind hole only where the pin reaches, which sticks out 2.54 mm like real pins (1.1.0) |
 | **Plate outer size (mm, empty = automatic)** | as the flange, larger if the plate screws need it (WR-42 + M2.5: 25.5 mm) | you can type your own (for example 27.86) |
 | **Outer corner radius (mm)** | 2 mm (square plates) | |
 | **Plate thickness (mm, empty = computed λ/4)** | the computed λ/4 | it changes **only if you set it**; a thicker body has a pocket on the feed side |
@@ -816,11 +835,11 @@ The **From below (waveguide side)** view looks at the stack from the WR waveguid
 
 Below, the **hole table** compares flange, plate and base **hole by hole**: position, kind of hole, screw and result. When everything matches it says "The *n* holes line up in waveguide flange, plate and feed base (largest offset … mm) and every screw fits its through holes"; otherwise **Holes to check** with the reason (hole missing in a part, through hole too narrow for the screw). With a scheme without holes the table does not appear.
 
-### 13.5 🛠️ Mechanical feasibility: ready for production? (1.0.3, button from 1.0.4)
+### 13.5 🛠️ Mechanical feasibility: ready for production? (1.0.3, in 📦 Project outputs from 1.1.0)
 
 ![«Ready for production» check with the result of each item]({IMG}/s53_mount_check.jpg)
 
-Below the recommended screws, the **🛠️ Check mechanical feasibility** button (1.0.4) opens the **🛠️ Mechanical feasibility: ready for production?** box: once open it follows every change until you press **Hide**. The box tells you at a glance whether plate and feed can go to the workshop as they are. The same check is on an extra page of the **assembly PDF**.
+From **1.1.0** the check is at the top of the **📦 Project outputs** tab (§17.1). The **🛠️ Check mechanical feasibility** button opens the **🛠️ Mechanical feasibility: ready for production?** box: once open it follows every change until you press **Hide**. The box tells you at a glance whether plate and feed can go to the workshop as they are. The same check is on an extra page of the **assembly PDF**.
 
 - **Green, «Ready for production»**: every item is fine.
 - **Yellow, «Can be produced, with warnings»**: it can be built, but something needs a look.
@@ -840,9 +859,9 @@ Below the recommended screws, the **🛠️ Check mechanical feasibility** butto
 
 Each item also says what it measured: in mm, with inches in brackets when the screws are UNC.
 
-### 13.6 💶 What does it cost to make? Price ESTIMATE and quote (1.0.4)
+### 13.6 💶 What does it cost to make? Price ESTIMATE and quote (1.0.4, in 📦 Project outputs from 1.1.0)
 
-Below the mechanical feasibility a box estimates what it costs to have the **feed** and the **λ/4 plate** machined. FeedLab computes the estimate from the 3D model (volume, surfaces, holes, material and the general tolerance of the drawing), without contacting any service. The table gives one indicative figure per part and the **total feed + plate**, for **Asia**, **Europe** and **USA**, with **1 piece** and **10 pieces (each)**.
+From **1.1.0** the box is at the bottom of the **📦 Project outputs** tab, below the documents; it appears once the waveguide is chosen in the sidebar. It estimates what it costs to have the **feed** and the **λ/4 plate** machined. FeedLab computes the estimate from the 3D model (volume, surfaces, holes, material and the general tolerance of the drawing), without contacting any service. The table gives one indicative figure per part and the **total feed + plate**, for **Asia**, **Europe** and **USA**, with **1 piece** and **10 pieces (each)**.
 
 > **It is only an ESTIMATE**, not a quote: the real price comes from the workshop when you upload the package. VAT and shipping excluded.
 
@@ -1011,6 +1030,8 @@ Available for open waveguide, W2IMU, Skobelev, Pickett-Potter. Each study has it
 
 Choose which documents to generate (**✅ Select all** at the top ticks them all for the complete package), press **⚙️ Generate** and download the files one by one or all together with **⬇️ Download all (ZIP)**. Every document shows feed, band, dish and material at the top, and the FeedLab version and UTC date at the bottom.
 
+From **1.1.0** the tab follows the order of work: at the top **🛠️ Check mechanical feasibility** (§13.5), then the choice of documents and **⚙️ Generate**, at the bottom **💶 What does it cost to make?** (§13.6).
+
 | Document | Content |
 |---|---|
 | **📄 Complete project report (PDF)** | cover with the main results, fast simulations, dish, feed drawing, plate, assembly, openEMS and table of all data |
@@ -1159,6 +1180,8 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» Below the button there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
+
+A summary in 11 steps; the same work, screen by screen, is in the tutorial of chapter 26.
 
 1. **Sidebar:** Band **24.048 GHz**, material **Brass silver-plated** (instead of the Aluminium 6082/6061 T6 offered at start-up; Brass CuZn39Pb3 is fine too), waveguide **WR-42**, base **Square** or **Circular**.
 2. **Guided procedure:** catalogue → **Channel Master** → **Type 243 2.4 m**; goal **Maximum G/T**; illumination **Automatic** or for example 12 dB; **🔎 Find the best feed** → **Dual-Flare** → **➡️ Use this feed**.
@@ -1322,5 +1345,176 @@ The page also has a **Measurements** table to be filled with the results of amat
 | **Counterbore / countersink** | flat-bottomed seat for a cylindrical head / conical seat for a flat head |
 | **6H, H7, m6** | ISO tolerance classes for internal threads, holes and pins |
 | **Sun noise / Y** | ratio between the noise pointing at the Sun (or the ground) and the cold sky |
+
+## 26. Step-by-step tutorial: 24 GHz W2IMU with a solid body down to the plate
+
+In this chapter we build a complete project from start to finish, screen by screen: a **W2IMU dual-mode feed at 24.048 GHz** for the **240 cm Channel Master Type 243** offset dish, with the outside CNC-machined as a **solid body down to the plate** (Option 1), the **λ/4 plate screwed to the feed base with 4 M2 socket screws in counterbores**, the **full-wave check with openEMS at 100 cells/λ** and finally the **files for the CNC shop** (STEP, PDF and the package for a quote). All pictures are real captures of FeedLab {VERSION}; the numbers you see are the ones you get by repeating the same steps.
+
+### 26.1 Frequency: the band
+
+In the sidebar open **Band** and choose **24.048 GHz (1.2cm)**. FeedLab shows the wavelength straight away, λ = 12.466 mm: every dimension of the feed scales with λ.
+
+![Sidebar: band 24.048 GHz, λ = 12.466 mm]({IMG}/tut_t01_band.jpg)
+
+### 26.2 Feed material
+
+Still in the sidebar choose **Feed material**. For a CNC-milled part **Aluminium 6082/6061 T6** is the most common and cheapest choice: under the menu FeedLab shows the conductivity σ and the skin depth δ at this frequency, which go into the loss calculation. The input waveguide (**WR-42**) and the base shape (**Square**, like the flange) stay as proposed for the band.
+
+![Material Aluminium 6082/6061 T6, WR-42 waveguide, square base]({IMG}/tut_t01b_material.jpg)
+
+### 26.3 The dish
+
+In the **🧭 Guided procedure** tab, under **Dish**, keep **Commercial catalogue (datasheets)**, choose **Manufacturer → Channel Master** and **Model → Channel Master Type 243 2.4 m**. The dish data appear on the right: offset, D 2400 mm, equivalent f/D seen by the feed **0.691**, subtended angle **79.6°**, gain at 60 % and Ruze loss for the surface accuracy. Polarisation **Linear**, goal **Maximum G/T (RX, EME, sun)**, means of construction **Lathe / CNC**.
+
+![Guided procedure: Channel Master Type 243 2.4 m, equivalent f/D 0.691]({IMG}/tut_t02_dish.jpg)
+
+### 26.4 Illumination
+
+**Dish illumination → Automatic (recommended)**: FeedLab picks the best edge taper for the G/T goal. For an exact taper choose *Edge taper chosen by me* and move the slider.
+
+![Automatic dish illumination]({IMG}/tut_t03_illumination.jpg)
+
+### 26.5 The feed: ranking and choice of the W2IMU
+
+Press **🔎 Find the best feed**: FeedLab designs and simulates every feed type for this dish and ranks them. In the ranking menu choose **W2IMU dual-mode** (even if it is not first: here we want this very feed) and press **➡️ Use this feed**.
+
+![Feed ranking for the Channel Master 243 and choice of the W2IMU dual-mode]({IMG}/tut_t04_ranking.jpg)
+
+The sidebar now sums up the chosen dish and feed.
+
+![Sidebar with the D 2400 mm offset dish and the W2IMU dual-mode feed]({IMG}/tut_t05_sidebar.jpg)
+
+### 26.6 Feed design
+
+The **📐 Feed design** tab shows the computed dimensions (input waveguide diameter, aperture diameter, cone half-angle and length, phasing section), the axial section and the view from the mouth.
+
+![Feed design of the W2IMU at 24.048 GHz]({IMG}/tut_t06_design.jpg)
+
+### 26.7 CNC outside: solid body down to the plate (Option 1)
+
+Open **🛠️ CNC machining of the outside**: the thumbnails show only the options that really give a different part. *Constant wall* (the tube follows the inside) is selected at first.
+
+![Options for CNC machining of the outside]({IMG}/tut_t07_cnc.jpg)
+
+Click the **Option 1: solid cylinder up to the end of the 1st cone** thumbnail (or its button): on the W2IMU, which has a single cone, the outside becomes a solid cylinder over the whole length, like a feed turned from solid bar. The inside does not change, so the electrical performance stays the same.
+
+![Option 1 chosen: solid cylinder over the whole length]({IMG}/tut_t08_cnc_option1.jpg)
+
+With the solid body all the way down **there is no separate base any more**: the *Feed base thickness* field is disabled and reads "no base: bottom of the solid cylinder". The plate screws will go into blind holes in the bottom of the cylinder. In the notes under the section FeedLab confirms the total length (74.28 mm) and the outer diameter (Ø25.85 mm).
+
+![Feed dimensions: base merged into the solid cylinder]({IMG}/tut_t09_base_merged.jpg)
+
+### 26.8 Fast simulation, pattern and 3D model
+
+The **📈 Simulation & S11** tab computes in a few seconds (mode matching) S11, radiation patterns, efficiency on the dish and phase centre.
+
+![Fast simulation: S11 over the band]({IMG}/tut_t10_sim.jpg)
+
+![Radiation patterns in the E and H planes]({IMG}/tut_t11_sim_pattern.jpg)
+
+![Efficiency on the dish and phase centre]({IMG}/tut_t12_sim_eff.jpg)
+
+**🌐 3D pattern** shows the feed pattern and the illuminated dish; **🧊 3D model** the real part, already with the solid body (drag to rotate, Ctrl + wheel to zoom).
+
+![3D pattern of the feed]({IMG}/tut_t13_lobe3d.jpg)
+
+![3D model of the feed with the solid body]({IMG}/tut_t14_model3d.jpg)
+
+### 26.9 Assembly: plate screwed on with M2 screws in counterbores
+
+In the **🔩 Assembly** tab choose **Screws → Metric (M)** and the scheme **Plate screwed to the feed base with counterbored screws (waveguide screwed into the plate)**: the WR-42 waveguide screws into the plate (flange holes tapped M3 in the plate) and 4 socket screws, heads in the plate counterbores on the waveguide side, hold the plate to the feed. On the right, the section of the scheme with the part numbers.
+
+![Assembly scheme: plate screwed to the feed base with counterbored screws]({IMG}/tut_t15_mount_scheme.jpg)
+
+Open **⚙️ Advanced: holes, threads, counterbores, screws, plate**. The first tab, *Feed-base holes*, sums up the holes FeedLab set by itself.
+
+![Advanced: feed-base holes]({IMG}/tut_t16_mount_adv_holes.jpg)
+
+In the **🔩 Waveguide → plate screws** tab the WR-42 flange screws (M3) stay, tapped in the plate.
+
+![Waveguide screws tapped in the plate]({IMG}/tut_t17_mount_guide_screws.jpg)
+
+In the **🟣 Plate → feed screws** tab keep *4 plate → feed screws (in the 4 free spots)* ticked, choose **M2** and the head **Socket head in a counterbore (ISO 4762)**. FeedLab proposes the standard counterbore (Ø4.4 × 2.1 mm). The yellow box tells how much material is left under the head: it is a warning, not an error; for more margin you can choose the countersunk flat head.
+
+![Plate → feed screws: M2 socket heads in counterbores]({IMG}/tut_t18_mount_m2.jpg)
+
+The **⬛ Plate: size** tab shows the outer size of the plate, which with Option 1 is as wide as the cylinder (25.85 mm), and its λ/4 thickness (3.59 mm).
+
+![Plate size]({IMG}/tut_t19_mount_plate_size.jpg)
+
+Below, **Recommended screws** gives the screws to buy in commercial lengths: M3×8 socket screws for the waveguide (with a washer) and **4 × M2×10 ISO 4762** for the plate, with the length of thread working in the feed. The two 3D views show the plate and the drilled bottom of the feed.
+
+![Recommended screws in commercial lengths]({IMG}/tut_t20_mount_screws.jpg)
+
+![Plate and drilled feed in 3D]({IMG}/tut_t21_mount_3d.jpg)
+
+The **🔍 3D detail of the plate – feed coupling** shows the screws in place, also from below, and the hole table.
+
+![3D detail of the coupling]({IMG}/tut_t22_mount_detail.jpg)
+
+![Detail from below: M2 heads in the counterbores]({IMG}/tut_t23_mount_detail_below.jpg)
+
+![Hole table]({IMG}/tut_t24_mount_holes.jpg)
+
+### 26.10 WR plate and drawing
+
+The **🔲 WR plate** tab gives the dimensions of the λ/4 plate (WR-42 rectangular opening → round feed) and its files.
+
+![λ/4 WR-42 plate]({IMG}/tut_t25_plate.jpg)
+
+In **📄 Drawing & STEP** check material, title and general tolerance (±0.1 mm at 24 GHz) and press **📄 Create PDF**.
+
+![Drawing & STEP of the feed]({IMG}/tut_t26_drawing.jpg)
+
+### 26.11 Full-wave check with openEMS at 100 cells/λ
+
+Open **🖥️ Full-wave openEMS**. In the **① openEMS installation** tab FeedLab checks that openEMS is installed (the first time, follow the instructions in the same tab, see chapter 16).
+
+![openEMS installed]({IMG}/tut_t27_openems_install.jpg)
+
+In the **② New analysis** tab set: **Single simulation**, band ±10 %, 3 pattern frequencies, end of simulation −40 dB, **100 cells per λ** (the recommended value for this band), full sphere at f0, air around the feed 0.5 λ, 20 cells per λ in air, grading 1.4 and **Symmetry → half model (PEC wall x = 0)**: for a rotationally symmetric feed it gives the same result as the whole model with half the RAM and time.
+
+![New openEMS analysis: 100 cells/λ, half model]({IMG}/tut_t28_openems_new.jpg)
+
+Further down FeedLab estimates cells, RAM and run time; press **▶️ Start in background**. The simulation runs while you keep using the app; for this feed it is about 31 million cells and, by FeedLab's estimate, about 6 hours on a typical desktop PC.
+
+![Resource estimate and start of the simulation]({IMG}/tut_t29_openems_new2.jpg)
+
+### 26.12 openEMS results
+
+When the simulation has finished the **③ Simulations** tab marks it as completed.
+
+![openEMS simulation completed]({IMG}/tut_t32_openems_done.jpg)
+
+In the **④ Results** tab choose the simulation: FeedLab shows the full-wave S11, radiation patterns, efficiency on the dish and the comparison with the fast simulator. For this feed: **S11 −28.6 dB** at 24.048 GHz (below −20 dB from 21.93 to 26.45 GHz), **efficiency on the dish 70.9 %**, feed directivity 14.84 dBi, gain 54.14 dBi, G/T 33.32 dB/K, phase centre +1.07 mm. The full-wave S11 (solid line) follows the fast simulator (dashed): the design is confirmed before cutting metal. This simulation (28.3 million cells) took 54 minutes on a fast computer.
+
+![openEMS results: full-wave S11]({IMG}/tut_t33_openems_results.jpg)
+
+![openEMS results: radiation patterns]({IMG}/tut_t34_openems_results2.jpg)
+
+![openEMS results: efficiency and comparison]({IMG}/tut_t35_openems_results3.jpg)
+
+### 26.13 The files for the CNC
+
+In the **📦 Project outputs** tab there are three steps, in this order. First: **🛠️ Check mechanical feasibility**, which checks thicknesses, holes, counterbores, threads and screws of feed and plate.
+
+![Mechanical feasibility: ready for production?]({IMG}/tut_t36_feasibility.jpg)
+
+![Mechanical feasibility, detail]({IMG}/tut_t37_feasibility2.jpg)
+
+Second: tick **✅ Select all (complete package)** and press **⚙️ Generate**: FeedLab prepares PDF drawings, STEP, STL, report and project files, to download one by one or all together in a ZIP.
+
+![Choice of the files to generate]({IMG}/tut_t38_outputs_select.jpg)
+
+![Generated files ready to download]({IMG}/tut_t39_outputs_files.jpg)
+
+Third: **💶 What does it cost to make?** gives a price ESTIMATE for feed and plate (1 piece and 10 pieces, Asia, Europe, USA); **📦 Prepare the package (STEP + PDF)** makes the ZIP with the two STEP files and the two PDFs to upload to an online CNC service for a real quote.
+
+![Price estimate]({IMG}/tut_t40_cost.jpg)
+
+![STEP + PDF package for the quote]({IMG}/tut_t41_package.jpg)
+
+The feed is designed, checked full-wave and ready for the shop. Once the part is built, load the measured S11 and the Sun noise in the **🧪 Measurements vs simulation** tab (chapter 18).
+
 
 *FeedLab is free software (GNU GPL v3.0 or later), © 2026 Ivan De Cesaris, IZ0JNY, with no warranty of any kind: the results are design estimates to be verified with full-wave simulation and measurements. Sources: W1GHZ Online Microwave Antenna Book, OE2IGL design guide, Balanis, Kildal and the works listed in the Credits tab.*

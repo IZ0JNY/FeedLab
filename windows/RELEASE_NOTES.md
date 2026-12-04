@@ -1,3 +1,33 @@
+## FeedLab 1.1.0 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-1.1.0.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.1.0-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.1.0-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Lavorazione CNC dell'esterno: solo le proposte che cambiano il pezzo.** Se non ce n'è nessuna FeedLab scrive «Non ci sono opzioni disponibili». Si sceglie anche cliccando sulla miniatura.
+- **Proposte CNC nuove per coffee-can, VE4MA, Chaparral, corrugato assiale e feed a tubo dritto**: corpo pieno largo quanto la base e la piastrina, oppure raccordo conico dal bordo della base al choke, al disco corrugato o alla bocca. Interno invariato.
+- **Nessuna base con il corpo pieno fino in fondo**: lo spessore della base non si sceglie più, le viti della piastrina vanno in fori ciechi nel fondo del cilindro.
+- **Vite guida → piastrina a scelta** tra tutte le viti metriche e UNC, con avvisi gialli.
+- **Pin delle flange tonde (47–134 GHz) corti come quelli veri** (2,54 mm) e spaccato del montaggio tondo.
+- **📦 Output di progetto in ordine**: 1) fattibilità meccanica, 2) Genera i file, 3) stima del prezzo e pacchetto per il preventivo.
+- **3D che ruotano in tutte le direzioni**, lobo 3D intero, avviso giallo per il corrugato assiale a 122/134 GHz, invito a openEMS solo quando cambia la geometria del feed.
+- **💙 Sostieni FeedLab** nei Credits: donazione con PayPal (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 € o offerta libera).
+- **Manuali IT/EN con un tutorial passo passo** (capitolo 26): un W2IMU a 24 GHz per una parabola da 240 cm, dalla banda ai file per la CNC, con corpo pieno, viti M2 in lamatura e verifica openEMS a 100 celle/λ.
+
+### 🇬🇧 What's new
+- **CNC machining of the outside: only the options that change the part.** When none does, FeedLab says «No options available». You can also choose by clicking the thumbnail.
+- **New CNC options for coffee-can, VE4MA, Chaparral, Axial Corrugated and straight-tube feeds**: solid body as wide as the base and the plate, or a conical transition from the edge of the base to the choke, the corrugated disc or the mouth. Inside unchanged.
+- **No base with the solid body all the way down**: the base thickness is no longer chosen, the plate screws go into blind holes in the bottom of the cylinder.
+- **Waveguide → plate screw of your choice** among all metric and UNC screws, with yellow warnings.
+- **Round-flange pins (47–134 GHz) as short as real ones** (2.54 mm) and a round assembly cut-away.
+- **📦 Project outputs in order**: 1) mechanical feasibility, 2) Generate the files, 3) price estimate and package for the quote.
+- **3D views that rotate in every direction**, whole 3D pattern, yellow warning for the Axial Corrugated at 122/134 GHz, openEMS invitation only when the feed geometry changes.
+- **💙 Support FeedLab** in the Credits: PayPal donation (Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100 or any amount).
+- **IT/EN manuals with a step-by-step tutorial** (chapter 26): a 24 GHz W2IMU for a 240 cm dish, from the band to the files for the CNC, with a solid body, M2 screws in counterbores and an openEMS check at 100 cells/λ.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 1.0.4 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.4.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.4-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.4-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
