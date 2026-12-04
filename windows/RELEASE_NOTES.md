@@ -1,3 +1,31 @@
+## FeedLab 1.0.4 per Windows e Linux / for Windows and Linux
+
+**Installazione / Installation:** Windows: `FeedLab-Setup-1.0.4.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.4-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.4-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.
+
+### 🇮🇹 Novità
+- **Viti metriche di default a 10 e 24 GHz** (flange quadrate); con le flange rotonde da 47 GHz restano le UNC. La scelta fatta a mano resta anche cambiando banda.
+- **Scheda 🔩 Montaggio riorganizzata**: opzioni avanzate in quattro schede (fori della base, viti guida → piastrina, viti piastrina → feed o pin, misure della piastrina) con piccole sezioni che mostrano cosa cambia; il controllo di produzione si apre col pulsante «🛠️ Verifica la fattibilità meccanica».
+- **💶 Quanto costa farlo?**: STIMA del prezzo di feed e piastrina (Asia, Europa, USA; 1 e 10 pezzi), pacchetto ZIP con STEP e PDF per il preventivo ed elenco di officine CNC online. FeedLab non invia nessun file.
+- **Lunghezza vera delle viti** nella nota del disegno, con rondelle piane quando nessuna lunghezza commerciale va bene; a 24 GHz con piastrina sottile un solo avviso per testa e lamatura.
+- **Lavorazione CNC**: Proposta 1 = cilindro pieno per tutta la lunghezza (viti piastrina → feed da sotto), anteprime delle proposte, opzioni ben visibili.
+- **Base del feed** automatica da 2,5 mm, evidenziata nella sezione del feed.
+- **3D**: lobo 3D e parabola illuminata visibili anche su Windows; 3D del feed e della piastrina lisci con gli spigoli, senza assi; la rotella scorre sempre la pagina (Ctrl + rotella per lo zoom); modello 3D e disegno aggiornati subito dopo la scelta dello schema.
+- Correzioni: quote leggibili nei disegni a 122 GHz; manuali IT/EN aggiornati.
+
+### 🇬🇧 What's new
+- **Metric screws by default at 10 and 24 GHz** (square flanges); round flanges from 47 GHz keep UNC. A choice made by hand is kept when you change band.
+- **Reorganised 🔩 Assembly tab**: advanced options in four tabs (base holes, waveguide → plate screws, plate → feed screws or pins, plate sizes) with small sections showing what changes; the production check opens with the «🛠️ Check mechanical feasibility» button.
+- **💶 What does it cost to make?**: price ESTIMATE of feed and plate (Asia, Europe, USA; 1 and 10 pieces), ZIP package with STEP and PDF for the quote and a list of online CNC workshops. FeedLab sends no file.
+- **True screw length** in the drawing note, with flat washers when no commercial length fits; at 24 GHz with a thin plate a single warning for head and counterbore.
+- **CNC machining**: Option 1 = solid cylinder over the whole length (plate → feed screws from below), previews of the options, clearly visible options.
+- **Feed base** automatic from 2.5 mm, highlighted in the feed section.
+- **3D**: 3D pattern and illuminated dish visible on Windows too; smooth feed and plate 3D views with edges, without axes; the wheel always scrolls the page (Ctrl + wheel to zoom); 3D model and drawing updated right after choosing the scheme.
+- Fixes: readable dimensions in the 122 GHz drawings; IT/EN manuals updated.
+
+Requisiti / Requirements: Windows 10/11 64-bit; Linux x86_64 (glibc 2.31+).
+
+---
+
 ## FeedLab 1.0.3 per Windows e Linux / for Windows and Linux
 
 **Installazione / Installation:** Windows: `FeedLab-Setup-1.0.3.exe` (senza diritti di amministratore / no admin rights) oppure / or `FeedLab-1.0.3-portable.zip` → `FeedLab.bat`. Linux: `FeedLab-1.0.3-x86_64.AppImage` (`chmod +x`, poi doppio clic / then double-click). Controllo del file scaricato / check the download: `SHA256SUMS.txt`.

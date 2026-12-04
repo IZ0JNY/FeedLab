@@ -1,4 +1,11 @@
-# Modifiche per la prossima versione (1.0.4)
+# Modifiche per la prossima versione (1.0.5)
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 1.0.4 (pubblicata)
 
 | # | Richiesta | Stato |
 |---|---|---|
