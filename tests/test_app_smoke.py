@@ -165,9 +165,12 @@ def test_square_flange_feed_counterbore_in_plate_tab(isolated):
         assert not at.exception, _errors(at)
         assert not [e.value for e in at.error]
         assert at.session_state["mount_cfg"]["wg"] == "WR-42"
-    # UNC by default (as the waveguide flanges); «Metriche» really switches to metric screws
-    assert at.session_state["mount_sys"] == "imperial" and at.session_state["mount_cfg"]["system"] == "imperial"
-    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"   # metric name, converted to UNC in mount()
+    # metric by default at 24 GHz (square flange, Ivan 1.0.4); «Pollici» really switches to UNC screws
+    assert at.session_state["mount_sys"] == "metric" and at.session_state["mount_cfg"]["system"] == "metric"
+    assert at.session_state["mount_cfg"]["plate_tap"] and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"
+    at.radio(key="mount_sys").set_value("imperial").run()
+    assert not at.exception, _errors(at)
+    assert at.session_state["mount_cfg"]["system"] == "imperial" and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"   # metric name, converted to UNC in mount()
     at.radio(key="mount_sys").set_value("metric").run()
     assert not at.exception, _errors(at)
     assert at.session_state["mount_cfg"]["system"] == "metric" and at.session_state["mount_cfg"]["plate_screw"] == "M2.5"

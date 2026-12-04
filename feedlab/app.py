@@ -385,6 +385,23 @@ def polar_fig(p: patterns.Pattern, title: str, floor: float = -40, dish_fD: floa
     return fig
 
 
+def _grid_mesh(X, Y, Z, C, **kw):
+    """A coloured surface on a grid (lobe, illuminated dish) as a Mesh3d instead of go.Surface.
+
+    Ivan, 2026-12-04 (1.0.3 on Windows): the 3D lobe and the illuminated dish were empty (only the colour bar and
+    the legend), the meshes of the feed were fine. go.Surface goes through a different WebGL renderer than Mesh3d;
+    in FeedLab's window (WebView2) it drew nothing, and the whole scene with it. Same grid, two triangles per cell,
+    colour from `C` (intensity); the 3D views that always worked use only Mesh3d and lines."""
+    X, Y, Z, C = (np.asarray(a, dtype=float) for a in (X, Y, Z, C))
+    nr, nc = X.shape
+    a = (np.arange(nr - 1)[:, None] * nc + np.arange(nc - 1)[None, :]).ravel()
+    i = np.concatenate([a, a + 1])
+    j = np.concatenate([a + 1, a + nc + 1])
+    k = np.concatenate([a + nc, a + nc])
+    return go.Mesh3d(x=X.ravel(), y=Y.ravel(), z=Z.ravel(), i=i, j=j, k=k, intensity=C.ravel(),
+                     intensitymode="vertex", flatshading=False, **kw)
+
+
 def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     th = np.radians(p.theta_deg)
     ph = np.radians(np.arange(0, 361, 4))
@@ -394,8 +411,9 @@ def lobe3d_fig(p: patterns.Pattern, floor: float = -35):
     db = 10 * np.log10(P + 1e-12)
     R = np.clip(db - floor, 0, None) / -floor
     X, Y, Z = R * np.sin(T) * np.cos(PH), R * np.sin(T) * np.sin(PH), R * np.cos(T)
-    fig = go.Figure(go.Surface(x=X, y=Y, z=Z, surfacecolor=np.clip(db, floor, 0), colorscale="Turbo",
-                               cmin=floor, cmax=0, colorbar=dict(title="dB")))
+    fig = go.Figure(_grid_mesh(X, Y, Z, np.clip(db, floor, 0), colorscale="Turbo", cmin=floor, cmax=0,
+                               colorbar=dict(title="dB"), hovertemplate="%{intensity:.1f} dB<extra></extra>",
+                               lighting=dict(ambient=0.75, diffuse=0.5, specular=0.1)))
     fig.update_layout(height=560, scene=dict(aspectmode="data", xaxis_title="x (piano E)", yaxis_title="y (piano H)",
                                              zaxis_title="z (verso il riflettore)"),
                       title="Lobo di irradiazione 3D del feed (normalizzato)")
@@ -582,8 +600,9 @@ def _section_mark_traces(fig, geo):
                                  showlegend=False, meta={"fl": k}, name=k, **hover), row=1, col=col)
 
     for k, segs in section_marks.marks(geo).items():
-        v = float(geo.params.get(k, 0) or 0)
+        v = float(geo.params.get("flange_thickness" if k == "base_t" else k, 0) or 0)
         name = i18n.tr("spessore della parete") + " · wall" if k == "wall" else \
+            i18n.tr("spessore della base del feed") if k == "base_t" else \
             (f"{i18n.tr(PARAM_NAMES[k])} · {k}" if k in PARAM_NAMES else k)
         val = f"{v:.2f}°" if k.endswith("_deg") else f"{v:.4f} mm"
         hover = dict(hovertemplate=f"<b>{html.escape(name)}</b><br>{val}<extra></extra>",
@@ -644,7 +663,8 @@ def _section_hover_js():
     const t = lab.innerText.trim();
     let m = t.match(/·\s*([A-Za-z0-9_]+)\s*\((?:mm|°)\)\s*$/);
     if (m) return m[1];
-    return /^(Spessore parete|Wall thickness) \(mm\)$/.test(t) ? 'wall' : null;
+    if (/^(Spessore parete|Wall thickness) \(mm\)$/.test(t)) return 'wall';
+    return /^(Spessore base del feed|Feed base thickness) \(mm\)$/.test(t) ? 'base_t' : null;
   };
   const plot = () => {
     for (const gd of D.querySelectorAll('.js-plotly-plot'))
@@ -1248,7 +1268,7 @@ with tabs[0]:
             X, Y = _R * RR * np.cos(PP), _R * RR * np.sin(PP)
             Z = (X ** 2 + Y ** 2) / (4 * _f)
             C = np.interp(RR, _rho, _lev)
-            fd3 = go.Figure(go.Surface(x=X / 1000, y=Y / 1000, z=Z / 1000, surfacecolor=C, cmin=-20, cmax=0,
+            fd3 = go.Figure(_grid_mesh(X / 1000, Y / 1000, Z / 1000, C, cmin=-20, cmax=0,
                                        colorscale=[[0, "#14143c"], [0.35, "#3b4cc0"], [0.6, "#d4a017"], [1, "#fff6b0"]],
                                        colorbar=dict(title="dB", len=0.7), showscale=True,
                                        lighting=dict(ambient=0.75, diffuse=0.5), hoverinfo="skip"))
@@ -1360,7 +1380,7 @@ with tabs[1], contextlib.suppress(_Skip):
         if not isinstance(geo, geometry.RectHornGeometry):
             st.number_input("Spessore base del feed (mm)", min_value=1.0, max_value=30.0, step=0.5,
                             key="base_t_in", placeholder=i18n.tr("automatico") + f" ({geo.params.get('flange_thickness', 0):.2f})",
-                            help="vuoto = automatico (quanto serve ai fori filettati della flangia); minimo 1 mm. "
+                            help="vuoto = automatico (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. "
                                  "Più sottile: i fori filettati diventano passanti e il filetto utile è lo spessore")
         editable = {k: v for k, v in geo.params.items() if isinstance(v, (int, float)) and k not in ("wall", "rings", "flange_diam", "flange_thickness", "outer_fillet_R")}
         newv = {}
@@ -2256,10 +2276,15 @@ with tabs[6], contextlib.suppress(_Skip):
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
-            if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
-                S["mount_sys"] = "imperial"
+            # default screws: metric with the square flanges (10, 24 GHz…, Ivan 1.0.4), UNC with the round MIL flanges
+            # from 47 GHz (4-40, as the flanges). The default follows the band until the user picks one himself.
+            _sys_def = "imperial" if fl.shape == "round" else "metric"
+            if "mount_sys" not in S or (S.get("_mount_sys_auto", True) and S["mount_sys"] != _sys_def):
+                S["mount_sys"] = _sys_def
+                S["_mount_sys_auto"] = True
             system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
-                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
+                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x],
+                              on_change=lambda: S.__setitem__("_mount_sys_auto", False))
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
             _rec = mounting.recommend(wg, S.f_ghz, (S.get("plate_rf") or (None, 2 * geo.r_input))[1])

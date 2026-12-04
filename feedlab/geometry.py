@@ -412,6 +412,23 @@ def square_base_side() -> float | None:
     return fl.A if fl is not None and fl.shape == "square" else None
 
 
+def _feed_side_screw_note(screw: str, grip: float) -> str:
+    """Drawing note for the screws from the feed side: the commercial length the mounting tab recommends (base under
+    the head + plate + thread in the waveguide flange, with the washer if one is needed), not «~4 mm» (Ivan, 1.0.4)."""
+    from .assembly3d import guide_thickness
+    from .flanges import feed_side_screw_length
+    T = MOUNT.get("plate_t")
+    G = float(MOUNT.get("guide_t") or guide_thickness(screw))
+    gl = feed_side_screw_length(screw, grip, float(T), G, "imperial" if "UNC" in screw else "metric") if T else None
+    if not gl:
+        return (f"viti {screw} dal lato del feed: lunghezza ≈ {grip:.1f} mm (base sotto la testa) + spessore piastrina "
+                "+ ~4 mm nella flangia della guida")
+    lab = f"{screw} × {gl[1]}" + (f" ({gl[0]:.1f} mm)" if '"' in gl[1] else "")
+    return (f"viti {screw} dal lato del feed: {lab} · base sotto la testa {grip:.1f} mm + piastrina {float(T):.2f} mm + "
+            f"filetto nella flangia della guida {gl[2]:.1f} mm" +
+            (f"; rondella piana {gl[3]:.2f} mm sotto la testa" if gl[3] else ""))
+
+
 def _finish(kind, f, params, profile, t, extra_polys=None, notes=None, design=None, flange=True):
     lam = wavelength_mm(f)
     mnt = None
@@ -427,7 +444,7 @@ def _finish(kind, f, params, profile, t, extra_polys=None, notes=None, design=No
     # base (flange) thickness: chosen by the user (≥ 1 mm) or automatic (enough for the threaded holes)
     t_user = BASE.get("thickness")
     fl_t = (max(1.0, float(t_user)) if t_user else
-            max(max(1.5, 0.12 * lam), t_need if mnt is not None else 0.0)) if flange else None
+            max(max(2.5, 0.12 * lam), t_need if mnt is not None else 0.0)) if flange else None
     neck_plan = None
     # CNC option 1 (solid cylinder): the blind holes of the plate→feed screws go into the solid metal above the
     # base, as in IZ0JNY's 24 GHz W2IMU (M2.5, Ø2.3 × 12 mm in a Ø27.86 cylinder; Ivan, 2026-12-04)
@@ -463,8 +480,7 @@ def _finish(kind, f, params, profile, t, extra_polys=None, notes=None, design=No
         if mnt.feed_cbore:                         # through holes: screws from the feed side, grip = base under the head
             cbk = max((h.cb_depth for h in mnt.feed_holes if h.kind == "cbore_back"), default=0.0)
             mnt.guide_in = max(fl_t - cbk, 0.0)
-            notes = list(notes or []) + [f"viti {mnt.screw} dal lato del feed: lunghezza ≈ {max(fl_t - cbk, 0):.1f} mm (base sotto "
-                                         "la testa) + spessore piastrina + ~4 mm nella flangia della guida"]
+            notes = list(notes or []) + [_feed_side_screw_note(mnt.screw, max(fl_t - cbk, 0.0))]
             if cbk and fl_t < cbk + 0.8:
                 notes = list(notes) + [f"base {fl_t:.2f} mm troppo sottile per la lamatura ({cbk:g} mm): aumentala"]
             # horn body around the screw heads: close to the base (head + hex key, ~12 mm) it must leave them
