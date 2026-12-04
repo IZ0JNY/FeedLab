@@ -45,10 +45,15 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
 | 10 | 📦 Output di progetto · 🧪 Misure vs simulazione | generi i documenti, salvi il progetto e, a pezzo costruito, confronti le misure |
 
-### 1.4 Novità delle versioni 1.0.3, 1.0.2 e 1.0.1
+### 1.4 Novità delle versioni 1.0.4, 1.0.3, 1.0.2 e 1.0.1
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
+| **1.0.4 · Viti metriche di default a 10 e 24 GHz**: con le flange quadrate FeedLab parte con **Metriche (M)**; con le flange rotonde da 47 GHz resta **Pollici (UNC)**. La scelta fatta a mano resta, anche cambiando banda | 🔩 Montaggio feed + piastrina | §13.1 |
+| **1.0.4 · Lunghezza vera delle viti e rondelle**: la nota del disegno dice la vite intera (es. «8-32 UNC × 5/8" (15.9 mm)») con base, piastrina e filetto nella flangia; se nessuna lunghezza commerciale va bene, FeedLab propone una o due rondelle piane sotto la testa; a 24 GHz con piastrina sottile un solo avviso per testa e lamatura | 🔩 Montaggio · 📄 Disegno & STEP | §13.1, §13.5 |
+| **1.0.4 · Lavorazione CNC, Proposta 1 = cilindro pieno**: un unico cilindro esterno per tutta la lunghezza, largo quanto la fine del 1° cono, con le viti piastrina → feed da sotto in fori ciechi; anteprime delle due proposte e opzioni CNC ben visibili | 📐 Progetto feed | §8.3 |
+| **1.0.4 · Base del feed**: spessore automatico da **2,5 mm** (prima 3 mm); lo spessore scelto si evidenzia nella sezione del feed | 📐 Progetto feed | §8.1 |
+| **1.0.4 · Correzioni**: il Lobo 3D e la parabola illuminata compaiono anche su Windows; modello 3D e disegno si aggiornano subito dopo la scelta dello schema di montaggio; quote dei disegni a 122 GHz leggibili | 🌐 Lobo 3D · 🧊 Modello 3D · 📄 Disegno | §11, §12 |
 | **1.0.3 · Controllo «pronto per la produzione»**: un riquadro verifica fori allineati, viti e filetti, lunghezze delle viti, teste, pareti minime, lamature e interno RF; esito verde, giallo o rosso con la correzione per ogni problema, anche in una pagina del PDF del montaggio | 🔩 Montaggio feed + piastrina | §13.5 |
 | **1.0.3 · Viti consigliate e schema consigliato**: per ogni schema FeedLab propone la lunghezza commerciale delle viti (es. «4 × M3×12») e segna lo schema consigliato con il perché; nuovo campo per lo spessore della tua flangia della guida | 🔩 Montaggio feed + piastrina | §13.1, §13.2 |
 | **1.0.3 · Piastrina avvitata alla base**: la base del feed può restare senza fori (predefinito) o avere fori passanti di sfogo per la punta delle viti della guida; avviso se la lamatura supera il 40% dello spessore della piastrina; se le teste delle viti finiscono dentro la tromba l'esterno del feed viene ristretto sopra la base (interno invariato); sulle flange rotonde anche filetto M2; a 24 GHz su piastrine sottili viti M2 a testa cilindrica Phillips | 🔩 Montaggio feed + piastrina | §13.2, §13.3 |
@@ -57,14 +62,14 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | **1.0.3 · Schema di sezione con legenda numerata** e **cambio banda robusto**: ogni parte dello schema ha un numero spiegato nella legenda; cambiando banda più volte di fila piastrina e montaggio usano sempre la guida della banda scelta, e l'errore di cutoff dice quale guida, il suo cutoff e la misura minima | 🔩 Montaggio · 🔲 Piastrina WR · barra laterale | §13.1, §14 |
 | **1.0.3 · Altre correzioni**: le unità restano in mm; solo fori e viti mostrano anche i pollici quando le viti sono UNC; con l'interfaccia in inglese i file generati hanno nomi inglesi (`_plate`, `_data`, `_dish`…); niente più rettangolo grigio intorno alla pagina dopo lo scorrimento da tastiera | varie | §13.1, §17.1 |
 | **1.0.2 · Guida con flangia rotonda**: da 47 GHz in su (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, flange rotonde MIL) il campo della barra laterale si chiama **Guida d'onda, flangia rotonda** invece di «Guida d'onda rettangolare»; lo stesso nella scheda Piastrina WR, nei disegni PDF e nel report | barra laterale · 🔲 Piastrina WR | §3.1, §6.1, §14 |
-| **1.0.2 · Viti UNC di default**: le flange standard usano viti in pollici (UNC), quindi FeedLab parte con **Pollici (UNC)**; con **Metriche (M)** propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde da 47 GHz M2.5) | 🔩 Montaggio feed + piastrina | §13.1, §22.3 |
+| **1.0.2 · Viti UNC di default** (dalla 1.0.4 solo con le flange rotonde): le flange standard usano viti in pollici (UNC), quindi FeedLab parte con **Pollici (UNC)**; con **Metriche (M)** propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde da 47 GHz M2.5) | 🔩 Montaggio feed + piastrina | §13.1, §22.3 |
 | **1.0.2 · Viste 3D senza deformazioni**: tutte le viste 3D usano una proiezione ortografica e mostrano il pezzo intero al 90% del riquadro; le piastrine rotonde non sembrano più curve e il lobo 3D si vede tutto | 🌐 Lobo 3D · 🧊 Modello 3D · 🔩 Montaggio · 🔲 Piastrina WR | §11, §12, §13.3 |
-| **1.0.2 · Sezione assiale**: accanto alla sezione laterale c'è la **Vista dalla bocca**; passando su una quota la parte si evidenzia in arancione, senza scritte sopra il disegno | 📐 Progetto feed | §8.2 |
+| **1.0.2 · Sezione assiale**: accanto alla sezione laterale c'è la **Vista dalla bocca**; passando su una quota la parte si evidenzia in arancione, senza scritte sopra il disegno | 📐 Progetto feed | §8.1 |
 | **1.0.2 · Apri dai miei feed**: i tre modi di aprire un progetto stanno affiancati; il blocco centrale elenca i progetti salvati nella cartella output, i più recenti in cima | 📦 Output di progetto | §17.3 |
 | **1.0.2 · Lista feed senza trombe**: horn conico, tromba rettangolare e tromba diagonale non sono più tra i tipi di feed | 🧭 Procedura guidata · 📐 Progetto feed | §7.7 |
 | **1.0.2 · Altre correzioni**: spessore di parete proposto almeno 2 mm; cambiando banda dopo aver aperto un progetto il feed viene riprogettato per la nuova frequenza; openEMS propone sempre almeno 100 celle per λ; campi allineati nelle righe di controlli; l'installer Windows avvisa se FeedLab è già installato e sovrascrive il programma senza toccare la cartella output | varie | §4.1, §8.1, §16.3 |
 | **Cartella output predefinita**: con **💾 Salva anche nella cartella output** (attiva di default) i file generati vanno anche in `output\<nome file>\` nella cartella di FeedLab (su Linux accanto al file .AppImage); se non è scrivibile si usa *Documenti\FeedLab\output*. Percorso mostrato e pulsante **📂 Apri la cartella** | 📦 Output di progetto | §17.1 |
-| **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.2 |
+| **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.1 |
 | **3D dell'accoppiamento piastrina – feed**: lamature e apertura λ/4 della piastrina dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; le viste 3D partono più indietro e mostrano tutto il pezzo | 🔩 Montaggio feed + piastrina | §13.3, §13.4 |
 
 ### 1.5 Novità della versione 1.0.0
@@ -532,7 +537,7 @@ Scegli il feed in **Feed da progettare** e premi **➡️ Usa questo feed**: il 
 |---|---|
 | **Tipo di feed** | tutti i feed, in ordine alfabetico; cambiarlo qui equivale a "Usa questo feed" |
 | **Spessore parete (mm)** | parete metallica del feed (proposta in base alla banda, mai meno di 2 mm) |
-| **Spessore base del feed (mm)** | vuoto = **automatico** (quanto serve a fori e filetti); minimo 1 mm. Filetti e lunghezze delle viti si adattano |
+| **Spessore base del feed (mm)** | vuoto = **automatico** (almeno 2,5 mm, di più se lo chiedono fori, pin e viti); minimo 1 mm. Filetti e lunghezze delle viti si adattano; lo spessore si evidenzia nella sezione del feed |
 | **Quote interne** | dipendono dal feed. Ogni campo ha il nome della quota nella tua lingua e la sigla che compare sulla sezione (es. «lunghezza del cono · flare_length»); **lunghezze in blu, diametri in verde, angoli dei flare in rosso** |
 | **input_length** | allunga la guida d'ingresso diritta: feed più lungo, stesse prestazioni (utile per far passare le viti) |
 | **Angoli dei flare** | cambiando un angolo si ricalcola la lunghezza del cono; i diametri restano |
@@ -559,8 +564,10 @@ Accanto alla sezione laterale c'è la **Vista dalla bocca** (1.0.2): il feed vis
 
 | Campo | Scelte | Effetto |
 |---|---|---|
-| **Profilo esterno** | Parete costante · Proposta 1: pieno fino alla fine del 1° cono · Proposta 2: esterno senza rientranze | più semplice ed economico al tornio o al CNC; si aggiunge solo metallo all'esterno |
+| **Profilo esterno** | Parete costante · Proposta 1: cilindro pieno fino alla fine del 1° cono · Proposta 2: esterno conico senza rientranze | più semplice ed economico al tornio o al CNC; si aggiunge solo metallo all'esterno |
 | **Raggio dei raccordi esterni (mm)** | 0 = spigoli vivi | arrotonda gli spigoli esterni; si riduce da solo dove la parete diventerebbe troppo sottile |
+
+Con la **Proposta 1** (dalla 1.0.4) il feed è un unico cilindro largo quanto la fine del 1° cono, per tutta la lunghezza: la base è il fondo del cilindro e le viti piastrina → feed si avvitano da sotto in fori ciechi profondi nel pieno, come nel feed W2IMU 24 GHz di IZ0JNY. Accanto alle scelte una piccola anteprima mostra le due proposte.
 
 L'**interno non cambia mai**: le prestazioni elettriche restano le stesse.
 
@@ -718,7 +725,7 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 ### 13.1 Viti e schema
 
-**Viti**: **Pollici (UNC)**, predefinito dalla 1.0.2 perché le flange standard sono in pollici, oppure **Metriche (M)**. Con le metriche FeedLab propone la vite che passa nei fori standard della flangia: WR-90 M4, WR-75 … WR-34 M3, WR-28 e tutte le flange rotonde da 47 GHz M2.5 (una M3 non passa nei fori da 3.05 mm). I diametri dei fori restano quelli della flangia standard. Sotto il campo Ø compare la vite di riferimento, per esempio «Ø3.10 mm · foro passante per viti M2.5»; solo con le viti UNC anche i pollici: «Ø3.10 mm (0.122") · foro passante per viti 4-40 UNC». Tutte le altre misure dell'app restano in mm. Poi scegli lo **Schema di montaggio**: dalla **1.0.3** lo schema migliore per la tua flangia è segnato **— consigliato** e un riquadro verde spiega perché (flange quadrate: piastrina avvitata alla base; flange rotonde: viti della guida filettate nella base + pin).
+**Viti**: **Pollici (UNC)** oppure **Metriche (M)**. Dalla **1.0.4** il predefinito è **Metriche (M)** con le flange quadrate (10 e 24 GHz) e **Pollici (UNC)** con le flange rotonde da 47 GHz; se lo cambi a mano, la tua scelta resta anche cambiando banda. Con le metriche FeedLab propone la vite che passa nei fori standard della flangia: WR-90 M4, WR-75 … WR-34 M3, WR-28 e tutte le flange rotonde da 47 GHz M2.5 (una M3 non passa nei fori da 3.05 mm). I diametri dei fori restano quelli della flangia standard. Sotto il campo Ø compare la vite di riferimento, per esempio «Ø3.10 mm · foro passante per viti M2.5»; solo con le viti UNC anche i pollici: «Ø3.10 mm (0.122") · foro passante per viti 4-40 UNC». Tutte le altre misure dell'app restano in mm. Poi scegli lo **Schema di montaggio**: dalla **1.0.3** lo schema migliore per la tua flangia è segnato **— consigliato** e un riquadro verde spiega perché (flange quadrate: piastrina avvitata alla base; flange rotonde: viti della guida filettate nella base + pin).
 
 | Schema | Come si monta | Cosa imposta FeedLab |
 |---|---|---|
@@ -1218,7 +1225,7 @@ Lo spessore della piastrina λ/4 ha una sua tolleranza più stretta (WR-42: ±0.
 | WR-22, WR-19 | UG-383/U | rotonda | Ø28.55 | PCD 23.81 (4 fori + 4 spine) | 3.05 → 3.1 | M2.5 / 4-40 UNC |
 | WR-15 … WR-5 | UG-385/387/U | rotonda | Ø19.05 | PCD 14.29 (4 fori + 4 spine) | 3.05 → 3.1 | M2.5 / 4-40 UNC |
 
-Il default è la vite UNC; la metrica (prima nella colonna) si sceglie con **Viti → Metriche (M)** in 🔩 Montaggio.
+Il default è la vite metrica (prima nella colonna) con le flange quadrate e la vite UNC con le flange rotonde; si cambia con **Viti** in 🔩 Montaggio.
 
 ### 22.4 Viti, fori e teste
 
