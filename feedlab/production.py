@@ -233,8 +233,13 @@ def check(plv, gfeed, tr=lambda s: s, inch: bool | None = None) -> list[Item]:
         drill = max((h.depth or 0.0 for h in fh), default=0.0)
         lead = max(1.0, 3 * PITCH.get(sc.name, 0.5))
         eng = fm.screw_in or (sc.z_tip - 0.0)
-        it.checked.append(T("viti piastrina → feed {s}: nella base {e} (= {k:.1f} × d), filetto prof. {t}, foro cieco prof. {p}")
-                          .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(fm.tap_depth, 1), p=L(drill, 1)))
+        if drill:
+            it.checked.append(T("viti piastrina → feed {s}: nella base {e} (= {k:.1f} × d), filetto prof. {t}, foro cieco prof. {p}")
+                              .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(fm.tap_depth, 1), p=L(drill, 1)))
+        else:       # base thinner than the blind hole: tapped through, the thread is the whole base
+            it.checked.append(T("viti piastrina → feed {s}: nella base {e} (= {k:.1f} × d), fori filettati passanti "
+                                "(filetto lungo quanto la base, {t})")
+                              .format(s=sc.designation, e=L(eng, 1), k=eng / d, t=L(fm.tap_depth or tb, 1)))
         _engage(it, T, L, sc.name, eng, d, T("nella base del feed"))
         if fm.tap_depth and eng > fm.tap_depth + 1e-6:
             it.add("fail", T("le viti {s} vanno più a fondo del filetto ({e} su {t})").format(
@@ -244,7 +249,8 @@ def check(plv, gfeed, tr=lambda s: s, inch: bool | None = None) -> list[Item]:
             it.add("fail", T("foro cieco prof. {p} in una base di {b}: sotto restano meno di {m}").format(
                 p=L(drill, 1), b=L(tb), m=L(MIN_BOTTOM, 1)),
                 T("aumenta lo spessore della base ad almeno {b}").format(b=L(drill + MIN_BOTTOM)))
-        it.checked.append(T("imbocco del maschio {l} prima del fondo del foro cieco").format(l=L(lead, 1)))
+        if drill:
+            it.checked.append(T("imbocco del maschio {l} prima del fondo del foro cieco").format(l=L(lead, 1)))
     for h in fm.feed_holes:
         if h.kind in ("dowel", "pin") and h.depth and h.depth + MIN_BOTTOM > tb + 1e-6:
             it.add("warn", T("foro del pin prof. {p} in una base di {b}: in pratica attraversa la base").format(p=L(h.depth, 1), b=L(tb)),

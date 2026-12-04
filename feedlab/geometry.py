@@ -455,6 +455,9 @@ def _finish(kind, f, params, profile, t, extra_polys=None, notes=None, design=No
                         h.callout = h.callout.split(" filetto")[0] + " filettato passante"
                     elif h.kind == "dowel":
                         h.callout = h.callout.split(" prof.")[0] + " passante"
+            # the thread is the base: the depth of the blind hole it was designed for (10.4 mm in a 3 mm base at
+            # 24 GHz) no longer exists (production check «thread depth 10.4 mm, blind hole depth 0.0 mm», Ivan 2026-12-04)
+            mnt.tap_depth = min(mnt.tap_depth or fl_t, fl_t)
             notes = list(notes or []) + [f"base {fl_t:.2f} mm: fori filettati passanti, filetto utile {fl_t:.2f} mm "
                                          f"(consigliati ≥ {t_need:.1f} mm)"]
         # the base must sit on the straight input guide: lengthen it if needed (electrically benign)
