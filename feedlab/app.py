@@ -288,7 +288,7 @@ def angle_at_db(theta_deg, level_db, at=-10.0) -> float | None:
 
 # st.metric with an informative note under the value (not a change): grey, without the ↑/↓ arrow (delta_arrow
 # exists only in newer Streamlit; the arrow made «± 0.087» or «davanti all'apertura» read as a rise, check 1.0.4)
-_INFO_DELTA = {"delta_color": "off", **({"delta_arrow": "off"} if "delta_arrow" in inspect.signature(st.metric).parameters
+_INFO_DELTA = {"delta_color": "off", **({"delta_arrow": "off"} if "delta_arrow" in inspect.signature(_st.metric).parameters
                                          else {})}
 FILL_3D = 0.90         # every 3D view shows the whole part at 90 % of the largest size that fits the window (Ivan)
 _ORTHO = 0.463         # orthographic camera: an axis with aspectratio 1 spans this fraction of the plot height (measured)
