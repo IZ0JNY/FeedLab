@@ -2,6 +2,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
+| 1 | **Quanto costa farlo? STIMA del prezzo e preventivo** (scheda 🔩 Montaggio, sotto il controllo di produzione): tabella con la STIMA di feed, piastrina e totale per Asia, Europa e USA, 1 pezzo e 10 pezzi cad., calcolata offline dal modello 3D senza nominare servizi, con l'avviso «È solo una STIMA»; pulsante «📦 Prepara il pacchetto» con i due STEP e i due PDF (fori filettati); elenco di 23 servizi CNC online (preventivo sul sito) con link e sede, divisi in Asia, Europa e USA. Nessun file viene inviato | ✅ fatto |
 
 ---
 
