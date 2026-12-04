@@ -70,22 +70,69 @@ def fit(fig, direction, ratio: float, fill: float = 0.90):
 
 
 # ------------------------------------------------------------------ metal surface style (Ivan, 2026-12-04)
-# Flat shading on the coarse mesh drew every facet of the horn as a vertical stripe. The solids are tessellated
-# finer (FINE_ANGLE) and shaded smoothly: OpenCascade gives each face of the solid its own vertices, so the
-# normals are averaged inside a face (round surfaces look round) and stay sharp at the edges between faces.
-# plotly's light: with the orthographic camera only a light with z <= 0 in plotly's own frame lights the faces
-# turned towards the viewer (any z > 0 left the whole part one dark grey, measured); this position lights the
-# front faces from the upper left, as in a CAD program, and stays fixed to the part when the view is rotated.
+# Flat shading on the coarse mesh drew every facet of the horn as a vertical stripe, and plotly's own light came
+# out differently on different faces with the orthographic camera (some tops black, some white, measured). The
+# shading is computed here instead and passed as vertex colours: smooth normals (OpenCascade gives every face of
+# the solid its own vertices, so round faces look round and the edges between faces stay sharp), a light from the
+# upper left of the first view and a soft highlight, like a CAD program. It is the same on every PC and graphics
+# card (no WebGL lighting), and it turns with the part when the view is rotated.
 FINE_ANGLE = 0.05          # rad: curved faces in ≈ 3° segments
-LIGHT = dict(ambient=0.45, diffuse=0.75, specular=0.35, roughness=0.35, fresnel=0.15,
-             facenormalsepsilon=0, vertexnormalsepsilon=0)
-LIGHT_POS = dict(x=6e4, y=-1e5, z=-5e4)
 EDGE_DEG = 28.0            # an edge between two faces bent more than this is drawn as a thin dark line
+AMBIENT, DIFFUSE, SPECULAR, SHINE = 0.5, 0.6, 0.2, 24.0
+_FLAT_LIGHT = dict(ambient=1.0, diffuse=0.0, specular=0.0, roughness=1.0, fresnel=0.0)
 
 
-def surface(**kw) -> dict:
-    """Mesh3d keyword arguments of the smooth metal look (extra keywords win)."""
-    return {"flatshading": False, "lighting": LIGHT, "lightposition": LIGHT_POS, **kw}
+def _rgb(color: str) -> np.ndarray:
+    c = color.strip()
+    if c.startswith("#"):
+        h = c.lstrip("#")
+        if len(h) == 3:
+            h = "".join(ch * 2 for ch in h)
+        return np.array([int(h[k:k + 2], 16) for k in (0, 2, 4)], float)
+    if c.startswith("rgb"):
+        return np.array([float(x) for x in c[c.index("(") + 1:c.index(")")].split(",")[:3]], float)
+    return np.array([160.0, 165.0, 170.0])
+
+
+def vertex_normals(v, f) -> np.ndarray:
+    v, f = np.asarray(v, float), np.asarray(f, int)
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])      # area weighted
+    vn = np.zeros_like(v)
+    for k in range(3):
+        np.add.at(vn, f[:, k], n)
+    return vn / np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-30)
+
+
+def shade(v, f, color: str, eye) -> list:
+    """Vertex colours of the metal look seen from `eye` (direction towards the camera, plot frame)."""
+    e = np.asarray(eye, float)
+    e = e / max(np.linalg.norm(e), 1e-12)
+    up = np.array([0.0, 0.0, 1.0]) if abs(e[2]) < 0.98 else np.array([0.0, 1.0, 0.0])
+    right = np.cross(up, e)                     # screen right (camera looks along −e)
+    right /= max(np.linalg.norm(right), 1e-12)
+    up_s = np.cross(e, right)
+    L = e * 0.75 + up_s * 0.55 - right * 0.35   # from the upper left, a little in front
+    L /= np.linalg.norm(L)
+    H = (L + e) / np.linalg.norm(L + e)
+    n = vertex_normals(v, f)
+    dl = np.abs(n @ L)                          # two-sided: hole walls and open thread surfaces too
+    sp = np.abs(n @ H) ** SHINE
+    base = _rgb(color)
+    c = base[None, :] * (AMBIENT + DIFFUSE * dl)[:, None] + 255.0 * SPECULAR * sp[:, None]
+    c = np.clip(c, 0, 255).astype(int)
+    return [f"rgb({r},{g},{b})" for r, g, b in c]
+
+
+def surface(v=None, f=None, color: str = "#a0a5aa", eye=(1.3, -1.45, 1.2), **kw) -> dict:
+    """Mesh3d keyword arguments of the smooth metal look (extra keywords win). With v, f the colour is shaded
+    per vertex (see shade); without them a plain colour with plotly's flat ambient light."""
+    out = {"flatshading": False, "lighting": _FLAT_LIGHT}
+    if v is not None and f is not None and len(f):
+        out["vertexcolor"] = shade(v, f, color, eye)
+    else:
+        out["color"] = color
+    out.update(kw)
+    return out
 
 
 def feature_edges(v, f, deg: float = EDGE_DEG) -> np.ndarray:

@@ -619,6 +619,7 @@ def assembly_fig(plv, gfeed, cut: tuple | None = None, screws: bool = True, guid
     eye = _eye(cut, ZOOM + 0.02 * explode)              # pulled apart: taller stack, camera further back
     if below:                                              # from the waveguide side: counterbores of the plate
         eye = dict(x=eye["x"] * 0.8, y=eye["y"] * 0.8, z=-1.3 * (ZOOM + 0.02 * explode))
+    _e3 = (eye["x"], eye["y"], eye["z"])                 # shading seen from this view (view3d.shade)
     # plotly's default light position: with the orthographic camera a light "at the viewer" left every face dark
     names = {"feed": "Feed" if whole else "Base del feed", "plate": "Piastrina λ/4", "guide": "Flangia della guida"}
     # see-through parts (Ivan, 2026-12-03): screws, heads and their counterbores show inside the metal
@@ -628,8 +629,8 @@ def assembly_fig(plv, gfeed, cut: tuple | None = None, screws: bool = True, guid
             continue
         v, f = parts[key]
         col = feed_color if (key == "feed" and feed_color) else COL[key]
-        fig.add_trace(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2] + dz[key], i=f[:, 0], j=f[:, 1], k=f[:, 2], color=col,
-                                opacity=part_op, **view3d.surface(),
+        fig.add_trace(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2] + dz[key], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+                                opacity=part_op, **view3d.surface(v, f, col, _e3),
                                 name=names[key], showlegend=True, hoverinfo="name"))
         e = parts.get(key + "_edges")
         if whole and e is not None and len(e):
@@ -682,8 +683,8 @@ def assembly_fig(plv, gfeed, cut: tuple | None = None, screws: bool = True, guid
         is_screw = acc is sh.get(role) or acc is hd.get(role)
         hov = dict(hovertemplate=f"{desig[role]}<extra></extra>") if is_screw and role in desig else \
             dict(hoverinfo="skip" if name is None else "name")
-        fig.add_trace(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2], color=col,
-                                **view3d.surface(), name=name or "", showlegend=leg,
+        fig.add_trace(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+                                **view3d.surface(v, f, col, _e3), name=name or "", showlegend=leg,
                                 legendgroup=name or "", **hov))
     # hole axes: dashed lines through the whole stack, one per hole position of the plate
     if s["pm"] is not None and not whole:

@@ -434,7 +434,7 @@ def model3d_fig(geo, cut: bool):
         v, f = cad.profile_mesh(geo, n_phi=64, cut_deg=90 if cut else 0)
     from feedlab import view3d
     fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
-                              **view3d.surface(color=materials.color(S.get("material", "")))))
+                              **view3d.surface(v, f, materials.color(S.get("material", "")), (1.25, 1.25, 0.9))))
     e = view3d.edge_trace(v, f)
     if e is not None:
         fig.add_trace(e)
@@ -2039,7 +2039,7 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
     # smooth metal (fine mesh, smooth normals, light from the upper left) and the sharp edges as thin dark lines:
     # flat shading drew the facets of the horn as stripes and the holes were hard to see (Ivan, 2026-12-04)
     mk = lambda vv, ff, c=col, **kw: go.Mesh3d(x=vv[:, 0], y=vv[:, 1], z=vv[:, 2], i=ff[:, 0], j=ff[:, 1], k=ff[:, 2],
-                                               **view3d.surface(color=c, **kw))
+                                               **view3d.surface(vv, ff, c, eye, **kw))
     if holes is None:
         if flip:
             v = v * np.array([1.0, -1.0, -1.0])
