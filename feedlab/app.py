@@ -2306,7 +2306,8 @@ def _quote_section(plv, gfeed):
             st.warning("⚠️ **È solo una STIMA**, non un preventivo: il prezzo vero lo dà l'officina quando carichi "
                        "il pacchetto. IVA e spedizione escluse.")
             if tol <= 0.02:
-                st.warning(_T("Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella "
+                # already translated by _T: through the wrapper «quote» would become «dimensions»
+                _st.warning(_T("Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella "
                               "richiesta e controlla che sia confermata nel preventivo.", t=tol))
             if costing.plated(S.material):
                 st.caption("Argentatura/doratura stimata a parte per ogni pezzo: chiedila esplicitamente.")

@@ -1,8 +1,18 @@
-# Modifiche per la prossima versione (1.0.4)
+# Modifiche per la prossima versione (1.0.5)
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 1.0.4 (pubblicata)
 
 | # | Richiesta | Stato |
 |---|---|---|
 | 1 | **Quanto costa farlo? STIMA del prezzo e preventivo** (scheda 🔩 Montaggio, sotto il controllo di produzione): tabella con la STIMA di feed, piastrina e totale per Asia, Europa e USA, 1 pezzo e 10 pezzi cad., calcolata offline dal modello 3D senza nominare servizi, con l'avviso «È solo una STIMA»; pulsante «📦 Prepara il pacchetto» con i due STEP e i due PDF (fori filettati); elenco di 23 servizi CNC online (preventivo sul sito) con link e sede, divisi in Asia, Europa e USA. Nessun file viene inviato | ✅ fatto |
+| A1 | **⚙️ Avanzate del montaggio in quattro schede**: Fori della base del feed · Viti guida → piastrina · Viti piastrina → feed (o Pin di allineamento) · Piastrina: misure, con titoli grandi; sotto le scelte principali piccole sezioni che mostrano cosa cambia tra un'opzione e l'altra (quella in uso in verde) | ✅ fatto |
+| A2 | **Scheda rinominata «🔩 Montaggio» / «🔩 Assembly»** (era «Montaggio feed + piastrina» / «Feed + matching plate assembly»), con i rimandi nei testi e nei manuali | ✅ fatto |
+| A3 | **Controllo di produzione dietro un pulsante**: «🛠️ Verifica la fattibilità meccanica» / «🛠️ Check mechanical feasibility» apre il riquadro, «Nascondi» lo chiude; il PDF del montaggio ha sempre la sua pagina | ✅ fatto |
 
 ---
 

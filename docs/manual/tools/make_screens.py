@@ -35,11 +35,12 @@ IT = {
     "cmp": "📊 Confronta progetti", "cmp_up": "File di progetto da confrontare",
     "asm_detail": "🔍 Dettaglio 3D dell'accoppiamento piastrina – feed",
     "asm_below": "Da sotto (lato guida: lamature della piastrina)",
-    "prod_check": "🏭 Controllo: pronto per la produzione?",
+    "prod_check": "🛠️ Fattibilità meccanica: pronto per la produzione?", "mfg_btn": "🛠️ Verifica la fattibilità meccanica",
+    "adv_pf": "🟣 Viti piastrina → feed",
     "oems_plate": "Includi piastrina λ/4 + guida WR (assieme completo)",
     "cut_up": "File del lobo (CST .txt, HFSS .csv/.ffd, GRASP .cut)", "credits_btn": "ℹ️ Credits", "opendir": "📂 Apri la cartella", "dlall": "⬇️ Scarica tutto (ZIP)",
     "tabs": ["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
-             "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
+             "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
              "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"],
 }
 
