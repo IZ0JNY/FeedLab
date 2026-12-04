@@ -2291,6 +2291,8 @@ with tabs[6], contextlib.suppress(_Skip):
                    "plate_hole_dia": d["plate_hole_dia"], "plate_cb_dia": d.get("plate_cb_dia"),
                    "plate_cb_depth": d.get("plate_cb_depth"), "guide_t": d.get("guide_t")}
             if cfg != (S.get("mount_cfg") or {"wg": None}):
+                if cfg.get("wg") or (S.get("mount_cfg") or {}).get("wg"):      # the drilling changed
+                    S["_mount_changed"] = True
                 S["mount_cfg"] = cfg
                 geometry.MOUNT.clear()
                 geometry.MOUNT.update(cfg)
@@ -2407,6 +2409,7 @@ with tabs[7], contextlib.suppress(_Skip):
             if new_cfg != (S.get("mount_cfg") or {"wg": None}) and (holes_on or (S.get("mount_cfg") or {}).get("wg")):
                 S["mount_cfg"] = new_cfg
                 geometry.MOUNT.update(new_cfg)
+                S["_mount_changed"] = True
                 for k in ("pdf", "step", "stl", "plate_pdf", "plate_step"):
                     S.pop(k, None)
             _gf = current_geometry()                 # screws follow the feed base thickness (sidebar)
@@ -2976,3 +2979,12 @@ with tabs[11], contextlib.suppress(_Skip):
 with tabs[-1]:
     from feedlab import credits as _credits
     _credits.render(st)
+
+# the mounting and plate tabs run after the 3D model and drawing tabs: when they changed the drilling, the page runs
+# once more so that those tabs show the holes just chosen (check 1.0.4: «Base del feed senza fori» and a 3D model
+# without holes right after choosing a scheme). At most one extra run in a row, so a config that kept changing
+# could never loop.
+if S.pop("_mount_changed", False) and not S.get("_mount_rerun"):
+    S["_mount_rerun"] = True
+    st.rerun()
+S["_mount_rerun"] = False
