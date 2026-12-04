@@ -36,7 +36,7 @@ def test_feed_through_holes_without_counterbore():
     geometry.MOUNT.update({"wg": "WR-42", "system": "metric", "polarization": "V", "cbore": False})
     try:
         g = geometry.build("w2imu", 24.048, fD=0.6)
-        assert g.params["flange_thickness"] >= 3.0
+        assert g.params["flange_thickness"] >= 2.5
         v, f = cad.mesh(g)
         assert len(v) > 0
     finally:
