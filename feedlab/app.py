@@ -2144,10 +2144,8 @@ def _quote_section(plv, gfeed):
     with st.container(border=True):
         st.subheader("💶 Quanto costa farlo? Stima e preventivo")
         st.caption("Stima indicativa calcolata da FeedLab sul modello 3D (materiale grezzo, tempo di tornitura e "
-                   "fresatura, fori e filetti, tolleranza della banda, quantità). Nessun file viene inviato: per il "
+                   "fresatura, fori e filetti, tolleranza della banda, 1 o 10 pezzi). Nessun file viene inviato: per il "
                    "prezzo vero carica il pacchetto qui sotto sul sito di un'officina.")
-        qty = int(st.columns([1, 3])[0].number_input("Quantità (set feed + piastrina)", min_value=1, max_value=100,
-                                                     value=1, step=1, key="cost_qty"))
         tol = drawing.general_tolerance(S.f_ghz)
         try:
             v, f = cad.mesh(gfeed)
@@ -2155,7 +2153,10 @@ def _quote_section(plv, gfeed):
             parts = [costing.part_from_mesh("Feed", v, f, True, gfeed.mount.feed_holes if gfeed.mount else None),
                      costing.part_from_mesh("Piastrina λ/4", pv, pf, plv.shape == "round",
                                             plv.mount.plate_holes if plv.mount else None)]
-            est = costing.estimate(parts, qty, tol, S.material)
+            # one piece and ten pieces side by side (Ivan, 2026-12-04: «una fascia di prezzo per 10 pezzi»)
+            est = {q: costing.estimate(parts, q, tol, S.material) for q in (1, 10)}
+            if est[1] is None:
+                est = None
         except Exception as ex_:
             _diag.log_exc("cost estimate")
             est, parts = None, []
@@ -2165,11 +2166,16 @@ def _quote_section(plv, gfeed):
         elif est is not None:
             def rng(t):
                 return f"{costing.round_eur(t[0])}–{costing.round_eur(t[2])} €"
-            h_asia, h_eu = i18n.tr("Officine online in Asia"), i18n.tr("Officine online in Europa")
-            rows = [{i18n.tr("Pezzo"): i18n.tr(p.name) + " " + _T("(per pezzo)"),
-                     h_asia: rng(r["asia"]), h_eu: rng(r["europe"])} for p, r in est.parts]
-            rows.append({i18n.tr("Pezzo"): _T("Totale ordine ({n} set)", n=qty) if qty > 1 else i18n.tr("Totale (1 set)"),
-                         h_asia: rng(est.total["asia"]), h_eu: rng(est.total["europe"])})
+            cols = [(lv, q, i18n.tr(h) + " · " + (i18n.tr("1 pezzo") if q == 1 else i18n.tr("10 pezzi, prezzo cad.")))
+                    for lv, h in (("asia", "Officine online in Asia"), ("europe", "Officine online in Europa"))
+                    for q in (1, 10)]
+            hp = i18n.tr("Pezzo")
+            rows = [{hp: i18n.tr(p.name), **{h: rng(est[q].parts[i][1][lv]) for lv, q, h in cols}}
+                    for i, p in enumerate(parts)]
+            rows.append({hp: i18n.tr("Set feed + piastrina"),
+                         **{h: rng([x / q for x in est[q].total[lv]]) for lv, q, h in cols}})
+            rows.append({hp: i18n.tr("Ordine di 10 set (totale)"),
+                         **{h: (rng(est[10].total[lv]) if q == 10 else "") for lv, q, h in cols}})
             st.dataframe(rows, hide_index=True, width="stretch")
             st.caption(_T("Materiale {m}, tolleranza ±{t:g} mm. Forbice indicativa (circa ±40 %): IVA, spedizione e "
                           "dogana escluse. In Asia i prezzi sono più bassi ma spedizione e dogana pesano di più.",

@@ -2,7 +2,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
-| 1 | **Quanto costa farlo? Stima e preventivo** (scheda 🔩 Montaggio, sotto il controllo di produzione): forbice di prezzo indicativa per feed e piastrina (officine online in Asia e in Europa, per quantità), calcolata offline dal modello 3D senza nominare servizi; pulsante «📦 Prepara il pacchetto» con i due STEP e i due PDF (fori filettati); elenco di 32 officine CNC online con link e sede (Italia, Europa, Nord America, Asia). Nessun file viene inviato | ✅ fatto |
+| 1 | **Quanto costa farlo? Stima e preventivo** (scheda 🔩 Montaggio, sotto il controllo di produzione): forbice di prezzo indicativa per feed e piastrina (officine online in Asia e in Europa, per 1 pezzo e per 10 pezzi), calcolata offline dal modello 3D senza nominare servizi; pulsante «📦 Prepara il pacchetto» con i due STEP e i due PDF (fori filettati); elenco di 32 officine CNC online con link e sede (Italia, Europa, Nord America, Asia). Nessun file viene inviato | ✅ fatto |
 
 ---
 
