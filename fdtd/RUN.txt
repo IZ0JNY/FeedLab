@@ -1,1 +1,1 @@
-verify_plate_100.py
+run_job.py runs/tutorial_w2imu_24

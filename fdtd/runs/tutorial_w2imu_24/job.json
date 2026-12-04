@@ -1,0 +1,30 @@
+{
+ "label": "w2imu",
+ "study": "",
+ "kind": "w2imu",
+ "f_ghz": 24.048,
+ "created": 1796422937.0529754,
+ "script": "sim_w2imu.py",
+ "params": {
+  "A_input": 9.47447887890885,
+  "B_aperture": 21.847658163422906,
+  "flare_half_deg": 25.449057697537206,
+  "flare_length": 13.000188615549295,
+  "C_phasing": 41.69733580286443,
+  "input_length": 19.585703433593675,
+  "wall": 2.0,
+  "flange_diam": 25.847658163422906,
+  "flange_thickness": 2.5,
+  "base_merged": true
+ },
+ "cells_per_lambda": 100,
+ "project": {
+  "dish": {
+   "kind": "offset",
+   "D_mm": 2400,
+   "fD": 0.6905124837953327
+  },
+  "material": "Alluminio 6082/6061 T6"
+ },
+ "est_time_s": 21204.294268775975
+}
