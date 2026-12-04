@@ -1055,7 +1055,7 @@ with st.sidebar:
     _wheel_js()
 
 tabs = st.tabs(["🧭 Procedura guidata", "📐 Progetto feed", "🎛️ Laboratorio", "📈 Simulazione & S11", "🌐 Lobo 3D",
-                "🧊 Modello 3D", "🔩 Montaggio feed + piastrina", "🔲 Piastrina WR", "📄 Disegno & STEP",
+                "🧊 Modello 3D", "🔩 Montaggio", "🔲 Piastrina WR", "📄 Disegno & STEP",
                 "🖥️ Full-wave openEMS", "📦 Output di progetto", "🧪 Misure vs simulazione", "ℹ️ Credits"])
 
 
@@ -1367,7 +1367,7 @@ with tabs[1], contextlib.suppress(_Skip):
     geometry.OUTER_PROFILE.update(mode=S.get("outer_mode", "wall"), fillet=float(S.get("outer_fillet") or 0.0))
     geo = current_geometry()
     if not isinstance(geo, geometry.RectHornGeometry):
-        st.caption(i18n.tr("I fori della base del feed e della piastrina si scelgono nella scheda 🔩 Montaggio feed + piastrina."))
+        st.caption(i18n.tr("I fori della base del feed e della piastrina si scelgono nella scheda 🔩 Montaggio."))
     c1, c2 = st.columns([1, 2])
     with c1:
         st.subheader("Quote (modificabili)")
@@ -1685,8 +1685,8 @@ with tabs[8], contextlib.suppress(_Skip):
         st.success(_T("Foratura della base attiva per la flangia {wg} {name}: {n} fori nel PDF (foglio della flangia), "
                       "nello STEP e nell'STL.", wg=_m.flange.wg, name=_m.flange.name, n=len(_m.feed_holes)))
     elif not isinstance(geo, geometry.RectHornGeometry):
-        st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio feed + "
-                        "piastrina, poi rigenera STEP/STL."))
+        st.info(i18n.tr("Base del feed senza fori: scegli lo schema di montaggio nella scheda 🔩 Montaggio, "
+                        "poi rigenera STEP/STL."))
     fname = _filenames.pick(st, base.name, "feed")
     c1, c2, c3, c4 = st.columns(4, vertical_alignment="bottom")
     if c1.button("📄 Genera PDF"):
@@ -2059,6 +2059,31 @@ def _mesh_fig(v, f, title, height=430, eye=(1.4, -1.4, 0.9), far=True, holes=Non
     return fig
 
 
+def _adv_tabs_css():
+    """Sub-menu tabs of the advanced mounting options: big bold titles on a tinted tab, well visible (Ivan)."""
+    _st.markdown("""<style>
+.st-key-adv_mount_box [data-testid="stTab"] {background:#eef2f7;border:1px solid #c9d3df;border-bottom:none;
+  border-radius:8px 8px 0 0;padding:8px 16px !important;margin-right:6px}
+.st-key-adv_mount_box [data-testid="stTab"] p {font-size:1.02rem !important;font-weight:700}
+.st-key-adv_mount_box [data-testid="stTab"][aria-selected="true"] {background:#fff1e0;border-color:#f08c2e;
+  box-shadow:inset 0 -3px 0 #f08c2e}
+@media (prefers-color-scheme: dark) {
+  .st-key-adv_mount_box [data-testid="stTab"] {background:#1d2430;border-color:#3a4555}
+  .st-key-adv_mount_box [data-testid="stTab"][aria-selected="true"] {background:#3a2a18;border-color:#f08c2e}}
+</style>""", unsafe_allow_html=True)
+
+
+def _choice_cols():
+    """Choice on the left, its small sketches on the right: the menu stays short (Ivan, 2026-12-04)."""
+    return st.columns([1.15, 1], vertical_alignment="center")
+
+
+def _mini(mm, options, selected, note="", where=None):
+    """Row of small sketches beside a choice (mount_minis.cards), labels translated."""
+    (where or _st).markdown(mm.cards([(k, i18n.tr(lab), svg) for k, lab, svg in options], selected,
+                          i18n.tr(note) if note else ""), unsafe_allow_html=True)
+
+
 def _section_card(mounting, scheme, screw=""):
     """Cross-section sketch of the mounting scheme in a small framed card: centred, at most 600 px wide whatever
     the screen (stretched to the column it was huge on wide monitors), with its note as a small caption."""
@@ -2153,8 +2178,20 @@ def _production_check(plv, gfeed, system):
     S["production_check"] = {"cfg": S.get("mount_cfg"), "verdict": v,
                              "items": [{"title": i.title, "status": i.status, "checked": i.checked,
                                         "problems": i.problems} for i in items]}
+    # behind a button (Ivan, 2026-12-04): the result stays in the session (and in the assembly PDF) even when hidden;
+    # once opened it follows every change until «Hide» is pressed
+    if not S.get("mfg_check_open"):
+        if st.button("🛠️ Verifica la fattibilità meccanica", key="mfg_check_btn", type="primary",
+                     help="controlla fori, viti, filetti, teste, pareti, lamature e interno RF prima di produrre"):
+            S["mfg_check_open"] = True
+            st.rerun()
+        return
     with st.container(border=True):
-        st.subheader("🏭 Controllo: pronto per la produzione?")
+        h1, h2 = st.columns([5, 1], vertical_alignment="center")
+        h1.subheader("🛠️ Fattibilità meccanica: pronto per la produzione?")
+        if h2.button("Nascondi", key="mfg_check_hide"):
+            S["mfg_check_open"] = False
+            st.rerun()
         n_bad = sum(lv == "fail" for i in items for lv, _, _ in i.problems)
         n_warn = sum(lv == "warn" for i in items for lv, _, _ in i.problems)
         if v == "ok":
@@ -2325,7 +2362,7 @@ def _screw_advice(plv, gfeed, d, system):
 
 with tabs[6], contextlib.suppress(_Skip):
     _need()
-    st.header("Montaggio feed + piastrina sulla guida d'onda")
+    st.header("Montaggio sulla guida d'onda")
     from feedlab import flanges, holes3d, mounting
     geo = current_geometry()
     wg = S.get("wr_wg")
@@ -2375,94 +2412,128 @@ with tabs[6], contextlib.suppress(_Skip):
         k_ = f"{scheme}_{wg}_{system}"                       # every scheme keeps its own advanced settings
         with a2:
             _section_card(mounting, scheme, _scr if scheme != "none" else "")
-        with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False):
+        with st.expander("⚙️ Avanzate: fori, filetti, lamature, viti, piastrina", expanded=False), \
+                st.container(key="adv_mount_box"):
+            # one long list split in sub-menus (Ivan, 2026-12-04): feed-base holes | waveguide → plate screws |
+            # plate → feed screws (or alignment pins) | plate size. Small sketches beside each choice show what
+            # changes from one option to another (mount_minis).
+            from feedlab import mount_minis as _mm
+            _adv_tabs_css()
+            if d["holes"]:
+                st.caption("Le opzioni sono divise in schede: clicca su un titolo per aprirla.")
+                t_base, t_guide, t_pf, t_plate = st.tabs([
+                    "🕳️ Fori della base del feed", "🔩 Viti guida → piastrina",
+                    "🟣 Viti piastrina → feed" if fl.shape == "square" else "📍 Pin di allineamento",
+                    "⬛ Piastrina: misure"])
+            else:
+                t_plate = st.container()
             if d["holes"]:
                 # waveguide screwed into the plate (checkbox below, current value): the feed base needs no hole at the
                 # flange positions; through holes only as a relief for the screw tips, if wanted
                 _ptap_now = fl.shape == "square" and bool(S.get(f"adv_ptap_{k_}", d["plate_tap"]))
                 if d["base_holes"] == "none" and not _ptap_now:
                     d["base_holes"] = "flange"
-                if d["base_holes"] == "tap":
-                    _th = flanges.base_thread_options(wg, S.f_ghz, system)
-                    d["thread"] = st.selectbox("Filettatura dei fori nella base", _th, key=f"adv_thread_{k_}")
-                if _ptap_now and d["base_holes"] != "tap":
-                    _bh = ["none", "flange"]
-                    d["base_holes"] = st.radio(
-                        "Fori della base del feed ai punti della flangia", _bh, key=f"adv_bh_{k_}",
-                        index=_bh.index(d["base_holes"]) if d["base_holes"] in _bh else 0,
-                        format_func=lambda k: {"none": i18n.tr("Nessun foro (le viti della guida finiscono nella piastrina)"),
-                                               "flange": i18n.tr("Fori passanti (solo sfogo per la punta delle viti della guida)")}[k])
-                if d["base_holes"] not in ("tap", "none"):
-                    d["hole_dia"] = st.number_input(_T("Ø fori nella base del feed (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
-                                                    min_value=float(_dmin), max_value=float(_dmax), value=float(min(_dfl, _dmax)),
-                                                    step=0.1, key=f"adv_bdia_{k_}",
-                                                    help="il massimo lascia almeno 1 mm di metallo verso il bordo più vicino")
-                    _hole_caption(d["hole_dia"], _scr, system, wg)
-                    d["cbore"] = (False if _ptap_now else      # no screw from the feed side: no head to sink
-                                  st.checkbox("Lamatura per la testa della vite (lato tromba della base)", value=d["cbore"],
-                                              key=f"adv_cb_{k_}"))
-                    if d["cbore"] and _scr in flanges.CBORE:
-                        _cd, _ck = flanges.CBORE[_scr]
-                        d["cb_dia"] = st.number_input(_T("Diametro della lamatura (mm, standard {d:g} per la testa {s})", d=_cd, s=_scr),
-                                                      1.0, 30.0, float(_cd), 0.1, key=f"adv_cbd_{k_}")
-                        d["cb_depth"] = st.number_input(_T("Profondità della lamatura (mm, standard {d:g} per la testa {s})", d=_ck, s=_scr),
-                                                        0.5, 20.0, float(_ck), 0.5, key=f"adv_cbk_{k_}")
-                if fl.shape == "square":
-                    d["plate_tap"] = st.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
-                                                 value=d["plate_tap"], key=f"adv_ptap_{k_}")
-                if True:                                    # every scheme: the screw lengths depend on it
-                    from feedlab.assembly3d import guide_thickness as _gth
+                with t_base:
+                    if d["base_holes"] == "tap":
+                        _th = flanges.base_thread_options(wg, S.f_ghz, system)
+                        d["thread"] = st.selectbox("Filettatura dei fori nella base", _th, key=f"adv_thread_{k_}")
+                    if _ptap_now and d["base_holes"] != "tap":
+                        _bh = ["none", "flange"]
+                        _cl, _cr = _choice_cols()
+                        d["base_holes"] = _cl.radio(
+                            "Fori della base del feed ai punti della flangia", _bh, key=f"adv_bh_{k_}",
+                            index=_bh.index(d["base_holes"]) if d["base_holes"] in _bh else 0,
+                            format_func=lambda k: {"none": i18n.tr("Nessun foro (le viti della guida finiscono nella piastrina)"),
+                                                   "flange": i18n.tr("Fori passanti (solo sfogo per la punta delle viti della guida)")}[k])
+                        _mini(_mm, [("none", "Nessun foro: base piena", _mm.base_holes("none")),
+                                    ("flange", "Fori passanti di sfogo", _mm.base_holes("flange"))], d["base_holes"], where=_cr)
+                    if d["base_holes"] not in ("tap", "none"):
+                        d["hole_dia"] = st.number_input(_T("Ø fori nella base del feed (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
+                                                        min_value=float(_dmin), max_value=float(_dmax), value=float(min(_dfl, _dmax)),
+                                                        step=0.1, key=f"adv_bdia_{k_}",
+                                                        help="il massimo lascia almeno 1 mm di metallo verso il bordo più vicino")
+                        _hole_caption(d["hole_dia"], _scr, system, wg)
+                        if not _ptap_now:                   # no screw from the feed side: no head to sink
+                            _cl, _cr = _choice_cols()
+                            d["cbore"] = _cl.checkbox("Lamatura per la testa della vite (lato tromba della base)",
+                                                     value=d["cbore"], key=f"adv_cb_{k_}")
+                            _mini(_mm, [(True, "Con lamatura: testa a filo", _mm.base_cbore(True)),
+                                        (False, "Senza lamatura: testa sporgente", _mm.base_cbore(False))], bool(d["cbore"]), where=_cr)
+                        else:
+                            d["cbore"] = False
+                        if d["cbore"] and _scr in flanges.CBORE:
+                            _cd, _ck = flanges.CBORE[_scr]
+                            d["cb_dia"] = st.number_input(_T("Diametro della lamatura (mm, standard {d:g} per la testa {s})", d=_cd, s=_scr),
+                                                          1.0, 30.0, float(_cd), 0.1, key=f"adv_cbd_{k_}")
+                            d["cb_depth"] = st.number_input(_T("Profondità della lamatura (mm, standard {d:g} per la testa {s})", d=_ck, s=_scr),
+                                                            0.5, 20.0, float(_ck), 0.5, key=f"adv_cbk_{k_}")
+                with t_guide:
+                    if fl.shape == "square":
+                        _cl, _cr = _choice_cols()
+                        d["plate_tap"] = _cl.checkbox(_T("Fori della flangia filettati {s} nella piastrina (la guida si avvita alla piastrina)", s=_scr),
+                                                     value=d["plate_tap"], key=f"adv_ptap_{k_}")
+                        _mini(_mm, [(True, "Filettati nella piastrina", _mm.plate_tap(True)),
+                                    (False, "Passanti nella piastrina", _mm.plate_tap(False))], bool(d["plate_tap"]), where=_cr)
+                    from feedlab.assembly3d import guide_thickness as _gth   # every scheme: screw lengths depend on it
                     d["guide_t"] = st.number_input(
                         "Spessore della flangia della guida esterna (mm, misura la tua)", 1.0, 30.0,
                         float(_gth(_scr)), 0.1, key=f"adv_gt_{wg}",
                         help="serve per la lunghezza consigliata delle viti")
-                if not d["plate_tap"]:
-                    _pdef = d["hole_dia"] or _dfl
-                    d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
-                                                          min_value=float(_dmin), max_value=float(_dmax),
-                                                          value=float(min(_pdef, _dmax)), step=0.1, key=f"adv_pdia_{k_}")
-                    _hole_caption(d["plate_hole_dia"], _scr, system, wg)
-                if fl.shape == "square":
-                    _opts = flanges.plate_screw_options(S.f_ghz)
-                    if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
-                        d["plate_screw"] = st.selectbox("Viti piastrina → feed", _opts, key=f"adv_psz_{k_}",
-                                                        format_func=lambda m_: m_ if system == "metric" else f"{flanges.UNC_FOR_METRIC[m_]} (≈ {m_})")
-                        d["plate_head"] = st.radio("Testa delle viti", ["auto", "allen", "pan", "flat"], key=f"adv_ph_{k_}",
-                                                   format_func=lambda k: {"auto": i18n.tr("Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips"),
-                                                                          "allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
-                                                                          "pan": i18n.tr("Testa cilindrica Phillips con lamatura (ISO 7045)"),
-                                                                          "flat": i18n.tr("Testa piana Phillips svasata (ISO 7046)")}[k])
-                        if d["plate_head"] in ("allen", "pan"):
-                            _psn = flanges.plate_screw_name(d["plate_screw"], system)
-                            _pcd, _pck = flanges.pan_cbore(_psn) if d["plate_head"] == "pan" else flanges.CBORE[_psn]
-                            d["plate_cb_dia"] = st.number_input(_T("Lamatura delle viti nella piastrina: diametro (mm, standard {d:g})", d=_pcd),
-                                                                1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}_{d['plate_head']}")
-                            d["plate_cb_depth"] = st.number_input(_T("Lamatura delle viti nella piastrina: profondità (mm, standard {d:g})", d=_pck),
-                                                                  0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}_{d['plate_head']}")
+                    if not d["plate_tap"]:
+                        _pdef = d["hole_dia"] or _dfl
+                        d["plate_hole_dia"] = st.number_input(_T("Ø fori della flangia nella piastrina (mm, da {a:g} a {b:g})", a=_dmin, b=_dmax),
+                                                              min_value=float(_dmin), max_value=float(_dmax),
+                                                              value=float(min(_pdef, _dmax)), step=0.1, key=f"adv_pdia_{k_}")
+                        _hole_caption(d["plate_hole_dia"], _scr, system, wg)
+                with t_pf:
+                    if fl.shape == "square":
+                        _opts = flanges.plate_screw_options(S.f_ghz)
+                        if st.checkbox("4 viti piastrina → feed (nei 4 punti liberi)", value=bool(d["plate_screw"]), key=f"adv_ps_{k_}"):
+                            d["plate_screw"] = st.selectbox("Viti piastrina → feed", _opts, key=f"adv_psz_{k_}",
+                                                            format_func=lambda m_: m_ if system == "metric" else f"{flanges.UNC_FOR_METRIC[m_]} (≈ {m_})")
+                            _cl, _cr = _choice_cols()
+                            d["plate_head"] = _cl.radio("Testa delle viti", ["auto", "allen", "pan", "flat"], key=f"adv_ph_{k_}",
+                                                       format_func=lambda k: {"auto": i18n.tr("Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips"),
+                                                                              "allen": i18n.tr("A brugola con lamatura (ISO 4762)"),
+                                                                              "pan": i18n.tr("Testa cilindrica Phillips con lamatura (ISO 7045)"),
+                                                                              "flat": i18n.tr("Testa piana Phillips svasata (ISO 7046)")}[k])
+                            _mini(_mm, [("allen", "A brugola, in lamatura", _mm.plate_head("allen")),
+                                        ("pan", "Cilindrica Phillips, in lamatura", _mm.plate_head("pan")),
+                                        ("flat", "Piana svasata, a filo", _mm.plate_head("flat"))], d["plate_head"],
+                                  note="Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips"
+                                  if d["plate_head"] == "auto" else "", where=_cr)
+                            if d["plate_head"] in ("allen", "pan"):
+                                _psn = flanges.plate_screw_name(d["plate_screw"], system)
+                                _pcd, _pck = flanges.pan_cbore(_psn) if d["plate_head"] == "pan" else flanges.CBORE[_psn]
+                                d["plate_cb_dia"] = st.number_input(_T("Lamatura delle viti nella piastrina: diametro (mm, standard {d:g})", d=_pcd),
+                                                                    1.0, 20.0, float(_pcd), 0.1, key=f"adv_pcbd_{k_}_{_psn}_{d['plate_head']}")
+                                d["plate_cb_depth"] = st.number_input(_T("Lamatura delle viti nella piastrina: profondità (mm, standard {d:g})", d=_pck),
+                                                                      0.5, 10.0, float(_pck), 0.1, key=f"adv_pcbk_{k_}_{_psn}_{d['plate_head']}")
+                        else:
+                            d["plate_screw"] = None
                     else:
-                        d["plate_screw"] = None
-                else:
-                    d["pins"] = st.checkbox("Fori per i pin di allineamento (piastrina e base del feed)", True, key=f"adv_pins_{k_}")
-            d["outer_mm"] = st.number_input("Misura esterna della piastrina (mm, vuoto = automatica)", min_value=5.0,
-                                            max_value=200.0, value=None, step=0.1, key=f"adv_outer_{wg}",
-                                            placeholder=i18n.tr("automatica"))
-            if d["outer_mm"] is None and fl.shape == "square" and S.get("outer_mode") == "cone1":
-                # CNC option 1: the feed is one solid cylinder and its base is the bottom of it; the plate is as
-                # wide as the cylinder (IZ0JNY's 24 GHz W2IMU: Ø27.86 cylinder, 27.86 mm square plate)
-                with contextlib.suppress(Exception):
-                    _gc = current_geometry()
-                    _cyl = geometry.solid_cylinder(_gc.profile, float(_gc.params.get("wall") or S.wall),
-                                                   float(_gc.params.get("flange_thickness") or 0.0))
-                    if _cyl is not None and 2 * _cyl[0] > fl.A + 1e-6:
-                        d["outer_mm"] = round(2 * _cyl[0], 2)
-                        st.caption(_T("Piastrina {a:.2f} × {a:.2f} mm, larga quanto il cilindro pieno del feed "
-                                      "(Proposta 1 della lavorazione CNC)", a=d["outer_mm"]))
-            d["outer_r"] = st.number_input("Raggio angoli esterni (mm)", min_value=0.0, max_value=10.0,
-                                           value=2.0 if fl.shape == "square" else 0.0, step=0.5, key=f"adv_outr_{wg}",
-                                           disabled=fl.shape != "square")
-            d["plate_t"] = st.number_input("Spessore della piastrina (mm, vuoto = λ/4 calcolato)", min_value=0.5,
-                                           max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
-                                           placeholder=i18n.tr("automatico (λ/4)"))
+                        d["pins"] = st.checkbox("Fori per i pin di allineamento (piastrina e base del feed)", True, key=f"adv_pins_{k_}")
+            with t_plate:
+                d["outer_mm"] = st.number_input("Misura esterna della piastrina (mm, vuoto = automatica)", min_value=5.0,
+                                                max_value=200.0, value=None, step=0.1, key=f"adv_outer_{wg}",
+                                                placeholder=i18n.tr("automatica"))
+                if d["outer_mm"] is None and fl.shape == "square" and S.get("outer_mode") == "cone1":
+                    # CNC option 1: the feed is one solid cylinder and its base is the bottom of it; the plate is as
+                    # wide as the cylinder (IZ0JNY's 24 GHz W2IMU: Ø27.86 cylinder, 27.86 mm square plate)
+                    with contextlib.suppress(Exception):
+                        _gc = current_geometry()
+                        _cyl = geometry.solid_cylinder(_gc.profile, float(_gc.params.get("wall") or S.wall),
+                                                       float(_gc.params.get("flange_thickness") or 0.0))
+                        if _cyl is not None and 2 * _cyl[0] > fl.A + 1e-6:
+                            d["outer_mm"] = round(2 * _cyl[0], 2)
+                            st.caption(_T("Piastrina {a:.2f} × {a:.2f} mm, larga quanto il cilindro pieno del feed "
+                                          "(Proposta 1 della lavorazione CNC)", a=d["outer_mm"]))
+                d["outer_r"] = st.number_input("Raggio angoli esterni (mm)", min_value=0.0, max_value=10.0,
+                                               value=2.0 if fl.shape == "square" else 0.0, step=0.5, key=f"adv_outr_{wg}",
+                                               disabled=fl.shape != "square")
+                d["plate_t"] = st.number_input("Spessore della piastrina (mm, vuoto = λ/4 calcolato)", min_value=0.5,
+                                               max_value=30.0, value=None, step=0.1, key=f"adv_pt_{wg}",
+                                               placeholder=i18n.tr("automatico (λ/4)"))
         d.update(scheme=scheme, scheme_title=mounting.SCHEMES[scheme][0], system=system)
         S["mount_ui"] = d
         # drilling applied at once (feed and plate), so the 3D views below follow every change
@@ -2579,10 +2650,10 @@ with tabs[7], contextlib.suppress(_Skip):
         _round_fl = wg in flanges.FLANGES and flanges.FLANGES[wg].shape == "round"
         _scr = flanges.screw_for(wg, system) if wg in flanges.FLANGES else None
         if holes_on:
-            st.info(_T("Fori di montaggio: schema \"{s}\" (si sceglie nella scheda 🔩 Montaggio feed + piastrina).",
+            st.info(_T("Fori di montaggio: schema \"{s}\" (si sceglie nella scheda 🔩 Montaggio).",
                        s=i18n.tr(_mu.get("scheme_title", ""))))
         else:
-            st.caption(i18n.tr("Nessun foro di montaggio: si scelgono nella scheda 🔩 Montaggio feed + piastrina."))
+            st.caption(i18n.tr("Nessun foro di montaggio: si scelgono nella scheda 🔩 Montaggio."))
         pol_c = "V" if pol_ == "Verticale" else "H"
         try:
             pl = plate.design_plate(S.f_ghz, wg, dcirc, pol_c, rr, opt, holes=system if holes_on else None,
