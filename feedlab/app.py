@@ -2111,6 +2111,96 @@ def _production_check(plv, gfeed, system):
                    "guida circolare e sotto i fori ciechi · lamatura ≤ 40 % dello spessore della piastrina.")
 
 
+def _quote_files(plv, gfeed) -> dict[str, bytes]:
+    """The files a workshop needs for the quote: STEP of feed and plate (the whole production) and the two PDF
+    drawings (the tapped holes). Generated now when the other tabs have not made them yet."""
+    f_ = S.f_ghz
+    fbase = WORK / f"{gfeed.kind}_{f_:g}GHz".replace(".", "p")
+    pbase = WORK / f"plate_{plv.wg}_{f_:g}GHz_{plv.polarization}".replace(".", "p")
+    fname = _filenames.clean(S.get(f"fname_feed_{fbase.name}"), fbase.name)
+    pname = _filenames.clean(S.get(f"fname_plate_{pbase.name}"), pbase.name)
+    if not S.get("step"):
+        S["step"] = cad.export_step(gfeed, fbase.with_suffix(".step")).read_bytes()
+    if not S.get("pdf"):
+        mat = i18n.tr(f"{S.material}, interno lucidato Ra ≤ {materials.MATERIALS[S.material].rq_um} µm")
+        tt = S.get("tol_table")
+        S["pdf"] = drawing.drawing_pdf(gfeed, fbase.with_suffix(".pdf"), mat,
+                                       geometry.short_title(geometry.FEED_TYPES[gfeed.kind], f_),
+                                       tolerances=tt[1] if tt and tt[0] == gfeed.kind else None).read_bytes()
+    if not S.get("plate_step"):
+        S["plate_step"] = Path(plate.export_step(plv, pbase.with_suffix(".step"))).read_bytes()
+    if not S.get("plate_pdf"):
+        S["plate_pdf"] = Path(plate.drawing_pdf(plv, pbase.with_suffix(".pdf"), S.material)).read_bytes()
+    return {f"{fname}.stp": S["step"], f"{pname}.stp": S["plate_step"],
+            f"{fname}.pdf": S["pdf"], f"{pname}.pdf": S["plate_pdf"]}
+
+
+def _quote_section(plv, gfeed):
+    """Indicative CNC cost of feed + plate (offline, from the 3D model), the package for a real quote and the
+    online workshops to send it to. Nothing is uploaded by FeedLab (Ivan, 2026-12-04: no service names in the
+    estimate, only suggested sites with their location)."""
+    from feedlab import cnc_services, costing
+    from feedlab import report as _rep
+    with st.container(border=True):
+        st.subheader("💶 Quanto costa farlo? Stima e preventivo")
+        st.caption("Stima indicativa calcolata da FeedLab sul modello 3D (materiale grezzo, tempo di tornitura e "
+                   "fresatura, fori e filetti, tolleranza della banda, quantità). Nessun file viene inviato: per il "
+                   "prezzo vero carica il pacchetto qui sotto sul sito di un'officina.")
+        qty = int(st.columns([1, 3])[0].number_input("Quantità (set feed + piastrina)", min_value=1, max_value=100,
+                                                     value=1, step=1, key="cost_qty"))
+        tol = drawing.general_tolerance(S.f_ghz)
+        try:
+            v, f = cad.mesh(gfeed)
+            pv, pf = plate.mesh(plv)
+            parts = [costing.part_from_mesh("Feed", v, f, True, gfeed.mount.feed_holes if gfeed.mount else None),
+                     costing.part_from_mesh("Piastrina λ/4", pv, pf, plv.shape == "round",
+                                            plv.mount.plate_holes if plv.mount else None)]
+            est = costing.estimate(parts, qty, tol, S.material)
+        except Exception as ex_:
+            _diag.log_exc("cost estimate")
+            est, parts = None, []
+            st.caption(_T("Stima non disponibile: {e}", e=ex_))
+        if est is None and parts:
+            st.info("Stima non disponibile per i pezzi stampati in 3D: scegli un metallo nella barra laterale.")
+        elif est is not None:
+            def rng(t):
+                return f"{costing.round_eur(t[0])}–{costing.round_eur(t[2])} €"
+            h_asia, h_eu = i18n.tr("Officine online in Asia"), i18n.tr("Officine online in Europa")
+            rows = [{i18n.tr("Pezzo"): i18n.tr(p.name) + " " + _T("(per pezzo)"),
+                     h_asia: rng(r["asia"]), h_eu: rng(r["europe"])} for p, r in est.parts]
+            rows.append({i18n.tr("Pezzo"): _T("Totale ordine ({n} set)", n=qty) if qty > 1 else i18n.tr("Totale (1 set)"),
+                         h_asia: rng(est.total["asia"]), h_eu: rng(est.total["europe"])})
+            st.dataframe(rows, hide_index=True, width="stretch")
+            st.caption(_T("Materiale {m}, tolleranza ±{t:g} mm. Forbice indicativa (circa ±40 %): IVA, spedizione e "
+                          "dogana escluse. In Asia i prezzi sono più bassi ma spedizione e dogana pesano di più.",
+                          m=i18n.tr(S.material), t=tol))
+            if tol <= 0.02:
+                st.warning(_T("Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella "
+                              "richiesta e controlla che sia confermata nel preventivo.", t=tol))
+            if costing.plated(S.material):
+                st.caption("Argentatura/doratura stimata a parte per ogni pezzo: chiedila esplicitamente.")
+        _st.markdown("**📦 " + i18n.tr("Pacchetto per il preventivo") + "** — " +   # translated here: the wrapper turned «quote» into «dimensions»
+                    i18n.tr("gli STEP di feed e piastrina per tutta la lavorazione e i due PDF per i fori filettati."))
+        def _sig():                  # the package follows the drawings: any change to the design drops them
+            return tuple(id(S.get(k_)) for k_ in ("step", "pdf", "plate_step", "plate_pdf"))
+        k1, k2, _k3 = st.columns([1, 1, 2], vertical_alignment="bottom")
+        if k1.button("📦 Prepara il pacchetto (STEP + PDF)", key="quote_pack"):
+            with st.spinner("OpenCascade…"):
+                _z = _rep.zip_all(_quote_files(plv, gfeed))
+                S["quote_zip"] = (_sig(), _z)
+        if S.get("quote_zip") and S["quote_zip"][0] == _sig():
+            k2.download_button("⬇️ Scarica il pacchetto (ZIP)", S["quote_zip"][1],
+                               file_name=f"FeedLab_{'quote' if i18n.get_lang() == 'en' else 'preventivo'}_{S.f_ghz:g}GHz.zip",
+                               mime="application/zip", key="quote_zip_dl")
+        with st.expander("🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo", expanded=False):
+            lang = i18n.get_lang()
+            st.caption("Tutte accettano i file STEP; allega anche i PDF per i fori filettati. Elenco indicativo, "
+                       "nessun accordo commerciale con FeedLab.")
+            for reg, it_, en_ in cnc_services.REGIONS:
+                _st.markdown(f"**{en_ if lang == 'en' else it_}**  \n" +   # already in the right language (see above)
+                            "  \n".join("• " + cnc_services.line(s_, lang) for s_ in cnc_services.by_region(reg)))
+
+
 def _screw_advice(plv, gfeed, d, system):
     """Recommended screws with their commercial length (the same ones drawn in the 3D detail), for every scheme."""
     from feedlab import assembly3d
@@ -2315,6 +2405,11 @@ with tabs[6], contextlib.suppress(_Skip):
             except Exception as ex_:
                 _diag.log_exc("production check")
                 st.caption(_T("Controllo di produzione non disponibile: {e}", e=ex_))
+            try:
+                _quote_section(plv, gfeed)
+            except Exception as ex_:
+                _diag.log_exc("cost estimate")
+                st.caption(_T("Stima dei costi non disponibile: {e}", e=ex_))
             v1, v2 = st.columns(2)
             try:
                 pv, pf = plate.mesh(plv)

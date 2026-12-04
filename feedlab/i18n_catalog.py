@@ -6,6 +6,32 @@ contain numbers). Longer phrases win over shorter ones, so a sentence and its wo
 """
 
 ENTRIES = [
+    # production cost estimate and quote package (costing.py, cnc_services.py)
+    ('💶 Quanto costa farlo? Stima e preventivo', '💶 What does it cost to make? Estimate and quote'),
+    ("Stima indicativa calcolata da FeedLab sul modello 3D (materiale grezzo, tempo di tornitura e fresatura, fori e filetti, tolleranza della banda, quantità). Nessun file viene inviato: per il prezzo vero carica il pacchetto qui sotto sul sito di un'officina.",
+     'Indicative estimate computed by FeedLab from the 3D model (raw stock, turning and milling time, holes and threads, band tolerance, quantity). No file is sent: for the real price upload the package below to a workshop website.'),
+    ('Quantità (set feed + piastrina)', 'Quantity (feed + plate sets)'),
+    ('Stima non disponibile: {e}', 'Estimate not available: {e}'),
+    ('Stima dei costi non disponibile: {e}', 'Cost estimate not available: {e}'),
+    ('Stima non disponibile per i pezzi stampati in 3D: scegli un metallo nella barra laterale.', 'No estimate for 3D-printed parts: choose a metal in the sidebar.'),
+    ('Officine online in Asia', 'Online workshops in Asia'),
+    ('Officine online in Europa', 'Online workshops in Europe'),
+    ('Pezzo', 'Part'),
+    ('(per pezzo)', '(each)'),
+    ('Totale ordine ({n} set)', 'Order total ({n} sets)'),
+    ('Totale (1 set)', 'Total (1 set)'),
+    ('Materiale {m}, tolleranza ±{t:g} mm. Forbice indicativa (circa ±40 %): IVA, spedizione e dogana escluse. In Asia i prezzi sono più bassi ma spedizione e dogana pesano di più.',
+     'Material {m}, tolerance ±{t:g} mm. Indicative range (about ±40 %): VAT, shipping and customs excluded. In Asia prices are lower but shipping and customs weigh more.'),
+    ('Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella richiesta e controlla che sia confermata nel preventivo.',
+     'Tolerance ±{t:g} mm: not every online workshop guarantees it; write it in the request and check that the quote confirms it.'),
+    ('Argentatura/doratura stimata a parte per ogni pezzo: chiedila esplicitamente.', 'Silver/gold plating estimated separately for each part: ask for it explicitly.'),
+    ('Pacchetto per il preventivo', 'Package for the quote'),
+    ('gli STEP di feed e piastrina per tutta la lavorazione e i due PDF per i fori filettati.', 'the STEP files of feed and plate for the whole machining and the two PDFs for the tapped holes.'),
+    ('📦 Prepara il pacchetto (STEP + PDF)', '📦 Prepare the package (STEP + PDF)'),
+    ('⬇️ Scarica il pacchetto (ZIP)', '⬇️ Download the package (ZIP)'),
+    ('🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo', '🌍 Online CNC workshops: upload the package and get a quote'),
+    ('Tutte accettano i file STEP; allega anche i PDF per i fori filettati. Elenco indicativo, nessun accordo commerciale con FeedLab.',
+     'They all accept STEP files; attach the PDFs too, for the tapped holes. Indicative list, no business agreement with FeedLab.'),
     # «ready for production» check (production.py)
     ('Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips', 'Automatic: socket head; on thin plates M2 Phillips pan head'),
     ('Testa cilindrica Phillips con lamatura (ISO 7045)', 'Phillips pan head in a counterbore (ISO 7045)'),
