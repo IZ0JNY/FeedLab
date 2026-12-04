@@ -92,7 +92,6 @@ const rx = (s) => new RegExp(esc(s));
   await safe('asm_detail', async () => { await top(L.asm_detail, -20); await idle(3000); await shot('s45_mount_detail');
     await p.getByText(L.asm_below.slice(0, 20), { exact: false }).first().click(); await idle(4000); await top(L.asm_detail, 150); await shot('s46_mount_detail_below');
     await scrollBy(820); await shot('s47_mount_holes'); });
-  await safe('prod_check', async () => { await p.getByRole('button', { name: L.mfg_btn }).first().click(); await idle(3000); await top(L.prod_check, -20); await idle(2000); await shot('s53_mount_check'); });
 
   await tab(7); await idle(3000); await shot('s26_plate');
   await safe('platepdf', async () => { await click(L.platepdf); await idle(4000); await scrollBy(650); await shot('s27_plate_views'); });
@@ -105,7 +104,10 @@ const rx = (s) => new RegExp(esc(s));
   await safe('oems_plate', async () => { const c = p.locator('label:visible', { hasText: L.oems_plate }).first(); await c.scrollIntoViewIfNeeded(); await c.click(); await idle(2500); await c.evaluate((e) => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(600); await shot('s48_openems_plate'); });
   await safe('sm', async () => { await scrollTo(0); await sub(L.sm); await shot('s33_spacemap'); });
 
-  await tab(10); await safe('gen', async () => { await click(L.gen); await p.waitForSelector(`text=${L.dlall.replace('⬇️ ', '')}`, { timeout: 300000 }); await idle(2000); }); await scrollTo(0); await shot('s34_output');
+  const topq = async (text, dy = 0) => { await p.getByText(text, { exact: false }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(600); if (dy) await scrollBy(dy); };
+  await tab(10); await idle(2000);
+  await safe('prod_check', async () => { await p.getByRole('button', { name: L.mfg_btn }).first().click(); await idle(3000); await topq(L.prod_check, -20); await idle(2000); await shot('s53_mount_check'); });
+  await scrollTo(0); await safe('gen', async () => { await click(L.gen); await p.waitForSelector(`text=${L.dlall.replace('⬇️ ', '')}`, { timeout: 300000 }); await idle(2000); }); await scrollTo(0); await shot('s34_output');
   await safe('outdir', async () => { const b = p.getByRole('button', { name: L.opendir, exact: true }).first(); await b.scrollIntoViewIfNeeded(); await scrollBy(250); await shot('s52_output_folder'); });
   await scrollBy(820); await shot('s35_output2');
   await safe('cmp', async () => {

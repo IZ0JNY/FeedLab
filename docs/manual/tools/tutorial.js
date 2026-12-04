@@ -24,7 +24,8 @@ const rx = (s) => new RegExp(esc(s));
   const scroller = `(() => { const m=document.querySelector('[data-testid="stMain"]')||document.querySelector('section.main'); let e=m; while(e && e.scrollHeight<=e.clientHeight+5) e=e.parentElement; return e||document.scrollingElement; })()`;
   const scrollTo = async (y) => { await p.evaluate(`(${scroller}).scrollTo(0, ${y})`); await p.waitForTimeout(800); };
   const scrollBy = async (y) => { await p.evaluate(`(${scroller}).scrollBy(0, ${y})`); await p.waitForTimeout(800); };
-  const shot = async (n) => { await p.mouse.move(2, 2); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
+  let quiet = false;
+  const shot = async (n) => { if (quiet) return; await p.mouse.move(2, 2); await p.waitForTimeout(300); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log('shot', n); };
   const safe = async (name, fn) => { try { await fn(); } catch (e) { console.log('skip', name, String(e).slice(0, 300)); } };
   const pick = async (label, opt, typed) => { const c = p.getByRole('combobox', { name: label }).first(); await c.click(); if (typed) { await p.keyboard.type(typed); await p.waitForTimeout(500); } await p.getByRole('option', { name: opt }).first().click(); await idle(); };
   const tab = async (i) => { await p.getByRole('tab', { name: L.tabs[i], exact: true }).first().click(); await idle(3000); await scrollTo(0); };
@@ -37,7 +38,7 @@ const rx = (s) => new RegExp(esc(s));
   await p.goto(URL, { waitUntil: 'networkidle' }); await idle(2500); await css();
   // 1. sidebar: band, material, dish
   await pick(L.band, /24\.048/); await shot('t01_band');
-  await pick(L.material, rx(L.mat_opt), L.mat_opt.slice(0, 8));
+  await pick(L.material, rx(L.mat_opt), L.mat_opt.slice(0, 8)); await shot('t01b_material');
   await pick(L.maker, /Channel Master/, 'Channel');
   await pick(L.model, /243/, '243'); await shot('t02_dish');
   await safe('illum', async () => { await top(L.illum, -60); await idle(1500); await shot('t03_illumination'); });
@@ -50,7 +51,9 @@ const rx = (s) => new RegExp(esc(s));
   await shot('t04_ranking');
   await click(L.use); await idle(2000); await scrollTo(0); await shot('t05_sidebar');
   // 3. feed design, CNC option 1: solid body down to the plate
-  if (PHASE === 'design') {
+  // the results phase repeats the CNC option and the screws quietly (the files for the CNC must have them)
+  quiet = PHASE !== 'design';
+  {
     await tab(1); await shot('t06_design');
     const e = p.locator('summary', { hasText: L.cnc.slice(0, 20) }).first(); await e.click(); await idle();
     await top(L.cnc.slice(0, 20), -40); await shot('t07_cnc');
@@ -59,11 +62,13 @@ const rx = (s) => new RegExp(esc(s));
     await top(L.cnc.slice(0, 20), -40); await shot('t08_cnc_option1');
     await safe('base', async () => { await top(L.dims, -20); await shot('t09_base_merged'); });
     // 4. fast simulation, 3D pattern, 3D model
+    if (!quiet) {
     await tab(3); await idle(3000); await shot('t10_sim');
     await scrollBy(820); await shot('t11_sim_pattern');
     await scrollBy(820); await shot('t12_sim_eff');
     await tab(4); await idle(3000); await to3d(); await shot('t13_lobe3d');
     await tab(5); await idle(4000); await to3d(); await shot('t14_model3d');
+    }
     // 5. assembly: metric screws, plate screwed to the base, M2 plate screws in counterbores
     await tab(6); await idle(4000);
     await radio(L.metric);
@@ -76,6 +81,7 @@ const rx = (s) => new RegExp(esc(s));
     await pick(L.ps_sel, /^M2$|2-56/);
     await radio(L.head_allen);
     await top(L.adv.slice(0, 12), -40); await shot('t18_mount_m2');
+    if (!quiet) {
     await sub(L.adv_pl); await top(L.adv.slice(0, 12), -40); await shot('t19_mount_plate_size');
     await safe('advice', async () => { await top(L.advice_hdr, -60); await shot('t20_mount_screws'); });
     await safe('mount3d', async () => { await top(L.plate3d, -20); await idle(2500); await shot('t21_mount_3d'); });
@@ -94,7 +100,10 @@ const rx = (s) => new RegExp(esc(s));
       await click(L.go); await idle(3000); await shot('t30_openems_started');
       await scrollTo(0); await sub(L.runs); await idle(3000); await shot('t31_openems_running');
     }
-  } else {
+    }
+  }
+  quiet = false;
+  if (PHASE !== 'design') {
     // 8. openEMS results (simulation done)
     await tab(9); await idle(2000); await sub(L.runs); await idle(3000); await shot('t32_openems_done');
     await sub(L.res); await idle(6000); await shot('t33_openems_results');
