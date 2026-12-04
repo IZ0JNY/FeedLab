@@ -240,7 +240,7 @@ ENTRIES = [
     ('Salvataggio nella cartella output non riuscito: {e}', 'Saving to the output folder failed: {e}'),
     ('💾 Salva nella cartella output', '💾 Save to the output folder'),
     ('Elenco degli sponsor su GitHub', 'List of sponsors on GitHub'),
-    ('FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera).', 'FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount).'),
+    ('FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!', 'FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!'),
     ('Dona con PayPal (offerta libera)', 'Donate with PayPal (any amount)'),
     ('Sostieni FeedLab', 'Support FeedLab'),
     ('Oppure scegli un livello di sponsor:', 'Or choose a sponsor level:'),

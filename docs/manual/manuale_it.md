@@ -1156,7 +1156,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 ### 19.1 💙 Sostieni FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera).» Il pulsante grande **💳 Dona con PayPal (offerta libera)** apre nel browser la pagina di donazione PayPal senza importo: scegli tu quanto donare. Sotto ci sono sei pulsanti piccoli per chi preferisce un livello di sponsor, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino**; gli stessi pulsanti sono in fondo alla pagina di download su GitHub.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!» Il pulsante grande **💳 Dona con PayPal (offerta libera)** apre nel browser la pagina di donazione PayPal senza importo: scegli tu quanto donare. Sotto ci sono sei pulsanti piccoli per chi preferisce un livello di sponsor, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino**; gli stessi pulsanti sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 

@@ -2,7 +2,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
-| D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro in evidenza con il testo di Ivan (centinaia di ore di sviluppo, donazione PayPal a offerta libera), il pulsante grande «💳 Dona con PayPal (offerta libera)» / «Donate with PayPal (any amount)» e sotto i sei livelli di sponsor; riquadro stretto, nessuna menzione dei donatori, tolto il link all'elenco degli sponsor. Stesso testo in README, note di rilascio e manuali §19.1 | ✅ fatto |
+| D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro in evidenza con il testo di Ivan («FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!»), il pulsante grande «💳 Dona con PayPal (offerta libera)» / «Donate with PayPal (any amount)» e sotto i sei livelli di sponsor; riquadro stretto, nessuna menzione dei donatori, tolto il link all'elenco degli sponsor. Stesso testo in README, note di rilascio e manuali §19.1 | ✅ fatto |
 
 ---
 

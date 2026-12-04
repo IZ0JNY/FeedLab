@@ -19,10 +19,10 @@ TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
          ("Argento", "Silver", "#7d8a99", 50),
          ("Oro", "Gold", "#c9a227", 100),
          ("Platino", "Platinum", "#5f6b78", None)]      # for whoever wants to give more
-TEXT_IT = ("FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne "
-           "lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera).")
-TEXT_EN = ("FeedLab took hundreds of hours of development. If you use it and find it useful, please consider "
-           "supporting its development and regular updates with a PayPal donation (any amount).")
+TEXT_IT = ("FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, "
+           "considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!")
+TEXT_EN = ("FeedLab is the result of hundreds of hours of design and development. If you use it and find it "
+           "useful, please consider a small donation towards its continued development. FeedLab will be grateful!")
 # the big button of the Credits box: PayPal page without an amount (Ivan, 1.1.0)
 FREE_IT = "Dona con PayPal (offerta libera)"
 FREE_EN = "Donate with PayPal (any amount)"

@@ -25,9 +25,9 @@ Le basi di conoscenza sono:
 
 ## 💙 Sostieni FeedLab
 
-FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). Il pulsante **Dona con PayPal (offerta libera)** è nella finestra **ℹ️ Credits** del programma; i pulsanti dei livelli (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest).
+FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato! Il pulsante **Dona con PayPal (offerta libera)** è nella finestra **ℹ️ Credits** del programma; i pulsanti dei livelli (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest).
 
-*FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount). The **Donate with PayPal (any amount)** button is in the program's **ℹ️ Credits** window; the sponsor level buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
+*FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful! The **Donate with PayPal (any amount)** button is in the program's **ℹ️ Credits** window; the sponsor level buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
 
 ## FeedLab per Windows
 

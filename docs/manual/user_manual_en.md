@@ -1156,7 +1156,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 ### 19.1 💙 Support FeedLab
 
-At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount).» The large **💳 Donate with PayPal (any amount)** button opens the PayPal donation page in the browser with no amount set: you choose how much to give. Below it there are six small buttons for those who prefer a sponsor level, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum**; the same buttons are at the bottom of the download page on GitHub.
+At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» The large **💳 Donate with PayPal (any amount)** button opens the PayPal donation page in the browser with no amount set: you choose how much to give. Below it there are six small buttons for those who prefer a sponsor level, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum**; the same buttons are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 
