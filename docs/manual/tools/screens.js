@@ -87,12 +87,12 @@ const rx = (s) => new RegExp(esc(s));
 
   await tab(6); await idle(4000); await shot('s21_mount');
   await safe('mount_plate', async () => { await p.getByText(L.plate_scheme.slice(0, 28), { exact: false }).first().click(); await idle(5000); await scrollTo(0); await shot('s22_mount_plate'); });
-  await safe('adv', async () => { const e = p.locator('summary', { hasText: L.adv.slice(0, 12) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s23_mount_adv'); await scrollBy(700); await shot('s24_mount_adv2'); await scrollBy(900); await shot('s25_mount_3d'); });
+  await safe('adv', async () => { const e = p.locator('summary', { hasText: L.adv.slice(0, 12) }).first(); await e.click(); await idle(); await e.scrollIntoViewIfNeeded(); await scrollBy(-60); await shot('s23_mount_adv'); await p.getByRole('tab', { name: L.adv_pf }).first().click(); await idle(); await shot('s24_mount_adv2'); await scrollBy(900); await shot('s25_mount_3d'); });
   const top = async (text, dy = 0) => { await p.getByText(text, { exact: false }).first().evaluate((e) => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(600); if (dy) await scrollBy(dy); };
   await safe('asm_detail', async () => { await top(L.asm_detail, -20); await idle(3000); await shot('s45_mount_detail');
     await p.getByText(L.asm_below.slice(0, 20), { exact: false }).first().click(); await idle(4000); await top(L.asm_detail, 150); await shot('s46_mount_detail_below');
     await scrollBy(820); await shot('s47_mount_holes'); });
-  await safe('prod_check', async () => { await top(L.prod_check, -20); await idle(2000); await shot('s53_mount_check'); });
+  await safe('prod_check', async () => { await p.getByRole('button', { name: L.mfg_btn }).first().click(); await idle(3000); await top(L.prod_check, -20); await idle(2000); await shot('s53_mount_check'); });
 
   await tab(7); await idle(3000); await shot('s26_plate');
   await safe('platepdf', async () => { await click(L.platepdf); await idle(4000); await scrollBy(650); await shot('s27_plate_views'); });

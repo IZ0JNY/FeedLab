@@ -39,7 +39,7 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | 3 | 📐 Progetto feed | controlli e ritocchi le quote; spessori di parete e base; profilo esterno CNC |
 | 4 | 🎛️ Laboratorio | provi varianti, ottimizzi, analizzi le tolleranze |
 | 5 | 📈 Simulazione & S11 · 🌐 Lobo 3D · 🧊 Modello 3D | guardi S11, lobi, efficienza, G/T e il pezzo in 3D |
-| 6 | 🔩 Montaggio feed + piastrina | decidi come si fissa tutto alla guida esterna |
+| 6 | 🔩 Montaggio | decidi come si fissa tutto alla guida esterna |
 | 7 | 🔲 Piastrina WR | progetti la piastrina λ/4 e ne scarichi disegno e STEP |
 | 8 | 📄 Disegno & STEP | scarichi PDF, STEP, STL e gli script per i simulatori |
 | 9 | 🖥️ Full-wave openEMS | (facoltativo) confermi il progetto con una simulazione full-wave |
@@ -49,28 +49,30 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 
 | Novità | Dove | Paragrafo |
 |---|---|---|
-| **1.0.4 · Viti metriche di default a 10 e 24 GHz**: con le flange quadrate FeedLab parte con **Metriche (M)**; con le flange rotonde da 47 GHz resta **Pollici (UNC)**. La scelta fatta a mano resta, anche cambiando banda | 🔩 Montaggio feed + piastrina | §13.1 |
+| **1.0.4 · Viti metriche di default a 10 e 24 GHz**: con le flange quadrate FeedLab parte con **Metriche (M)**; con le flange rotonde da 47 GHz resta **Pollici (UNC)**. La scelta fatta a mano resta, anche cambiando banda | 🔩 Montaggio | §13.1 |
 | **1.0.4 · Lunghezza vera delle viti e rondelle**: la nota del disegno dice la vite intera (es. «8-32 UNC × 5/8" (15.9 mm)») con base, piastrina e filetto nella flangia; se nessuna lunghezza commerciale va bene, FeedLab propone una o due rondelle piane sotto la testa; a 24 GHz con piastrina sottile un solo avviso per testa e lamatura | 🔩 Montaggio · 📄 Disegno & STEP | §13.1, §13.5 |
 | **1.0.4 · Lavorazione CNC, Proposta 1 = cilindro pieno**: un unico cilindro esterno per tutta la lunghezza, largo quanto la fine del 1° cono, con le viti piastrina → feed da sotto in fori ciechi; anteprime delle due proposte e opzioni CNC ben visibili | 📐 Progetto feed | §8.3 |
 | **1.0.4 · Base del feed**: spessore automatico da **2,5 mm** (prima 3 mm); lo spessore scelto si evidenzia nella sezione del feed | 📐 Progetto feed | §8.1 |
 | **1.0.4 · Correzioni**: il Lobo 3D e la parabola illuminata compaiono anche su Windows; modello 3D e disegno si aggiornano subito dopo la scelta dello schema di montaggio; quote dei disegni a 122 GHz leggibili | 🌐 Lobo 3D · 🧊 Modello 3D · 📄 Disegno | §11, §12 |
-| **1.0.3 · Controllo «pronto per la produzione»**: un riquadro verifica fori allineati, viti e filetti, lunghezze delle viti, teste, pareti minime, lamature e interno RF; esito verde, giallo o rosso con la correzione per ogni problema, anche in una pagina del PDF del montaggio | 🔩 Montaggio feed + piastrina | §13.5 |
-| **1.0.3 · Viti consigliate e schema consigliato**: per ogni schema FeedLab propone la lunghezza commerciale delle viti (es. «4 × M3×12») e segna lo schema consigliato con il perché; nuovo campo per lo spessore della tua flangia della guida | 🔩 Montaggio feed + piastrina | §13.1, §13.2 |
-| **1.0.3 · Piastrina avvitata alla base**: la base del feed può restare senza fori (predefinito) o avere fori passanti di sfogo per la punta delle viti della guida; avviso se la lamatura supera il 40% dello spessore della piastrina; se le teste delle viti finiscono dentro la tromba l'esterno del feed viene ristretto sopra la base (interno invariato); sulle flange rotonde anche filetto M2; a 24 GHz su piastrine sottili viti M2 a testa cilindrica Phillips | 🔩 Montaggio feed + piastrina | §13.2, §13.3 |
-| **1.0.3 · Fori nel 3D**: passando il cursore su un foro di piastrina o feed compaiono tipo, diametro, vite, lamatura o filetto con passo; i fori filettati hanno il filetto vero, colorato come nel dettaglio; la rotella del mouse scorre la pagina, lo zoom si fa con Ctrl + rotella | 🔩 Montaggio feed + piastrina | §13.3 |
-| **1.0.3 · Dettaglio 3D dell'accoppiamento**: **Pezzi trasparenti** (viti e lamature si vedono dentro flangia, piastrina e base), feed e guida più lunghi, e accanto allo spaccato la vista **Feed + piastrina montati, interi** | 🔩 Montaggio feed + piastrina | §13.4 |
+| **1.0.4 · Montaggio riorganizzato**: la scheda si chiama **🔩 Montaggio**; le opzioni avanzate sono in quattro schede (Fori della base del feed · Viti guida → piastrina · Viti piastrina → feed o Pin di allineamento · Piastrina: misure) con piccole sezioni che mostrano cosa cambia; il controllo di produzione si apre col pulsante **🛠️ Verifica la fattibilità meccanica** | 🔩 Montaggio | §13.2, §13.5 |
+| **1.0.4 · Quanto costa farlo?**: STIMA del prezzo di feed e piastrina (Asia, Europa, USA; 1 pezzo e 10 pezzi cad.), pacchetto ZIP con STEP e PDF per il preventivo ed elenco di officine CNC online; FeedLab non invia nessun file | 🔩 Montaggio | §13.6 |
+| **1.0.3 · Controllo «pronto per la produzione»**: un riquadro verifica fori allineati, viti e filetti, lunghezze delle viti, teste, pareti minime, lamature e interno RF; esito verde, giallo o rosso con la correzione per ogni problema, anche in una pagina del PDF del montaggio | 🔩 Montaggio | §13.5 |
+| **1.0.3 · Viti consigliate e schema consigliato**: per ogni schema FeedLab propone la lunghezza commerciale delle viti (es. «4 × M3×12») e segna lo schema consigliato con il perché; nuovo campo per lo spessore della tua flangia della guida | 🔩 Montaggio | §13.1, §13.2 |
+| **1.0.3 · Piastrina avvitata alla base**: la base del feed può restare senza fori (predefinito) o avere fori passanti di sfogo per la punta delle viti della guida; avviso se la lamatura supera il 40% dello spessore della piastrina; se le teste delle viti finiscono dentro la tromba l'esterno del feed viene ristretto sopra la base (interno invariato); sulle flange rotonde anche filetto M2; a 24 GHz su piastrine sottili viti M2 a testa cilindrica Phillips | 🔩 Montaggio | §13.2, §13.3 |
+| **1.0.3 · Fori nel 3D**: passando il cursore su un foro di piastrina o feed compaiono tipo, diametro, vite, lamatura o filetto con passo; i fori filettati hanno il filetto vero, colorato come nel dettaglio; la rotella del mouse scorre la pagina, lo zoom si fa con Ctrl + rotella | 🔩 Montaggio | §13.3 |
+| **1.0.3 · Dettaglio 3D dell'accoppiamento**: **Pezzi trasparenti** (viti e lamature si vedono dentro flangia, piastrina e base), feed e guida più lunghi, e accanto allo spaccato la vista **Feed + piastrina montati, interi** | 🔩 Montaggio | §13.4 |
 | **1.0.3 · Schema di sezione con legenda numerata** e **cambio banda robusto**: ogni parte dello schema ha un numero spiegato nella legenda; cambiando banda più volte di fila piastrina e montaggio usano sempre la guida della banda scelta, e l'errore di cutoff dice quale guida, il suo cutoff e la misura minima | 🔩 Montaggio · 🔲 Piastrina WR · barra laterale | §13.1, §14 |
 | **1.0.3 · Altre correzioni**: le unità restano in mm; solo fori e viti mostrano anche i pollici quando le viti sono UNC; con l'interfaccia in inglese i file generati hanno nomi inglesi (`_plate`, `_data`, `_dish`…); niente più rettangolo grigio intorno alla pagina dopo lo scorrimento da tastiera | varie | §13.1, §17.1 |
 | **1.0.2 · Guida con flangia rotonda**: da 47 GHz in su (WR-22, WR-19, WR-15, WR-12, WR-10, WR-8, WR-6, flange rotonde MIL) il campo della barra laterale si chiama **Guida d'onda, flangia rotonda** invece di «Guida d'onda rettangolare»; lo stesso nella scheda Piastrina WR, nei disegni PDF e nel report | barra laterale · 🔲 Piastrina WR | §3.1, §6.1, §14 |
-| **1.0.2 · Viti UNC di default** (dalla 1.0.4 solo con le flange rotonde): le flange standard usano viti in pollici (UNC), quindi FeedLab parte con **Pollici (UNC)**; con **Metriche (M)** propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde da 47 GHz M2.5) | 🔩 Montaggio feed + piastrina | §13.1, §22.3 |
+| **1.0.2 · Viti UNC di default** (dalla 1.0.4 solo con le flange rotonde): le flange standard usano viti in pollici (UNC), quindi FeedLab parte con **Pollici (UNC)**; con **Metriche (M)** propone la vite metrica che passa nei fori standard (WR-90 M4, WR-75 … WR-34 M3, WR-28 e flange rotonde da 47 GHz M2.5) | 🔩 Montaggio | §13.1, §22.3 |
 | **1.0.2 · Viste 3D senza deformazioni**: tutte le viste 3D usano una proiezione ortografica e mostrano il pezzo intero al 90% del riquadro; le piastrine rotonde non sembrano più curve e il lobo 3D si vede tutto | 🌐 Lobo 3D · 🧊 Modello 3D · 🔩 Montaggio · 🔲 Piastrina WR | §11, §12, §13.3 |
-| **1.0.2 · Sezione assiale**: accanto alla sezione laterale c'è la **Vista dalla bocca**; passando su una quota la parte si evidenzia in arancione, senza scritte sopra il disegno | 📐 Progetto feed | §8.1 |
+| **1.0.2 · Sezione assiale**: accanto alla sezione laterale c'è la **Vista dalla bocca**; passando su una quota la parte si evidenzia in arancione, senza scritte sopra il disegno | 📐 Progetto feed | §8.2 |
 | **1.0.2 · Apri dai miei feed**: i tre modi di aprire un progetto stanno affiancati; il blocco centrale elenca i progetti salvati nella cartella output, i più recenti in cima | 📦 Output di progetto | §17.3 |
 | **1.0.2 · Lista feed senza trombe**: horn conico, tromba rettangolare e tromba diagonale non sono più tra i tipi di feed | 🧭 Procedura guidata · 📐 Progetto feed | §7.7 |
 | **1.0.2 · Altre correzioni**: spessore di parete proposto almeno 2 mm; cambiando banda dopo aver aperto un progetto il feed viene riprogettato per la nuova frequenza; openEMS propone sempre almeno 100 celle per λ; campi allineati nelle righe di controlli; l'installer Windows avvisa se FeedLab è già installato e sovrascrive il programma senza toccare la cartella output | varie | §4.1, §8.1, §16.3 |
 | **Cartella output predefinita**: con **💾 Salva anche nella cartella output** (attiva di default) i file generati vanno anche in `output\<nome file>\` nella cartella di FeedLab (su Linux accanto al file .AppImage); se non è scrivibile si usa *Documenti\FeedLab\output*. Percorso mostrato e pulsante **📂 Apri la cartella** | 📦 Output di progetto | §17.1 |
-| **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.1 |
-| **3D dell'accoppiamento piastrina – feed**: lamature e apertura λ/4 della piastrina dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; le viste 3D partono più indietro e mostrano tutto il pezzo | 🔩 Montaggio feed + piastrina | §13.3, §13.4 |
+| **Sezione assiale interattiva**: passando il mouse su una quota la parte si colora di arancione sul disegno; passando sul disegno compare il nome della quota con il valore | 📐 Progetto feed | §8.2 |
+| **3D dell'accoppiamento piastrina – feed**: lamature e apertura λ/4 della piastrina dal lato della guida, come nel disegno; niente più sfarfallio tra viti e filetti; le viste 3D partono più indietro e mostrano tutto il pezzo | 🔩 Montaggio | §13.3, §13.4 |
 
 ### 1.5 Novità della versione 1.0.0
 
@@ -334,7 +336,7 @@ La finestra ha due parti:
 | 📈 **Simulazione & S11** | S11, modi all'apertura, lobo con angolo a −10 dB, efficienza, centro di fase, G/T | §10 |
 | 🌐 **Lobo 3D** | lobo di irradiazione del feed in 3D | §11 |
 | 🧊 **Modello 3D** | il solido del feed, con la base forata, ruotabile | §12 |
-| 🔩 **Montaggio feed + piastrina** | come si fissano feed e piastrina alla guida esterna | §13 |
+| 🔩 **Montaggio** | come si fissano feed e piastrina alla guida esterna | §13 |
 | 🔲 **Piastrina WR** | piastrina λ/4 verso la guida WR: apertura, spessore, viste, PDF e STEP | §14 |
 | 📄 **Disegno & STEP** | disegno PDF, STEP, STL, script openEMS e CST | §15 |
 | 🖥️ **Full-wave openEMS** | verifica full-wave facoltativa | §16 |
@@ -717,7 +719,7 @@ Il **lobo di irradiazione 3D** del feed, normalizzato, colorato in dB. Il cursor
 
 Il **solido reale** del feed, lo stesso dello STEP e dell'STL: profilo interno ed esterno, base circolare o quadrata con fori, filetti (al diametro di preforo) e lamature. Il colore segue il materiale. **Sezione a quarto (vedi l'interno)** toglie un quarto del pezzo per mostrare scalini, coni e scanalature. Asse z = 0 sulla flangia d'ingresso.
 
-## 13. 🔩 Montaggio feed + piastrina
+## 13. 🔩 Montaggio
 
 Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto di guida d'onda esterno**: la flangia WR-90, WR-75 o WR-42 del tuo relè o LNA, oppure una flangia rotonda MIL da 47 GHz in su. La piastrina e la base del feed hanno sempre **lo stesso pattern di fori della flangia standard**, nella stessa posizione.
 
@@ -748,6 +750,8 @@ Sotto le viste 3D di piastrina e feed c'è il **🔍 Dettaglio 3D dell'accoppiam
 ### 13.2 Avanzate: ogni dettaglio
 
 Apri **⚙️ Avanzate: fori, filetti, lamature, viti, piastrina**. Ogni schema conserva le sue impostazioni: puoi passare da uno all'altro senza perderle.
+
+Dalla **1.0.4** le opzioni sono divise in **quattro schede**: **🕳️ Fori della base del feed**, **🔩 Viti guida → piastrina**, **🟣 Viti piastrina → feed** (con la flangia rotonda **📍 Pin di allineamento**) e **⬛ Piastrina: misure**. Sotto le scelte principali (fori della base, fori filettati o passanti nella piastrina, lamatura, testa delle viti) una fila di **piccole sezioni** mostra cosa cambia da un'opzione all'altra; quella in uso è incorniciata in verde con ✓.
 
 ![Menu avanzato: fori e filetti della base]({IMG}/s23_mount_adv.jpg)
 
@@ -812,11 +816,11 @@ La vista **Da sotto (lato guida)** guarda il pacco dal lato della guida WR: si v
 
 Sotto, la **tabella dei fori** confronta flangia, piastrina e base **foro per foro**: posizione, tipo di foro, vite ed esito. Se tutto torna compare "I *n* fori coincidono in flangia della guida, piastrina e base del feed (scarto massimo … mm) e ogni vite passa nei fori passanti"; altrimenti **Fori da controllare** con il motivo (foro mancante in un pezzo, foro passante troppo stretto per la vite). Con uno schema senza fori la tabella non compare.
 
-### 13.5 🏭 Controllo: pronto per la produzione? (1.0.3)
+### 13.5 🛠️ Fattibilità meccanica: pronto per la produzione? (1.0.3, pulsante dalla 1.0.4)
 
 ![Controllo «pronto per la produzione» con l'esito di ogni voce]({IMG}/s53_mount_check.jpg)
 
-Sotto le viti consigliate, il riquadro **🏭 Controllo: pronto per la produzione?** riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
+Sotto le viti consigliate, il pulsante **🛠️ Verifica la fattibilità meccanica** (1.0.4) apre il riquadro **🛠️ Fattibilità meccanica: pronto per la produzione?**: una volta aperto segue ogni modifica, finché non premi **Nascondi**. Il riquadro riassume in un colpo d'occhio se piastrina e feed si possono mandare in officina così come sono. Lo stesso controllo è in una pagina in più del **PDF del montaggio**.
 
 - **Verde, «Pronto per la produzione»**: tutte le voci sono a posto.
 - **Giallo, «Si può produrre, con avvisi»**: si può costruire, ma c'è qualcosa da guardare.
@@ -835,6 +839,16 @@ Sotto le viti consigliate, il riquadro **🏭 Controllo: pronto per la produzion
 | Interno RF | i fori non toccano l'apertura WR né la guida circolare | ≥ 0.6 mm dall'apertura WR, ≥ 0.8 mm dalla guida circolare |
 
 Ogni voce dice anche cosa ha misurato: in mm, con i pollici tra parentesi quando le viti sono UNC.
+
+### 13.6 💶 Quanto costa farlo? STIMA del prezzo e preventivo (1.0.4)
+
+Sotto la fattibilità meccanica un riquadro stima quanto costa far lavorare **feed** e **piastrina λ/4**. La stima è calcolata da FeedLab sul modello 3D (volume, superfici, fori, materiale e tolleranza generale del disegno), senza collegarsi a nessun servizio. La tabella dà una sola cifra indicativa per ogni pezzo e il **totale feed + piastrina**, per **Asia**, **Europa** e **USA**, con **1 pezzo** e **10 pezzi (cad.)**.
+
+> **È solo una STIMA**, non un preventivo: il prezzo vero lo dà l'officina quando carichi il pacchetto. IVA e spedizione escluse.
+
+Con tolleranze strette (±0.02 mm o meno) FeedLab ricorda di scriverle nella richiesta e di controllare che il preventivo le confermi; argentatura o doratura sono stimate a parte. Per i pezzi stampati in 3D non c'è stima: scegli un metallo nella barra laterale.
+
+**📦 Prepara il pacchetto (STEP + PDF)** crea uno ZIP con gli STEP di feed e piastrina per tutta la lavorazione e i due PDF per i fori filettati; poi **⬇️ Scarica il pacchetto (ZIP)**. Se cambi il progetto, il pacchetto va preparato di nuovo. Il riquadro **🌍 Officine CNC online** elenca servizi online, divisi per zona, dove carichi i file e il prezzo compare sul sito. FeedLab non invia nessun file e non ha accordi commerciali con questi servizi.
 
 ## 14. 🔲 Piastrina WR
 
