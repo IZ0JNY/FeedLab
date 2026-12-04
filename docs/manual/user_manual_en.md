@@ -79,7 +79,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | What's new | Where | Section |
 |---|---|---|
 | **FeedLab 1.0.0**: first stable version, no longer labelled BETA TEST (follows 0.4.35) | sidebar · ℹ️ Credits | §4.4 |
-| **💙 Support FeedLab**: highlighted box with the **Donate with PayPal (any amount)** button and the sponsor levels (Aluminium, Brass, Copper, Silver, Gold, Platinum). The levels are also at the bottom of the download page | ℹ️ Credits | §19 |
+| **💙 Support FeedLab**: highlighted box; choose the level (any amount, Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100) and press **Donate with PayPal**. The levels, plus Platinum for any amount, are also at the bottom of the download page | ℹ️ Credits | §19 |
 
 ## 2. Feed theory in brief
 
@@ -1156,7 +1156,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 ### 19.1 💙 Support FeedLab
 
-At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» The large **💳 Donate with PayPal (any amount)** button opens the PayPal donation page in the browser with no amount set: you choose how much to give. Below it there are six small buttons for those who prefer a sponsor level, **Aluminium**, **Brass**, **Copper**, **Silver**, **Gold** and **Platinum**; the same buttons are at the bottom of the download page on GitHub.
+At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» Below the button choose the level: **Any amount** (the default), **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50** or **Gold €100**. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with any amount, you type it yourself). The same levels, plus **Platinum** for any amount, are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 

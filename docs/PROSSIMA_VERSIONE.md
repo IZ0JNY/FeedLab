@@ -2,7 +2,7 @@
 
 | # | Richiesta | Stato |
 |---|---|---|
-| D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro in evidenza con il testo di Ivan («FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!»), il pulsante grande «💳 Dona con PayPal (offerta libera)» / «Donate with PayPal (any amount)» e sotto i sei livelli di sponsor; riquadro stretto, nessuna menzione dei donatori, tolto il link all'elenco degli sponsor. Stesso testo in README, note di rilascio e manuali §19.1 | ✅ fatto |
+| D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro stretto con il testo di Ivan («FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!»); sotto si sceglie il livello (Offerta libera predefinita, Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €) e si preme il pulsante grande sopra «💳 Dona con PayPal (livello scelto)», che apre PayPal con quell'importo. Nessuna menzione dei donatori. Cifre dei livelli anche in note di rilascio (dove resta Platino a importo libero), README e manuali §19.1 | ✅ fatto |
 
 ---
 

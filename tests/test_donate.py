@@ -31,16 +31,17 @@ def test_no_account_nothing_shown(monkeypatch):
 def test_credits_buttons_amounts_hidden():
     for lang in ("it", "en"):
         h = donate.buttons_html(lang, ACC)
-        assert h.count("<a ") == 6 and "€" not in h and ">☕ " in h
-    assert "Platinum" in donate.buttons_html("en", ACC) and "Platino" in donate.buttons_html("it", ACC)
+        assert h.count("<a ") == 6 and ">☕ " in h
+    assert "Platinum (any amount)" in donate.buttons_html("en", ACC) and "Platino (importo libero)" in donate.buttons_html("it", ACC)
+    assert "Aluminium €5" in donate.buttons_html("en", ACC) and "Oro 100 €" in donate.buttons_html("it", ACC)
     assert i18n.tr(donate.TEXT_IT, "en") == donate.TEXT_EN
 
 
 def test_release_notes():
     out = rn.with_donate("# Note", ACC)
     for it, en, _c, _a in donate.TIERS:
-        assert f"[![Sponsor {it} · {en}]" in out
-    assert out.count("](https://www.paypal.com") == 6 and "€" not in out
+        assert f"[![Sponsor {it} · {en}" in out
+    assert out.count("](https://www.paypal.com") == 6 and "Oro · Gold 100 €" in out
     twice = rn.with_donate(rn.with_donate(out, "a@example.com"), "b@example.com")
     assert twice.count(rn.MARK) == 1 and "a%40example.com" not in twice
 
@@ -62,13 +63,15 @@ def test_sponsors_only_on_github():
     assert "SPONSORS" not in rn.with_donate("# Note", ACC)          # no mention of donors (Ivan, 1.1.0)
 
 
-def test_credits_box_free_amount():
-    for lang, txt, btn in (("it", donate.TEXT_IT, donate.FREE_IT), ("en", donate.TEXT_EN, donate.FREE_EN)):
-        h = donate.box_html(lang, ACC)
-        assert btn in h and "SPONSORS" not in h and "€" not in h and "max-width" in h
-        assert h.count("https://www.paypal.com/donate/") == 7      # free amount + 6 tiers
-    assert "amount=" not in donate.box_html("it", ACC).split('href="')[1].split('"')[0]
-    for it, en in ((donate.FREE_IT, donate.FREE_EN), (donate.TITLE_IT, donate.TITLE_EN),
-                   (donate.TIERS_IT, donate.TIERS_EN)):
+def test_credits_levels_and_button():
+    for lang in ("it", "en"):
+        lv = donate.levels(lang)
+        assert [a for _l, a in lv] == [None, 5, 10, 20, 50, 100]      # free amount first, no Platinum (duplicate)
+        assert not any("Platin" in l for l, _a in lv)
+    assert donate.levels("it")[0][0] == "Offerta libera" and donate.levels("en")[3][0] == "Copper €20"
+    assert donate.button_label("Oro 100 €") == "💳 Dona con PayPal (Oro 100 €)"
+    assert donate.button_label("Any amount", "en") == "💳 Donate with PayPal (any amount)"
+    assert "amount" not in donate.url(donate.levels()[0][1], ACC)
+    for it, en in ((donate.BUTTON_IT, donate.BUTTON_EN), (donate.TITLE_IT, donate.TITLE_EN),
+                   (donate.TIERS_IT, donate.TIERS_EN), (donate.FREE_LEVEL_IT, donate.FREE_LEVEL_EN)):
         assert i18n.tr(it, "en") == en
-    assert donate.box_html("it", "") == ""

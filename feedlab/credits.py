@@ -108,9 +108,19 @@ def render(st, header: bool = True) -> None:
     st.markdown(f"Software sviluppato da **{AUTHOR}**  \n"
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
     from . import donate, i18n
-    _box = donate.box_html(i18n.get_lang())
-    if _box:        # highlighted «support FeedLab» box: free-amount PayPal button + tiers (no donors list, Ivan 1.1.0)
-        st.markdown(_box, unsafe_allow_html=True)
+    _lang = i18n.get_lang()
+    if donate.account():   # «Sostieni FeedLab» box: choose the level below, then the big PayPal button above
+        _key = "donate_box_tab" if header else "donate_box_dlg"
+        st.markdown(donate.BOX_CSS.format(key=_key), unsafe_allow_html=True)
+        _en = _lang == "en"
+        with st.container(key=_key):
+            st.markdown(f"**💙 {donate.TITLE_EN if _en else donate.TITLE_IT}**  \n"
+                        f"{donate.TEXT_EN if _en else donate.TEXT_IT}")
+            _btn = st.empty()
+            _lv = donate.levels(_lang)
+            _i = st.radio(donate.TIERS_EN if _en else donate.TIERS_IT, range(len(_lv)), index=0, horizontal=True,
+                          format_func=lambda k: _lv[k][0], key=_key + "_level")
+            _btn.link_button(donate.button_label(_lv[_i][0], _lang), donate.url(_lv[_i][1]), type="primary")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
