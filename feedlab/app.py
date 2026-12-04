@@ -2167,10 +2167,15 @@ with tabs[6], contextlib.suppress(_Skip):
                       "pattern della flangia); nel menu avanzato puoi cambiare ogni dettaglio.", wg=wg, name=fl.name))
         a1, a2 = st.columns([1, 1], gap="large")
         with a1:
-            if "mount_sys" not in S:                    # UNC by default, as the waveguide flanges (Ivan, 2026-12-02)
-                S["mount_sys"] = "imperial"
+            # default screws: metric with the square flanges (10, 24 GHz…, Ivan 1.0.4), UNC with the round MIL flanges
+            # from 47 GHz (4-40, as the flanges). The default follows the band until the user picks one himself.
+            _sys_def = "imperial" if fl.shape == "round" else "metric"
+            if "mount_sys" not in S or (S.get("_mount_sys_auto", True) and S["mount_sys"] != _sys_def):
+                S["mount_sys"] = _sys_def
+                S["_mount_sys_auto"] = True
             system = st.radio("Viti", ["imperial", "metric"], horizontal=True, key="mount_sys",
-                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x])
+                              format_func=lambda x: {"metric": "Metriche (M)", "imperial": "Pollici (UNC)"}[x],
+                              on_change=lambda: S.__setitem__("_mount_sys_auto", False))
             _sch = mounting.schemes_for(wg)
             _prev = (S.get("mount_ui") or {}).get("scheme")
             _rec = mounting.recommend(wg, S.f_ghz, (S.get("plate_rf") or (None, 2 * geo.r_input))[1])
