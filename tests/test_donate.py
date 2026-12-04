@@ -66,12 +66,15 @@ def test_sponsors_only_on_github():
 def test_credits_levels_and_button():
     for lang in ("it", "en"):
         lv = donate.levels(lang)
-        assert [a for _l, a in lv] == [None, 5, 10, 20, 50, 100]      # free amount first, no Platinum (duplicate)
-        assert not any("Platin" in l for l, _a in lv)
-    assert donate.levels("it")[0][0] == "Offerta libera" and donate.levels("en")[3][0] == "Copper €20"
-    assert donate.button_label("Oro 100 €") == "💳 Dona con PayPal (Oro 100 €)"
-    assert donate.button_label("Any amount", "en") == "💳 Donate with PayPal (any amount)"
-    assert "amount" not in donate.url(donate.levels()[0][1], ACC)
+        assert [a for *_x, a in lv] == [5, 10, 20, 50, 100, None]      # Platinum = free amount (last, default)
+        assert [m for m, *_x in lv] == [it for it, _e, _c, _a in donate.TIERS]
+        for m, *_x in lv:
+            assert "<svg" in donate.feed_svg(m) and donate.METAL[m][0] in donate.feed_svg(m)
+            assert "Gradient" not in donate.feed_svg(m)                 # dropped by the Streamlit sanitizer
+    assert donate.levels("it")[-1][1:3] == ("Platino", "offerta libera")
+    assert donate.levels("en")[-1][1:3] == ("Platinum", "any amount") and donate.levels("en")[2][1:3] == ("Copper", "€20")
+    assert donate.button_label("Oro", "100 €") == "💳 Dona con PayPal (Oro, 100 €)"
+    assert "amount" not in donate.url(donate.levels()[-1][3], ACC)
     for it, en in ((donate.BUTTON_IT, donate.BUTTON_EN), (donate.TITLE_IT, donate.TITLE_EN),
                    (donate.TIERS_IT, donate.TIERS_EN), (donate.FREE_LEVEL_IT, donate.FREE_LEVEL_EN)):
         assert i18n.tr(it, "en") == en

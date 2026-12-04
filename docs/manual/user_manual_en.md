@@ -79,7 +79,7 @@ The program grew from a simple idea: numerical simulation of feeds should not be
 | What's new | Where | Section |
 |---|---|---|
 | **FeedLab 1.0.0**: first stable version, no longer labelled BETA TEST (follows 0.4.35) | sidebar · ℹ️ Credits | §4.4 |
-| **💙 Support FeedLab**: highlighted box; choose the level (any amount, Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100) and press **Donate with PayPal**. The levels, plus Platinum for any amount, are also at the bottom of the download page | ℹ️ Credits | §19 |
+| **💙 Support FeedLab**: highlighted box with six little feeds coloured in the metal of each level (Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100, Platinum any amount): choose the level and press **Donate with PayPal**. The same levels are also at the bottom of the download page | ℹ️ Credits | §19 |
 
 ## 2. Feed theory in brief
 
@@ -1156,7 +1156,7 @@ Whoever tests FeedLab, reports bugs and shares measurements is credited here and
 
 ### 19.1 💙 Support FeedLab
 
-At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» Below the button choose the level: **Any amount** (the default), **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50** or **Gold €100**. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with any amount, you type it yourself). The same levels, plus **Platinum** for any amount, are at the bottom of the download page on GitHub.
+At the top of Credits there is the light-blue **💙 Support FeedLab** box: «FeedLab is the result of hundreds of hours of design and development. If you use it and find it useful, please consider a small donation towards its continued development. FeedLab will be grateful!» Below the button there are six little feeds, each coloured in the metal of its level: **Aluminium €5**, **Brass €10**, **Copper €20**, **Silver €50**, **Gold €100** and **Platinum**, which is any amount (selected when the window opens). Press the button under a feed to choose that level: the chosen feed has a blue frame. The large **💳 Donate with PayPal** button shows the chosen level and opens the PayPal donation page in the browser with that amount (with Platinum you type the amount yourself). The same levels are at the bottom of the download page on GitHub.
 
 ## 20. Complete example: 24 GHz EME feed for a 2.4 m offset dish
 

@@ -118,9 +118,19 @@ def render(st, header: bool = True) -> None:
                         f"{donate.TEXT_EN if _en else donate.TEXT_IT}")
             _btn = st.empty()
             _lv = donate.levels(_lang)
-            _i = st.radio(donate.TIERS_EN if _en else donate.TIERS_IT, range(len(_lv)), index=0, horizontal=True,
-                          format_func=lambda k: _lv[k][0], key=_key + "_level")
-            _btn.link_button(donate.button_label(_lv[_i][0], _lang), donate.url(_lv[_i][1]), type="primary")
+            _sk = _key + "_level"
+            if st.session_state.get(_sk) not in range(len(_lv)):
+                st.session_state[_sk] = len(_lv) - 1          # Platinum = free amount
+            st.caption(donate.TIERS_EN if _en else donate.TIERS_IT)
+            for _j, _col in enumerate(st.columns(len(_lv), gap="small")):
+                with _col:      # coloured feed of the metal + its button: click = choose the level
+                    _sel = _j == st.session_state[_sk]
+                    st.markdown(f'<div class="feedlab-feed">{donate.feed_svg(_lv[_j][0], _sel)}'
+                                f'<div><b>{_lv[_j][2]}</b></div></div>', unsafe_allow_html=True)
+                    st.button(_lv[_j][1], key=f"{_sk}_{_j}", type="primary" if _sel else "secondary",
+                              use_container_width=True, on_click=st.session_state.__setitem__, args=(_sk, _j))
+            _i = st.session_state[_sk]
+            _btn.link_button(donate.button_label(_lv[_i][1], _lv[_i][2], _lang), donate.url(_lv[_i][3]), type="primary")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "

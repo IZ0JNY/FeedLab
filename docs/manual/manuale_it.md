@@ -79,7 +79,7 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | Novità | Dove | Paragrafo |
 |---|---|---|
 | **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35) | barra laterale · ℹ️ Credits | §4.4 |
-| **💙 Sostieni FeedLab**: riquadro in evidenza; scegli il livello (offerta libera, Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €) e premi **Dona con PayPal**. I livelli, più Platino a importo libero, sono anche in fondo alla pagina di download | ℹ️ Credits | §19 |
+| **💙 Sostieni FeedLab**: riquadro in evidenza con sei piccoli feed colorati nel metallo di ogni livello (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €, Platino offerta libera): scegli il livello e premi **Dona con PayPal**. Gli stessi livelli sono anche in fondo alla pagina di download | ℹ️ Credits | §19 |
 
 ## 2. Teoria dei feed in breve
 
@@ -1156,7 +1156,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 ### 19.1 💙 Sostieni FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!» Sotto il pulsante scegli il livello: **Offerta libera** (predefinita), **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €** o **Oro 100 €**. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con l'offerta libera l'importo lo scrivi tu). Gli stessi livelli, più **Platino** a importo libero, sono in fondo alla pagina di download su GitHub.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!» Sotto il pulsante ci sono sei piccoli feed, ognuno colorato nel metallo del suo livello: **Alluminio 5 €**, **Ottone 10 €**, **Rame 20 €**, **Argento 50 €**, **Oro 100 €** e **Platino**, che è l'offerta libera (scelto all'apertura). Premi il pulsante sotto il feed per scegliere il livello: il feed scelto ha la cornice blu. Il pulsante grande **💳 Dona con PayPal** mostra il livello scelto e apre nel browser la pagina di donazione PayPal con quell'importo (con Platino l'importo lo scrivi tu). Gli stessi livelli sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 
