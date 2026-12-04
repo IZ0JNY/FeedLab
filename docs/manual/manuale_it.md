@@ -79,7 +79,7 @@ Il programma nasce da un'idea semplice: la simulazione numerica dei feed non dev
 | Novità | Dove | Paragrafo |
 |---|---|---|
 | **FeedLab 1.0.0**: prima versione stabile, senza più la dicitura BETA TEST (segue la 0.4.35) | barra laterale · ℹ️ Credits | §4.4 |
-| **💙 Sostieni FeedLab**: riquadro in evidenza con il pulsante **Dona con PayPal (offerta libera)** e i livelli di sponsor (Alluminio, Ottone, Rame, Argento, Oro, Platino); tutti i donatori vengono menzionati nei crediti. I livelli sono anche in fondo alla pagina di download | ℹ️ Credits | §19 |
+| **💙 Sostieni FeedLab**: riquadro in evidenza con il pulsante **Dona con PayPal (offerta libera)** e i livelli di sponsor (Alluminio, Ottone, Rame, Argento, Oro, Platino). I livelli sono anche in fondo alla pagina di download | ℹ️ Credits | §19 |
 
 ## 2. Teoria dei feed in breve
 
@@ -1156,7 +1156,7 @@ Chi prova FeedLab, segnala errori e condivide misure viene citato qui e nel file
 
 ### 19.1 💙 Sostieni FeedLab
 
-In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). Tutti i donatori verranno menzionati nei crediti del software.» Il pulsante grande **💳 Dona con PayPal (offerta libera)** apre nel browser la pagina di donazione PayPal senza importo: scegli tu quanto donare. Sotto ci sono sei pulsanti piccoli per chi preferisce un livello di sponsor, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino**; gli stessi pulsanti sono in fondo alla pagina di download su GitHub. Nel messaggio PayPal scrivi il nominativo da citare. L'elenco dei donatori è solo su GitHub, nel file `SPONSORS.md` del repository, così si aggiorna senza una nuova versione: nel riquadro c'è il link **🏅 Elenco dei donatori nei crediti (SPONSORS.md su GitHub)**.
+In cima ai Credits c'è il riquadro azzurro **💙 Sostieni FeedLab**: «FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera).» Il pulsante grande **💳 Dona con PayPal (offerta libera)** apre nel browser la pagina di donazione PayPal senza importo: scegli tu quanto donare. Sotto ci sono sei pulsanti piccoli per chi preferisce un livello di sponsor, **Alluminio**, **Ottone**, **Rame**, **Argento**, **Oro** e **Platino**; gli stessi pulsanti sono in fondo alla pagina di download su GitHub.
 
 ## 20. Esempio completo: feed EME a 24 GHz per una offset da 2.4 m
 

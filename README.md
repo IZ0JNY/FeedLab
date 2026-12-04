@@ -25,9 +25,9 @@ Le basi di conoscenza sono:
 
 ## 💙 Sostieni FeedLab
 
-FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). Tutti i donatori verranno menzionati nei crediti del software. Il pulsante **Dona con PayPal (offerta libera)** è nella finestra **ℹ️ Credits** del programma; i pulsanti dei livelli (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest). I donatori sono elencati in [SPONSORS.md](SPONSORS.md).
+FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). Il pulsante **Dona con PayPal (offerta libera)** è nella finestra **ℹ️ Credits** del programma; i pulsanti dei livelli (Alluminio, Ottone, Rame, Argento, Oro, Platino) sono anche in fondo alla [pagina di download](https://github.com/IZ0JNY/FeedLab/releases/latest).
 
-*FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount). All donors will be listed in the software credits. The **Donate with PayPal (any amount)** button is in the program's **ℹ️ Credits** window; the sponsor level buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest). Donors are listed in [SPONSORS.md](SPONSORS.md).*
+*FeedLab took hundreds of hours of development. If you use it and find it useful, please consider supporting its development and regular updates with a PayPal donation (any amount). The **Donate with PayPal (any amount)** button is in the program's **ℹ️ Credits** window; the sponsor level buttons (Aluminium, Brass, Copper, Silver, Gold, Platinum) are also at the bottom of the [download page](https://github.com/IZ0JNY/FeedLab/releases/latest).*
 
 ## FeedLab per Windows
 

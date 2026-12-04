@@ -20,11 +20,9 @@ TIERS = [("Alluminio", "Aluminium", "#8a949c", 5),
          ("Oro", "Gold", "#c9a227", 100),
          ("Platino", "Platinum", "#5f6b78", None)]      # for whoever wants to give more
 TEXT_IT = ("FeedLab è costato centinaia di ore di sviluppo. Se lo usi e lo apprezzi, considera di sostenerne "
-           "lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera). "
-           "Tutti i donatori verranno menzionati nei crediti del software.")
+           "lo sviluppo e i costanti aggiornamenti con una donazione tramite PayPal (offerta libera).")
 TEXT_EN = ("FeedLab took hundreds of hours of development. If you use it and find it useful, please consider "
-           "supporting its development and regular updates with a PayPal donation (any amount). "
-           "All donors will be listed in the software credits.")
+           "supporting its development and regular updates with a PayPal donation (any amount).")
 # the big button of the Credits box: PayPal page without an amount (Ivan, 1.1.0)
 FREE_IT = "Dona con PayPal (offerta libera)"
 FREE_EN = "Donate with PayPal (any amount)"
@@ -32,8 +30,6 @@ TITLE_IT = "Sostieni FeedLab"
 TITLE_EN = "Support FeedLab"
 TIERS_IT = "Oppure scegli un livello di sponsor:"
 TIERS_EN = "Or choose a sponsor level:"
-SPONSORS_IT = "Elenco dei donatori nei crediti (SPONSORS.md su GitHub)"
-SPONSORS_EN = "List of donors in the credits (SPONSORS.md on GitHub)"
 
 
 # list of the sponsors, kept only on GitHub (Ivan, 1.0.1): updated without releasing a new version
@@ -70,22 +66,20 @@ def buttons_html(lang: str = "it", acc: str | None = None) -> str:
 
 
 def box_html(lang: str = "it", acc: str | None = None) -> str:
-    """Highlighted Credits box: Ivan's text, a big «free amount» PayPal button, the tier buttons and the link to
-    the donors (SPONSORS.md). '' without a PayPal account."""
+    """Compact highlighted Credits box: Ivan's text, a big «free amount» PayPal button and the tier buttons.
+    No mention of donors (Ivan, 1.1.0). '' without a PayPal account."""
     acc = account() if acc is None else acc
     if not acc:
         return ""
     en = lang == "en"
     e = html.escape
-    big = ("display:inline-block;margin:4px 0 10px 0;padding:10px 26px;border-radius:24px;background:#0070ba;"
-           "color:#fff;font-size:1.1rem;font-weight:700;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.25)")
-    return (f'<div style="border:2px solid #0070ba;border-radius:10px;background:#eef6fc;padding:14px 18px;'
-            f'margin:6px 0 14px 0;color:#1c2b36">'
-            f'<div style="font-size:1.25rem;font-weight:700;margin-bottom:6px">💙 {e(TITLE_EN if en else TITLE_IT)}</div>'
-            f'<div style="font-size:1rem;line-height:1.5;margin-bottom:8px">{e(TEXT_EN if en else TEXT_IT)}</div>'
+    big = ("display:inline-block;margin:2px 0 8px 0;padding:8px 22px;border-radius:22px;background:#0070ba;"
+           "color:#fff;font-size:1.05rem;font-weight:700;text-decoration:none;box-shadow:0 2px 5px rgba(0,0,0,.25)")
+    return (f'<div style="max-width:620px;border:2px solid #0070ba;border-radius:10px;background:#eef6fc;'
+            f'padding:10px 16px;margin:6px 0 14px 0;color:#1c2b36">'
+            f'<div style="font-size:1.15rem;font-weight:700;margin-bottom:4px">💙 {e(TITLE_EN if en else TITLE_IT)}</div>'
+            f'<div style="font-size:0.95rem;line-height:1.45;margin-bottom:8px">{e(TEXT_EN if en else TEXT_IT)}</div>'
             f'<a href="{e(url(None, acc))}" target="_blank" rel="noopener" style="{big}">'
             f'💳 {e(FREE_EN if en else FREE_IT)}</a>'
-            f'<div style="font-size:0.85rem;margin:2px 0 4px 0">{e(TIERS_EN if en else TIERS_IT)}</div>'
-            f'<div>{buttons_html(lang, acc)}</div>'
-            f'<div style="margin-top:6px">🏅 <a href="{e(SPONSORS_URL)}" target="_blank" rel="noopener">'
-            f'{e(SPONSORS_EN if en else SPONSORS_IT)}</a></div></div>')
+            f'<div style="font-size:0.8rem;margin:0 0 3px 0">{e(TIERS_EN if en else TIERS_IT)}</div>'
+            f'<div>{buttons_html(lang, acc)}</div></div>')

@@ -59,17 +59,16 @@ def test_sponsors_only_on_github():
     from feedlab import credits
     assert not hasattr(credits, "SPONSORS")
     assert (Path(__file__).resolve().parent.parent / "SPONSORS.md").exists()
-    assert donate.SPONSORS_URL.endswith("/SPONSORS.md")
-    assert i18n.tr("Elenco degli sponsor su GitHub", "en") == "List of sponsors on GitHub"
+    assert "SPONSORS" not in rn.with_donate("# Note", ACC)          # no mention of donors (Ivan, 1.1.0)
 
 
 def test_credits_box_free_amount():
     for lang, txt, btn in (("it", donate.TEXT_IT, donate.FREE_IT), ("en", donate.TEXT_EN, donate.FREE_EN)):
         h = donate.box_html(lang, ACC)
-        assert btn in h and donate.SPONSORS_URL in h and "€" not in h
+        assert btn in h and "SPONSORS" not in h and "€" not in h and "max-width" in h
         assert h.count("https://www.paypal.com/donate/") == 7      # free amount + 6 tiers
     assert "amount=" not in donate.box_html("it", ACC).split('href="')[1].split('"')[0]
     for it, en in ((donate.FREE_IT, donate.FREE_EN), (donate.TITLE_IT, donate.TITLE_EN),
-                   (donate.TIERS_IT, donate.TIERS_EN), (donate.SPONSORS_IT, donate.SPONSORS_EN)):
+                   (donate.TIERS_IT, donate.TIERS_EN)):
         assert i18n.tr(it, "en") == en
     assert donate.box_html("it", "") == ""

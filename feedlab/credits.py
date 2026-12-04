@@ -109,10 +109,8 @@ def render(st, header: bool = True) -> None:
                 f"✉️ [{EMAIL}](mailto:{EMAIL}) · GitHub: [{REPO.split('//')[1]}]({REPO})")
     from . import donate, i18n
     _box = donate.box_html(i18n.get_lang())
-    if _box:        # highlighted «support FeedLab» box: free-amount PayPal button + tiers + donors (SPONSORS.md)
+    if _box:        # highlighted «support FeedLab» box: free-amount PayPal button + tiers (no donors list, Ivan 1.1.0)
         st.markdown(_box, unsafe_allow_html=True)
-    else:           # no PayPal account in this build: only the donors list, kept on GitHub (SPONSORS.md)
-        st.markdown(f"🏅 [Elenco degli sponsor su GitHub]({donate.SPONSORS_URL})")
     st.subheader("Licenza")
     st.markdown(f"{COPYRIGHT}  \nFeedLab è software libero: puoi ridistribuirlo e modificarlo secondo i termini della "
                 f"[{LICENSE_NAME}]({LICENSE_URL}), pubblicata dalla Free Software Foundation. "
