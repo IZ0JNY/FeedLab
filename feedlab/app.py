@@ -1411,8 +1411,13 @@ with tabs[1], contextlib.suppress(_Skip):
                 # the pictures are buttons too (Ivan, 2026-12-04: «let me click the picture, not only the button»)
                 st.markdown("<style>" + "".join(
                     f".st-key-cnc_pick_{m} {{position:relative}}"
-                    f".st-key-cnc_pick_{m} [data-testid='stButton'] {{position:absolute;inset:0;z-index:2}}"
-                    f".st-key-cnc_pick_{m} [data-testid='stButton'] button {{width:100%;height:100%;opacity:0;"
+                    f".st-key-cnc_pick_btn_{m} {{position:absolute!important;top:0;left:0;width:100%!important;height:100%!important;z-index:20}}"
+                    f".st-key-cnc_pick_btn_{m} * {{width:100%!important;height:100%!important}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stButton'] {{position:absolute;inset:0;z-index:20}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stFullScreenFrame'], .st-key-cnc_pick_{m} img "
+                    f"{{pointer-events:none}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stElementToolbar'] {{display:none}}"
+                    f".st-key-cnc_pick_{m} [data-testid='stButton'] button {{width:100%!important;height:100%!important;opacity:0;"
                     f"cursor:pointer}}" for m in _modes) + "</style>", unsafe_allow_html=True)
                 _thumbs = st.columns(len(_modes))
                 for _col, _m in zip(_thumbs, _modes):
