@@ -2142,7 +2142,7 @@ def _quote_section(plv, gfeed):
     from feedlab import cnc_services, costing
     from feedlab import report as _rep
     with st.container(border=True):
-        st.subheader("💶 Quanto costa farlo? Stima e preventivo")
+        st.subheader("💶 Quanto costa farlo? STIMA del prezzo e preventivo")
         st.caption("Stima calcolata da FeedLab sul modello 3D. Per il prezzo vero carica il pacchetto qui sotto sul sito "
                    "di un'officina: FeedLab non invia nessun file.")
         tol = drawing.general_tolerance(S.f_ghz)
@@ -2167,7 +2167,7 @@ def _quote_section(plv, gfeed):
             # figure per cell (Ivan, 2026-12-04: «dai solo 1 cifra», «è confuso», «metti meglio tabella»)
             def eur(x):
                 return f"{costing.round_eur(x)} €"
-            lv_ = (("asia", "Asia"), ("europe", "Europa"))
+            lv_ = (("asia", "Asia"), ("europe", "Europa"), ("usa", "USA"))
             th = 'style="padding:6px 14px;text-align:center;border-bottom:1px solid rgba(128,128,128,.35)"'
             td = 'style="padding:6px 14px;text-align:center"'
             tl = 'style="padding:6px 14px;text-align:left"'
@@ -2183,7 +2183,8 @@ def _quote_section(plv, gfeed):
                          f"<td {td}>{eur(est[q].total[lv][1] / q)}</td>" for lv, _ in lv_ for q in (1, 10)) + "</tr>")
             _st.markdown(f'<table style="border-collapse:collapse;margin:0.4rem 0 0.2rem 0"><thead><tr>{head1}</tr>'
                          f"<tr>{head2}</tr></thead><tbody>{body}</tbody></table>", unsafe_allow_html=True)
-            st.caption("Prezzi indicativi delle officine online, IVA e spedizione escluse.")
+            st.warning("⚠️ **È solo una STIMA**, non un preventivo: il prezzo vero lo dà l'officina quando carichi "
+                       "il pacchetto. IVA e spedizione escluse.")
             if tol <= 0.02:
                 st.warning(_T("Tolleranza ±{t:g} mm: non tutte le officine online la garantiscono; scrivila nella "
                               "richiesta e controlla che sia confermata nel preventivo.", t=tol))
@@ -2204,11 +2205,11 @@ def _quote_section(plv, gfeed):
                                mime="application/zip", key="quote_zip_dl")
         with st.expander("🌍 Officine CNC online: carica il pacchetto e ricevi il preventivo", expanded=False):
             lang = i18n.get_lang()
-            st.caption("Tutte accettano i file STEP; allega anche i PDF per i fori filettati. Elenco indicativo, "
-                       "nessun accordo commerciale con FeedLab.")
+            st.caption("Solo servizi online: carichi i file e il prezzo compare sul sito. Tutti accettano i file STEP; "
+                       "allega anche i PDF per i fori filettati. Nessun accordo commerciale con FeedLab.")
             for reg, it_, en_ in cnc_services.REGIONS:
                 _st.markdown(f"**{en_ if lang == 'en' else it_}**  \n" +   # already in the right language (see above)
-                            "  \n".join("• " + cnc_services.line(s_, lang) for s_ in cnc_services.by_region(reg)))
+                            "  \n".join("• " + cnc_services.line(s_, lang) for s_ in cnc_services.by_region(reg, lang)))
 
 
 def _screw_advice(plv, gfeed, d, system):

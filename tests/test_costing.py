@@ -39,7 +39,7 @@ def test_estimate_is_sensible():
         for (_, r1), (_, r10) in zip(e1.parts, e10.parts):
             assert r10[lv][1] < r1[lv][1]                     # cheaper per part with the quantity
         assert e10.total[lv][1] > e1.total[lv][1]             # but the order costs more
-    assert e1.total["europe"][1] > e1.total["asia"][1]
+    assert e1.total["usa"][1] > e1.total["europe"][1] > e1.total["asia"][1]
     assert 20 < e1.total["asia"][1] < 300 and 60 < e1.total["europe"][1] < 800
 
 
@@ -63,10 +63,12 @@ def test_estimate_names_no_service():
 
 def test_services_list():
     s = cnc_services.SERVICES
-    assert len(s) >= 25
+    assert len(s) >= 20
+    assert [r for r, _, _ in cnc_services.REGIONS] == ["asia", "eu", "na"]        # Ivan: ASIA EUROPE USA
+    assert all(x[6] for x in s)                                                   # online (instant quote) only
+    assert sum(x[3] == "Italia" for x in cnc_services.by_region("eu")) >= 1
     regions = {r for r, _, _ in cnc_services.REGIONS}
     assert {x[5] for x in s} == regions
     assert all(x[1].startswith("https://") for x in s)
-    assert len(cnc_services.by_region("it")) >= 3
     line_it, line_en = cnc_services.line(s[0], "it"), cnc_services.line(s[0], "en")
-    assert "Italia" in line_it and "Italy" in line_en and "instant quote" in line_en
+    assert "Italia" in line_it and "Italy" in line_en and line_en.startswith("[Weerg](https://")

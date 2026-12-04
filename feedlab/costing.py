@@ -4,7 +4,7 @@
 
 No file is sent anywhere: the estimate uses the triangle mesh of each part (finished volume, surface, bounding
 size), its holes (drilled, tapped, counterbored, reamed for pins), the band tolerance, the material and the
-quantity. Two price levels are given: online CNC services in Asia and in Europe. The constants below were set
+quantity. Three price levels are given: online CNC services in Asia, Europe and the USA. The constants below were set
 from public price lists and quotes of the common online services (2026); the result is an order of magnitude
 (about ±40 %), shipping, VAT and customs excluded.
 
@@ -26,6 +26,7 @@ import numpy as np
 LEVELS = {
     "asia": dict(eur_h=32.0, setup=14.0, min_order=8.0, mat_kg=4.0, plating=18.0),
     "europe": dict(eur_h=70.0, setup=55.0, min_order=35.0, mat_kg=7.0, plating=35.0),
+    "usa": dict(eur_h=85.0, setup=70.0, min_order=45.0, mat_kg=9.0, plating=40.0),
 }
 SPREAD = (0.7, 1.4)          # low / high end of the range around the central value
 MRR_CM3_MIN = 10.0           # roughing of aluminium on small parts (cm³/min)
