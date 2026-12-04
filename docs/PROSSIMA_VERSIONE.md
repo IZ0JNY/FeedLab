@@ -1,8 +1,22 @@
-# Modifiche per la prossima versione (1.0.5)
+# Modifiche per la prossima versione (1.1.0)
 
 | # | Richiesta | Stato |
 |---|---|---|
 | D1 | **💙 Sostieni FeedLab nei Credits**: riquadro azzurro stretto con il testo di Ivan («FeedLab è il frutto di centinaia di ore di progettazione e sviluppo. Se lo usi e lo apprezzi, considera una piccola donazione per il suo continuo sviluppo. FeedLab te ne sarà grato!»); sotto sei piccoli feed colorati nel metallo di ogni livello (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 €, Platino = offerta libera, predefinito): si sceglie il livello e si preme il pulsante grande sopra «💳 Dona con PayPal (livello, importo)», che apre PayPal con quell'importo. Nessuna menzione dei donatori. Cifre dei livelli anche in note di rilascio, README e manuali §19.1 | ✅ fatto |
+| 1 | **Lavorazione CNC dell'esterno: solo le opzioni che cambiano il pezzo.** Controllate tutte le combinazioni (9 feed × 6 bande × guide × base tonda/quadrata × schemi di montaggio): sul coffee-can, VE4MA e Chaparral, e sui feed piccoli da 47 GHz in su (esterno già cilindrico), Proposta 1 e 2 davano lo stesso pezzo della parete costante. Ora si mostrano solo le scelte diverse; se non ce ne sono, solo «Non ci sono opzioni disponibili» e resta il raggio dei raccordi | ✅ fatto |
+| 2 | **Miniature CNC cliccabili**: si sceglie l'opzione anche cliccando sulla figura, non solo sul pulsante | ✅ fatto |
+| 3 | **Spessore base con il cilindro pieno**: con la Proposta 1 che arriva fino in fondo la base è il fondo del cilindro: il campo «Spessore base del feed» è disattivato e dice «nessuna base: fondo del cilindro pieno»; niente evidenziatore della base nella sezione, disegno PDF e report senza spessore base. Uno spessore scritto prima resta salvato e torna con le altre opzioni | ✅ fatto |
+| 4 | **Vite guida → piastrina a scelta**: nella scheda «Viti guida → piastrina» un menu con tutte le viti metriche e UNC (proposta: quella della flangia); avviso giallo se non passa nei fori della flangia o se è più piccola della standard; fori, viti consigliate, 3D, PDF e controllo seguono la scelta | ✅ fatto |
+| 5 | **3D che ruotano liberamente in tutte le direzioni** (modalità orbit) in tutta l'app: il feed con la base forata del Montaggio girava solo sul proprio asse | ✅ fatto |
+| 6 | **Lobo 3D intero**: un po' più di margine (85 %) perché i lobi posteriori non vengano tagliati in basso | ✅ fatto |
+| 7 | **Stima del prezzo e preventivo spostati nella scheda 📦 Output di progetto** (prima erano nel Montaggio) | ✅ fatto |
+| 8 | **Invito alla validazione openEMS solo quando cambia la geometria del feed** (tipo, frequenza, superficie interna, parete): viti, fori, schema, base, opzioni CNC e materiale non contano più | ✅ fatto |
+| 9 | **Verifica della fattibilità meccanica in 📦 Output di progetto**, in quest'ordine: 1) fattibilità («pronto per la produzione?»), 2) Genera i file, 3) stima del prezzo. Nel Montaggio non ci sono più | ✅ fatto |
+| 10 | **Pin di allineamento delle flange tonde (47–134 GHz) molto più corti**: sporgono di 2,54 mm come i pin veri; il foro cieco nella base del feed segue (o sparisce se il pin non ci arriva) | ✅ fatto |
+| 11 | **Spaccato del montaggio tondo con le flange tonde**: a 76 GHz lo spaccato era tagliato quadrato mentre la vista intera era tonda; ora da 47 a 134 GHz nessuna vista è quadrata | ✅ fatto |
+| 12 | **Corrugato assiale: proposte CNC dell'esterno** (prima non disponibili): Proposta 1 corpo pieno largo quanto la base e la piastrina; Proposta 2 raccordo conico dalla base al disco corrugato; miniature cliccabili, tutte le bande | ✅ fatto |
+| 13 | **Corrugato assiale a 122/134 GHz**: avviso giallo chiaro che la design guide OE2IGL è verificata solo 10–76 GHz e va controllato con openEMS | ✅ fatto |
+| 14 | **Coffee-can, VE4MA, Chaparral e feed piccoli: proposte CNC vere** (prima nessuna): Proposta 1 corpo pieno largo quanto la base e la piastrina, dalla base fino al choke o alla bocca (la base diventa il fondo del corpo); Proposta 2 raccordo conico dal bordo della base al bordo del choke o della bocca. Interno invariato | ✅ fatto |
 
 ---
 

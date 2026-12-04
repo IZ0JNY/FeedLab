@@ -303,3 +303,23 @@ def test_unc_holes_are_standard_inch_drills():
     assert flanges.inch_drill(0, flanges.TAP_DRILL_IN["4-40 UNC"])[0] == "#43"
     mm = flanges.mount("WR-12", "metric")                 # metric: unchanged, no inch drill
     assert not [h for h in mm.plate_holes + mm.feed_holes if "punta" in h.callout]
+
+
+def test_round_flange_pins_are_short():
+    """MIL round flanges: the pins stick out ~2.54 mm, so the dowel hole in the feed base is only what is left after
+    the plate (Ivan, 2026-12-04: «the alignment pins are MUCH shorter»)."""
+    from feedlab import flanges
+    m = flanges.mount("WR-22", "imperial", "V", 4.0, 47.088, plate_t=1.72)
+    dw = [h for h in m.feed_holes if h.kind == "dowel"]
+    assert dw and all(h.depth == pytest.approx(round(2.54 - 1.72 + 0.5, 1)) for h in dw)
+    thick = flanges.mount("WR-22", "imperial", "V", 4.0, 47.088, plate_t=3.0)
+    assert not [h for h in thick.feed_holes if h.kind == "dowel"]
+
+
+def test_guide_screw_can_be_chosen():
+    """Any metric or UNC waveguide screw (Ivan, 2026-12-04), yellow warning when it does not pass the flange holes."""
+    from feedlab import flanges
+    m = flanges.mount("WR-42", "metric", "V", 9.0, 24.048, guide_screw="4-40 UNC")
+    assert m.screw == "4-40 UNC"
+    big = flanges.mount("WR-42", "metric", "V", 9.0, 24.048, guide_screw="M4")
+    assert big.screw == "M4" and any("M4" in w for w in big.warnings)
