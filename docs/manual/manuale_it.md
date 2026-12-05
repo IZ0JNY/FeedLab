@@ -1472,11 +1472,11 @@ Apri **🖥️ Full-wave openEMS**. Nella scheda **① Installazione openEMS** F
 
 ![openEMS installato]({IMG}/tut_t27_openems_install.jpg)
 
-Nella scheda **② Nuova analisi** imposta: **Singola simulazione**, banda ±10 %, 3 frequenze del lobo, fine simulazione −40 dB, **100 celle per λ** (il valore consigliato per questa banda), sfera completa a f0, aria attorno al feed 0.5 λ, 20 celle per λ in aria, gradazione 1.4 e **Simmetria → mezzo modello (parete PEC x = 0)**: per un feed a simmetria di rotazione dà lo stesso risultato del modello intero con metà RAM e tempo.
+Nella scheda **② Nuova analisi** imposta: **Singola simulazione**, **banda ±5 %** (portala da 10 a 5), 3 frequenze del lobo, fine simulazione −40 dB, **100 celle per λ** (il valore consigliato per questa banda), sfera completa a f0, aria attorno al feed 0.5 λ, 20 celle per λ in aria, gradazione 1.4 e **Simmetria → mezzo modello (parete PEC x = 0)**: per un feed a simmetria di rotazione dà lo stesso risultato del modello intero con metà RAM e tempo.
 
 ![Nuova analisi openEMS: 100 celle/λ, mezzo modello]({IMG}/tut_t28_openems_new.jpg)
 
-Più in basso FeedLab stima celle, RAM e durata; premi **▶️ Avvia in background**. La simulazione gira mentre continui a usare l'app; per questo feed sono circa 31 milioni di celle e, secondo la stima di FeedLab, circa 6 ore su un PC da tavolo tipico.
+Più in basso FeedLab stima celle, RAM e durata; premi **▶️ Avvia in background**. La simulazione gira mentre continui a usare l'app; per questo feed sono circa 27 milioni di celle e, secondo la stima di FeedLab, circa 6 ore su un PC da tavolo tipico.
 
 ![Stima delle risorse e avvio della simulazione]({IMG}/tut_t29_openems_new2.jpg)
 
