@@ -781,7 +781,7 @@ From **1.0.4** the options are split into **four tabs**: **🕳️ Feed-base hol
 | **Flange holes threaded in the plate** | active with the "plate screwed to the feed base" scheme | 6H thread: the waveguide screws into the plate |
 | **Ø flange holes in the plate** | as the base | one-millimetre-of-metal rule |
 | **4 plate → feed screws (in the 4 free spots)** | active with the "plate screwed to the feed base" scheme | 24 GHz M2.5 or M2, 10 GHz M3 or M4; length = 2 × plate thickness |
-| **Screw head** | **Automatic: socket head; on thin plates M2 Phillips pan head** (1.0.3) | at 24 GHz, when less than 0.8 mm would be left under a socket-head counterbore, it uses M2 (2-56 UNC) Phillips pan-head screws ISO 7045, Ø4.0 × 1.6 mm, in a Ø4.4 × 1.7 mm counterbore; by hand: Socket head in a counterbore (ISO 4762), Phillips pan head in a counterbore (ISO 7045; M2.5 with a warning), Flat countersunk Phillips head (ISO 7046) |
+| **Screw head** | **Automatic: socket head; on thin plates M2 Phillips pan head** (1.0.3) | at 24 GHz, when less than 1 mm would be left under a socket-head counterbore, it uses M2 (2-56 UNC) Phillips pan-head screws ISO 7045, Ø4.0 × 1.6 mm, in a Ø4.4 × 1.7 mm counterbore; by hand: Socket head in a counterbore (ISO 4762), Phillips pan head in a counterbore (ISO 7045; M2.5 with a warning), Flat countersunk Phillips head (ISO 7046) |
 | **Plate screw counterbore: diameter / depth** | standard for the head (M2.5: 5.5 × 2.5) | editable |
 | **Waveguide screw (metric or inch)** (1.1.0, Waveguide → plate screws tab) | the standard screw of the flange (e.g. «M3 — standard for the flange WR-42») | every metric and UNC screw, whatever the Metric/Inch choice; yellow warning if it does not pass through the flange holes, if the play is minimal or if it is smaller than the standard; holes, recommended screws, 3D, PDF and feasibility follow the choice |
 | **Holes for the alignment pins** | active with MIL flanges | through the plate; in the base a blind hole only where the pin reaches, which sticks out 2.54 mm like real pins (1.1.0) |
@@ -1472,11 +1472,11 @@ Open **🖥️ Full-wave openEMS**. In the **① openEMS installation** tab Feed
 
 ![openEMS installed]({IMG}/tut_t27_openems_install.jpg)
 
-In the **② New analysis** tab set: **Single simulation**, band ±10 %, 3 pattern frequencies, end of simulation −40 dB, **100 cells per λ** (the recommended value for this band), full sphere at f0, air around the feed 0.5 λ, 20 cells per λ in air, grading 1.4 and **Symmetry → half model (PEC wall x = 0)**: for a rotationally symmetric feed it gives the same result as the whole model with half the RAM and time.
+In the **② New analysis** tab set: **Single simulation**, **band ±5 %** (move it from 10 to 5), 3 pattern frequencies, end of simulation −40 dB, **100 cells per λ** (the recommended value for this band), full sphere at f0, air around the feed 0.5 λ, 20 cells per λ in air, grading 1.4 and **Symmetry → half model (PEC wall x = 0)**: for a rotationally symmetric feed it gives the same result as the whole model with half the RAM and time.
 
 ![New openEMS analysis: 100 cells/λ, half model]({IMG}/tut_t28_openems_new.jpg)
 
-Further down FeedLab estimates cells, RAM and run time; press **▶️ Start in background**. The simulation runs while you keep using the app; for this feed it is about 31 million cells and, by FeedLab's estimate, about 6 hours on a typical desktop PC.
+Further down FeedLab estimates cells, RAM and run time; press **▶️ Start in background**. The simulation runs while you keep using the app; for this feed it is about 27 million cells and, by FeedLab's estimate, about 6 hours on a typical desktop PC.
 
 ![Resource estimate and start of the simulation]({IMG}/tut_t29_openems_new2.jpg)
 
@@ -1486,7 +1486,7 @@ When the simulation has finished the **③ Simulations** tab marks it as complet
 
 ![openEMS simulation completed]({IMG}/tut_t32_openems_done.jpg)
 
-In the **④ Results** tab choose the simulation: FeedLab shows the full-wave S11, radiation patterns, efficiency on the dish and the comparison with the fast simulator. For this feed: **S11 −28.6 dB** at 24.048 GHz (below −20 dB from 21.93 to 26.45 GHz), **efficiency on the dish 70.9 %**, feed directivity 14.84 dBi, gain 54.14 dBi, G/T 33.32 dB/K, phase centre +1.07 mm. The full-wave S11 (solid line) follows the fast simulator (dashed): the design is confirmed before cutting metal. This simulation (28.3 million cells) took 54 minutes on a fast computer.
+In the **④ Results** tab choose the simulation: FeedLab shows the full-wave S11, radiation patterns, efficiency on the dish and the comparison with the fast simulator. For this feed: **S11 −28.5 dB** at 24.048 GHz (below −20 dB over the whole simulated band, 22.85–25.25 GHz), **efficiency on the dish 70.9 %**, feed directivity 14.84 dBi, gain 54.14 dBi, G/T 33.31 dB/K, phase centre +0.95 mm. The full-wave S11 (solid line) follows the fast simulator (dashed): the design is confirmed before cutting metal. This simulation (25.2 million cells) took 48 minutes on a fast computer.
 
 ![openEMS results: full-wave S11]({IMG}/tut_t33_openems_results.jpg)
 

@@ -30,7 +30,7 @@ IT.update({
     "adv_gp": "🔩 Viti guida → piastrina", "adv_pl": "⬛ Piastrina: misure",
     "ps_check": "4 viti piastrina → feed (nei 4 punti liberi)", "ps_sel": "Viti piastrina → feed",
     "head_allen": "A brugola con lamatura (ISO 4762)", "advice_hdr": "Viti consigliate (lunghezze commerciali):",
-    "plate3d": "Piastrina (3D, si aggiorna a ogni modifica)", "sym": "Simmetria", "sym_q": "mezzo modello (parete PEC x = 0)",
+    "plate3d": "Piastrina (3D, si aggiorna a ogni modifica)", "sym": "Simmetria", "bw": "Banda ± %", "sym_q": "mezzo modello (parete PEC x = 0)",
     "go": "▶️ Avvia in background", "runs": "③ Simulazioni", "sel_all": "✅ Seleziona tutto (pacchetto completo)",
     "cost": "💶 Quanto costa farlo? STIMA del prezzo e preventivo", "pack": "📦 Prepara il pacchetto (STEP + PDF)",
 })

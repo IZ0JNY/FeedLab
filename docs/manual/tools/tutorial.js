@@ -95,6 +95,12 @@ const rx = (s) => new RegExp(esc(s));
     await tab(9); await idle(2000); await shot('t27_openems_install');
     await sub(L.new); await idle(2000);
     await safe('sym', async () => { await pick(L.sym, rx(L.sym_q)); });
+    await safe('bw', async () => {                 // band ±5 % (Ivan 2026-12-05: the phase-centre note stays away)
+      let t = p.getByRole('slider', { name: L.bw }).first();
+      if (!(await t.count())) t = p.locator('[role="slider"]:visible').first();   // the first slider of the tab
+      await t.focus(); for (let i = 0; i < 5; i++) { await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(150); }
+      await t.evaluate((e) => e.blur());
+      await idle(); });
     await shot('t28_openems_new'); await scrollBy(600); await shot('t29_openems_new2');
     if (L.launch) {
       await click(L.go); await idle(3000); await shot('t30_openems_started');

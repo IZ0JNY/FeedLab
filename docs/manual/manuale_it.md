@@ -781,7 +781,7 @@ Dalla **1.0.4** le opzioni sono divise in **quattro schede**: **🕳️ Fori del
 | **Fori della flangia filettati nella piastrina** | attivi con lo schema "piastrina avvitata alla base" | filetto 6H: la guida si avvita alla piastrina |
 | **Ø fori della flangia nella piastrina** | come la base | regola del millimetro di metallo |
 | **4 viti piastrina → feed (nei 4 punti liberi)** | attive con lo schema "piastrina avvitata alla base" | 24 GHz M2.5 o M2, 10 GHz M3 o M4; lunghezza = 2 × spessore della piastrina |
-| **Testa delle viti** | **Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips** (1.0.3) | a 24 GHz, se sotto la lamatura a brugola resterebbero meno di 0.8 mm, usa viti M2 (2-56 UNC) a testa cilindrica Phillips ISO 7045, Ø4.0 × 1.6 mm, in una lamatura Ø4.4 × 1.7 mm; a mano: A brugola con lamatura (ISO 4762), Testa cilindrica Phillips con lamatura (ISO 7045; la M2.5 con un avviso), Testa piana Phillips svasata (ISO 7046) |
+| **Testa delle viti** | **Automatica: a brugola; su piastrine sottili M2 a testa cilindrica Phillips** (1.0.3) | a 24 GHz, se sotto la lamatura a brugola resterebbe meno di 1 mm, usa viti M2 (2-56 UNC) a testa cilindrica Phillips ISO 7045, Ø4.0 × 1.6 mm, in una lamatura Ø4.4 × 1.7 mm; a mano: A brugola con lamatura (ISO 4762), Testa cilindrica Phillips con lamatura (ISO 7045; la M2.5 con un avviso), Testa piana Phillips svasata (ISO 7046) |
 | **Lamatura delle viti nella piastrina: diametro / profondità** | standard per la testa (M2.5: 5.5 × 2.5) | modificabili |
 | **Vite della guida (metrica o in pollici)** (1.1.0, scheda Viti guida → piastrina) | la vite standard della flangia (es. «M3 — standard della flangia WR-42») | tutte le viti metriche e UNC, qualunque sia la scelta Metriche/Pollici; avviso giallo se non passa nei fori della flangia, se il gioco è minimo o se è più piccola della standard; fori, viti consigliate, 3D, PDF e fattibilità seguono la scelta |
 | **Fori per i pin di allineamento** | attivi con le flange MIL | passanti nella piastrina; nella base un foro cieco solo dove arriva il pin, che sporge 2,54 mm come i pin veri (1.1.0) |
@@ -1472,11 +1472,11 @@ Apri **🖥️ Full-wave openEMS**. Nella scheda **① Installazione openEMS** F
 
 ![openEMS installato]({IMG}/tut_t27_openems_install.jpg)
 
-Nella scheda **② Nuova analisi** imposta: **Singola simulazione**, banda ±10 %, 3 frequenze del lobo, fine simulazione −40 dB, **100 celle per λ** (il valore consigliato per questa banda), sfera completa a f0, aria attorno al feed 0.5 λ, 20 celle per λ in aria, gradazione 1.4 e **Simmetria → mezzo modello (parete PEC x = 0)**: per un feed a simmetria di rotazione dà lo stesso risultato del modello intero con metà RAM e tempo.
+Nella scheda **② Nuova analisi** imposta: **Singola simulazione**, **banda ±5 %** (portala da 10 a 5), 3 frequenze del lobo, fine simulazione −40 dB, **100 celle per λ** (il valore consigliato per questa banda), sfera completa a f0, aria attorno al feed 0.5 λ, 20 celle per λ in aria, gradazione 1.4 e **Simmetria → mezzo modello (parete PEC x = 0)**: per un feed a simmetria di rotazione dà lo stesso risultato del modello intero con metà RAM e tempo.
 
 ![Nuova analisi openEMS: 100 celle/λ, mezzo modello]({IMG}/tut_t28_openems_new.jpg)
 
-Più in basso FeedLab stima celle, RAM e durata; premi **▶️ Avvia in background**. La simulazione gira mentre continui a usare l'app; per questo feed sono circa 31 milioni di celle e, secondo la stima di FeedLab, circa 6 ore su un PC da tavolo tipico.
+Più in basso FeedLab stima celle, RAM e durata; premi **▶️ Avvia in background**. La simulazione gira mentre continui a usare l'app; per questo feed sono circa 27 milioni di celle e, secondo la stima di FeedLab, circa 6 ore su un PC da tavolo tipico.
 
 ![Stima delle risorse e avvio della simulazione]({IMG}/tut_t29_openems_new2.jpg)
 
@@ -1486,7 +1486,7 @@ Quando la simulazione è finita la scheda **③ Simulazioni** la segna come comp
 
 ![Simulazione openEMS completata]({IMG}/tut_t32_openems_done.jpg)
 
-Nella scheda **④ Risultati** scegli la simulazione: FeedLab mostra S11 full-wave, diagrammi di radiazione, efficienza sulla parabola e il confronto con il simulatore rapido. Per questo feed: **S11 −28.6 dB** a 24.048 GHz (sotto −20 dB da 21.93 a 26.45 GHz), **efficienza sulla parabola 70.9 %**, direttività del feed 14.84 dBi, guadagno 54.14 dBi, G/T 33.32 dB/K, centro di fase +1.07 mm. L'S11 full-wave (linea continua) segue quello del simulatore rapido (tratteggio): il progetto è confermato prima di tagliare il metallo. Questa simulazione (28.3 milioni di celle) è durata 54 minuti su un computer veloce.
+Nella scheda **④ Risultati** scegli la simulazione: FeedLab mostra S11 full-wave, diagrammi di radiazione, efficienza sulla parabola e il confronto con il simulatore rapido. Per questo feed: **S11 −28.5 dB** a 24.048 GHz (sotto −20 dB su tutta la banda simulata, 22.85–25.25 GHz), **efficienza sulla parabola 70.9 %**, direttività del feed 14.84 dBi, guadagno 54.14 dBi, G/T 33.31 dB/K, centro di fase +0.95 mm. L'S11 full-wave (linea continua) segue quello del simulatore rapido (tratteggio): il progetto è confermato prima di tagliare il metallo. Questa simulazione (25.2 milioni di celle) è durata 48 minuti su un computer veloce.
 
 ![Risultati openEMS: S11 full-wave]({IMG}/tut_t33_openems_results.jpg)
 
