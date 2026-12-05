@@ -1,4 +1,4 @@
-"""Screenshots of the step-by-step tutorial of the manuals: docs/manual/img/<lang>/t*.jpg
+"""Screenshots of the step-by-step tutorial of the manuals: docs/manual/img/<lang>/tut_t*.jpg
 
     python docs/manual/tools/make_tutorial.py design it [--launch]   # up to the openEMS launch (--launch: start it)
     python docs/manual/tools/make_tutorial.py results it en           # after the simulation: results and CNC files
@@ -26,19 +26,21 @@ from make_screens import IT as _BASE  # noqa: E402
 
 IT = dict(_BASE)
 IT.update({
-    "w2imu": "W2IMU dual-mode", "dims": "Quote (modificabili)", "metric": "Metriche (M)",
+    "w2imu": "W2IMU dual-mode", "mat_opt": "Alluminio 6082", "dims": "Quote (modificabili)", "metric": "Metriche (M)",
     "adv_gp": "🔩 Viti guida → piastrina", "adv_pl": "⬛ Piastrina: misure",
     "ps_check": "4 viti piastrina → feed (nei 4 punti liberi)", "ps_sel": "Viti piastrina → feed",
-    "head_allen": "A brugola con lamatura (ISO 4762)", "advice_hdr": "Viti consigliate",
-    "plate3d": "Piastrina (3D, si aggiorna a ogni modifica)", "sym": "Simmetria", "sym_q": "quarto di modello",
-    "go": "▶️ Avvia in background", "runs": "③ Simulazioni", "sel_all": "✅ Seleziona tutto",
-    "cost": "💶 Quanto costa farlo?", "pack": "📦 Prepara il pacchetto (STEP + PDF)",
+    "head_allen": "A brugola con lamatura (ISO 4762)", "advice_hdr": "Viti consigliate (lunghezze commerciali):",
+    "plate3d": "Piastrina (3D, si aggiorna a ogni modifica)", "sym": "Simmetria", "sym_q": "mezzo modello (parete PEC x = 0)",
+    "go": "▶️ Avvia in background", "runs": "③ Simulazioni", "sel_all": "✅ Seleziona tutto (pacchetto completo)",
+    "cost": "💶 Quanto costa farlo? STIMA del prezzo e preventivo", "pack": "📦 Prepara il pacchetto (STEP + PDF)",
 })
 
 
 def labels(lang):
     t = lambda s: i18n.tr(s, lang)  # noqa: E731
-    return {k: ([t(x) for x in v] if isinstance(v, list) else t(v)) for k, v in IT.items()}
+    L = {k: ([t(x) for x in v] if isinstance(v, list) else t(v)) for k, v in IT.items()}
+    L["advice_hdr"] = L["advice_hdr"].rstrip("):")       # the app adds the flange thickness after "lengths"
+    return L
 
 
 def run(phase, lang, port, launch=False):
@@ -78,7 +80,7 @@ def run(phase, lang, port, launch=False):
         srv.terminate()
     from PIL import Image                                 # PNG → JPEG (smaller PDF)
     for png in sorted(tmp.glob("*.png")):
-        Image.open(png).convert("RGB").save(out / (png.stem + ".jpg"), quality=84, optimize=True)
+        Image.open(png).convert("RGB").save(out / ("tut_" + png.stem + ".jpg"), quality=84, optimize=True)
     return out
 
 

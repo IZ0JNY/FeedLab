@@ -1,4 +1,11 @@
-# Modifiche per la prossima versione (1.1.0)
+# Modifiche per la prossima versione
+
+| # | Richiesta | Stato |
+|---|---|---|
+
+---
+
+# Versione 1.1.0 (pubblicata)
 
 | # | Richiesta | Stato |
 |---|---|---|
@@ -17,6 +24,8 @@
 | 12 | **Corrugato assiale: proposte CNC dell'esterno** (prima non disponibili): Proposta 1 corpo pieno largo quanto la base e la piastrina; Proposta 2 raccordo conico dalla base al disco corrugato; miniature cliccabili, tutte le bande | ✅ fatto |
 | 13 | **Corrugato assiale a 122/134 GHz**: avviso giallo chiaro che la design guide OE2IGL è verificata solo 10–76 GHz e va controllato con openEMS | ✅ fatto |
 | 14 | **Coffee-can, VE4MA, Chaparral e feed piccoli: proposte CNC vere** (prima nessuna): Proposta 1 corpo pieno largo quanto la base e la piastrina, dalla base fino al choke o alla bocca (la base diventa il fondo del corpo); Proposta 2 raccordo conico dal bordo della base al bordo del choke o della bocca. Interno invariato | ✅ fatto |
+| 15 | **Tutorial passo passo nei manuali IT/EN** (capitolo 26): W2IMU a 24 GHz per la Channel Master 243 da 240 cm, dalla banda ai file per la CNC, con corpo pieno fino alla piastrina, viti M2 a brugola in lamatura, openEMS a 100 celle/λ, fattibilità, file, stima e pacchetto; catture reali | ✅ fatto |
+| 16 | **Montaggio con il corpo pieno fino in fondo**: la riga sotto le viti dice «nessuna base: fori ciechi nel fondo del cilindro pieno» invece dello spessore della base | ✅ fatto |
 
 ---
 
