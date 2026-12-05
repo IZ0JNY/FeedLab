@@ -208,7 +208,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 3.1 Barra laterale (§6)
 
-- Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
+- Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; sotto compare il nome della banda (3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm).
 - **Nome e versione** in testa alla barra (📡 FeedLab 1.0.3): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
@@ -1352,7 +1352,7 @@ In questo capitolo costruiamo un progetto completo dall'inizio alla fine, scherm
 
 ### 26.1 Frequenza: la banda
 
-Nella barra laterale apri **Banda** e scegli **24.048 GHz (1.2cm)**. FeedLab mostra subito la lunghezza d'onda λ = 12.466 mm: tutte le quote del feed sono proporzionali a λ.
+Nella barra laterale apri **Banda** e scegli **24.048 GHz (1.2 cm)**. Sotto compare la banda, 1.2 cm (λ = 12.466 mm): tutte le quote del feed sono proporzionali a λ.
 
 ![Barra laterale: banda 24.048 GHz, λ = 12.466 mm]({IMG}/tut_t01_band.jpg)
 

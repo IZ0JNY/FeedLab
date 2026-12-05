@@ -208,7 +208,7 @@ This chapter lists **every function** of FeedLab, tab by tab. Each entry points 
 
 ### 3.1 Sidebar (§6)
 
-- Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; wavelength λ shown at once.
+- Choice of the amateur **band** (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) or of **any frequency** between 10 and 140 GHz; the band name is shown below it (3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm).
 - **Name and version** at the top of the sidebar (📡 FeedLab 1.0.3): you always see which version you are using.
 - **Summary** of the chosen dish (type, D, f/D, opening angle) and feed.
 - **ℹ️ About materials**: comparison table of 27 materials (conductivity, roughness, losses relative to copper, machinability, price, availability, weather resistance, treatments, pros and cons).
@@ -1352,7 +1352,7 @@ In this chapter we build a complete project from start to finish, screen by scre
 
 ### 26.1 Frequency: the band
 
-In the sidebar open **Band** and choose **24.048 GHz (1.2cm)**. FeedLab shows the wavelength straight away, λ = 12.466 mm: every dimension of the feed scales with λ.
+In the sidebar open **Band** and choose **24.048 GHz (1.2 cm)**. Below it FeedLab shows the band, 1.2 cm (λ = 12.466 mm): every dimension of the feed scales with λ.
 
 ![Sidebar: band 24.048 GHz, λ = 12.466 mm]({IMG}/tut_t01_band.jpg)
 

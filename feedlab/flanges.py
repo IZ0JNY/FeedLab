@@ -180,6 +180,9 @@ def guide_screw_length(screw: str, flange_t: float, plate_t: float, room_after: 
     return L, lab, round(min(L - w - flange_t, plate_t), 1), w
 
 
+# flat washers: outer diameter, ISO 7089 (metric) and SAE narrow (#2 … #8), mm (drawn in the 3D detail, 1.1.0)
+WASHER_OD = {"M2": 5.0, "M2.5": 6.0, "M3": 7.0, "M4": 9.0, "2-56 UNC": 6.4, "3-48 UNC": 7.1, "4-40 UNC": 7.9,
+             "6-32 UNC": 9.5, "8-32 UNC": 11.1}
 # flat washers: ISO 7089 (metric) and SAE narrow (#2 … #8) thickness, mm
 WASHER_T = {"M2": 0.3, "M2.5": 0.5, "M3": 0.5, "M4": 0.8, "2-56 UNC": 0.5, "3-48 UNC": 0.81, "4-40 UNC": 0.81,
             "6-32 UNC": 0.81, "8-32 UNC": 0.81}

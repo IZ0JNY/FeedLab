@@ -8,6 +8,7 @@ import json
 import math
 import contextlib
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -118,7 +119,12 @@ if "update_info" not in S:                         # new version on GitHub: chec
 WORK = Path(tempfile.gettempdir()) / "feedlab_work"
 WORK.mkdir(exist_ok=True)
 
-BANDS = {f"{v:g} GHz ({k})": v for k, v in HAM_BANDS_GHZ.items() if v <= 140}
+def _band_name(k: str) -> str:
+    """Ham band name with a space before the unit: "1.2cm" -> "1.2 cm" (Ivan 2026-12-05)."""
+    return re.sub(r"(?<=\d)(cm|mm)$", r" \1", k)
+
+
+BANDS = {f"{v:g} GHz ({_band_name(k)})": v for k, v in HAM_BANDS_GHZ.items() if v <= 140}
 
 
 # ---------------------------------------------------------------- helpers
@@ -929,8 +935,9 @@ with st.sidebar:
         S.pop("proj_loaded", None)
     if S.f_ghz:
         S["overrides_f"] = S.f_ghz
-    if S.f_ghz:
-        st.metric("λ", f"{wavelength_mm(S.f_ghz):.3f} mm")
+    _bn = next((_band_name(k) for k, v in HAM_BANDS_GHZ.items() if S.f_ghz and abs(v - S.f_ghz) < 1e-6), None)
+    if _bn:                          # the rounded ham band name, not the exact λ (Ivan 2026-12-05)
+        st.metric("Banda", _bn)
     if S.dish:
         d = S.dish
         st.markdown(f"**Parabola:** {'offset' if d.kind == 'offset' else 'prime focus'} · D {d.D_mm:.0f} mm · "
