@@ -335,3 +335,14 @@ def test_counterbore_warning_70_percent_or_1_mm_at_24ghz():
         return any("restano" in w or "%" in w for w in m.warnings)
     assert not warned("M2.5", 3.59) and not warned("M2", 3.59) and warned("M2.5", 3.4)
     assert flanges.cbore_too_deep(2.5, 3.5, 10.368) and not flanges.cbore_too_deep(2.4, 3.5, 10.368)   # 71 % / 69 %
+
+
+def test_auto_head_at_24ghz_uses_the_same_1_mm():
+    """The automatic plate→feed screw choice switches to M2 Phillips pan heads with the same 1 mm left under the head
+    as the counterbore warning (24 GHz): the axial corrugated 3.40 mm plate no longer keeps M2.5 with a warning;
+    Ivan's 3.59 mm plate keeps M2.5 socket heads."""
+    m = flanges.mount("WR-42", "metric", "V", 9.5, 24.048, plate_screw="M2.5", plate_t=3.40, plate_head="auto")
+    assert not any("restano" in w or "%" in w for w in m.warnings)
+    assert any("Phillips" in w for w in m.warnings)
+    m = flanges.mount("WR-42", "metric", "V", 9.5, 24.048, plate_screw="M2.5", plate_t=3.59, plate_head="auto")
+    assert not any("Phillips" in w or "restano" in w for w in m.warnings)
