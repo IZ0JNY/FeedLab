@@ -1,0 +1,87 @@
+{
+ "format": "feedlab-openems-config",
+ "version": 2,
+ "geometry": {
+  "kind": "w2imu",
+  "f0_ghz": 24.048,
+  "params": {
+   "A_input": 9.47447887890885,
+   "B_aperture": 21.847658163422906,
+   "flare_half_deg": 25.449057697537206,
+   "flare_length": 13.000188615549295,
+   "C_phasing": 41.69733580286443,
+   "input_length": 19.585703433593675,
+   "wall": 2.0,
+   "outer_profile": "cone1",
+   "flange_diam": 25.847658163422906,
+   "flange_thickness": 2.5,
+   "base_merged": 1.0
+  },
+  "polys": [
+   [
+    [
+     4.737239439454425,
+     4.737239439454425,
+     10.923829081711453,
+     10.923829081711453,
+     12.923829081711453,
+     12.923829081711453,
+     12.923829081711453,
+     4.737239439454425
+    ],
+    [
+     0.0,
+     19.585703433593675,
+     32.58589204914297,
+     74.2832278520074,
+     74.2832278520074,
+     2.5,
+     0.0,
+     0.0
+    ]
+   ]
+  ],
+  "r_input": 4.737239439454425,
+  "z_aperture": 74.2832278520074,
+  "outer_radius": 12.923829081711453,
+  "r_aperture": 10.923829081711453
+ },
+ "config": {
+  "f_lo": 22.8456,
+  "f_hi": 25.2504,
+  "cells_per_lambda": 100,
+  "air_cells_per_lambda": 20,
+  "nr_ts": 600000,
+  "end_db": 40.0,
+  "port_mode": "TE11",
+  "n_freq": 201,
+  "ff_freqs": [
+   22.8456,
+   24.048000000000002,
+   25.2504
+  ],
+  "theta_step": 1.0,
+  "phi_cuts": [
+   0.0,
+   45.0,
+   90.0
+  ],
+  "sphere": true,
+  "sphere_step": 3.0,
+  "pad_lambda": 0.5,
+  "dump_fields": false,
+  "threads": 0,
+  "symmetry": 2,
+  "grading": 1.4,
+  "min_cell_frac": 0.2,
+  "plate": {},
+  "openems_root": "/opt/openEMS/bin",
+  "label": ""
+ },
+ "notes": [
+  "centro di fase \u2248 apertura",
+  "banda stretta (fasatura dei modi)",
+  "base = fondo del cilindro pieno \u00d825.85 mm (pi\u00f9 largo della base quadrata 22.41 mm)",
+  "esterno a cilindro pieno fino alla fine del 1\u00b0 cono (interno invariato)"
+ ]
+}
