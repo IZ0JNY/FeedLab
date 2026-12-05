@@ -1,1 +1,1 @@
-verify_plate_100.py
+verify_plate_joint.py ve4ma:10.368:WR-90
