@@ -323,3 +323,15 @@ def test_guide_screw_can_be_chosen():
     assert m.screw == "4-40 UNC"
     big = flanges.mount("WR-42", "metric", "V", 9.0, 24.048, guide_screw="M4")
     assert big.screw == "M4" and any("M4" in w for w in big.warnings)
+
+
+
+def test_counterbore_warning_70_percent_or_1_mm_at_24ghz():
+    """Ivan, 2026-12-05: the deep-counterbore warning starts at 70 % of the plate (was 40 %); at 24 GHz (light feeds)
+    when less than 1 mm is left under the head. His WR-42 plate with M2.5 Ø5.5 × 2.5 in 3.59 mm (1.09 mm left) and
+    the manual's M2 Ø4.4 × 2.1 have no warning; 3.4 mm with M2.5 (0.9 mm left) has it."""
+    def warned(screw, t, f=24.048, wg="WR-42"):
+        m = flanges.mount(wg, "metric", "V", 9.5, f, plate_screw=screw, plate_t=t, plate_head="allen")
+        return any("restano" in w or "%" in w for w in m.warnings)
+    assert not warned("M2.5", 3.59) and not warned("M2", 3.59) and warned("M2.5", 3.4)
+    assert flanges.cbore_too_deep(2.5, 3.5, 10.368) and not flanges.cbore_too_deep(2.4, 3.5, 10.368)   # 71 % / 69 %

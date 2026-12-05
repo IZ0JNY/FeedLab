@@ -759,7 +759,7 @@ This tab decides **how the feed and the λ/4 plate are fixed to the external wav
 
 On the right, the **section** of the stack (external waveguide flange | plate | feed base | feed) shows where screws, threads and counterbores are, with the screw lengths. From **1.0.3** every part has a **number** explained in the legend at the top right: 1 waveguide flange screw (with its name, e.g. M3 or 4-40 UNC), through hole (white around the screw), threaded hole (thread lines), counterbore for the head, alignment pin (silver), plate → feed screw (purple). With «No holes» the scheme says «no holes: fixing is up to you».
 
-**Recommended screws (1.0.3).** Below the options, a blue box lists for each group of screws the nearest **commercial length** that does not bottom out (ISO 4762 / ASME B18.3; plate → feed screws: 2 × thickness rule), for example «4 × M3×12» or «4 × 4-40 UNC × 5/16" (7.9 mm)». When no commercial length fits exactly, FeedLab proposes the next one with one or two **flat washers** under the head (ISO 7089 / SAE), draws it in 3D and flags it as a warning in the check (§13.5). At 47 GHz with metric screws, when the feed base needs an M2.5 with two washers, the check also suggests the feed-side scheme and the M2 thread with no washers (for example M2 × 8 mm). To compute them FeedLab uses the **Thickness of the external waveguide flange (mm, measure yours)**: measure it on your flange. The 3D detail (§13.4) draws the screws at that length, and tooltips and the «Screw» column of the hole table show the same size.
+**Recommended screws (1.0.3).** Below the options, a blue box lists for each group of screws the nearest **commercial length** that does not bottom out (ISO 4762 / ASME B18.3; plate → feed screws: 2 × thickness rule), for example «4 × M3×12» or «4 × 4-40 UNC × 5/16" (7.9 mm)». When no commercial length fits exactly, FeedLab proposes the next one with one or two **flat washers** under the head (ISO 7089 / SAE), draws it in 3D and reports it in the check (§13.5): one washer among the checks done, two as a yellow warning. At 47 GHz with metric screws, when the feed base needs an M2.5 with two washers, the check also suggests the feed-side scheme and the M2 thread with no washers (for example M2 × 8 mm). To compute them FeedLab uses the **Thickness of the external waveguide flange (mm, measure yours)**: measure it on your flange. The 3D detail (§13.4) draws the screws at that length, and tooltips and the «Screw» column of the hole table show the same size.
 
 When you change band, plate and assembly always use the feed's circular waveguide and the WR waveguide of the band chosen now. If one of the two is below cutoff, the error says which one, its cutoff and the minimum size, for example «24.048 GHz is below the cutoff of the feed's circular waveguide: Ø2.50 mm (0.098") has its TE11 cutoff at 70.27 GHz. At 24.048 GHz the diameter must be at least 7.31 mm (0.288")».
 
@@ -800,7 +800,7 @@ From **1.0.4** the options are split into **four tabs**: **🕳️ Feed-base hol
 Below, the **plate** and the **feed with the drilled base** in 3D are **updated at every change**, with plate size and thickness and base thickness. FeedLab also checks the assembly and warns you, for example:
 
 - "the screw heads touch the feed body" → lengthen the input waveguide or use screws from the waveguide side; from 1.0.3, when the heads on the feed side would end up inside the horn (for example a WR-12), FeedLab **narrows the outside of the feed** above the base and says so; if no wall is left it warns that the scheme cannot be assembled;
-- "deep counterbore" (1.0.3): when the counterbore of the plate → feed screws exceeds 40% of the plate thickness (for example M4: Ø8 × 4.4 in 9.3 mm) FeedLab suggests the flat countersunk head;
+- "deep counterbore" (1.0.3): when the counterbore of the plate → feed screws reaches 70% of the plate thickness (at 24 GHz, where feeds are light, when less than 1 mm is left under the head) FeedLab suggests the flat countersunk head;
 - "the feed flare overhangs the screws: an L-shaped hex key is needed";
 - "square base widened to keep holes and counterbores inside".
 
@@ -854,7 +854,7 @@ From **1.1.0** the check is at the top of the **📦 Project outputs** tab (§17
 | Blind holes | metal remains below the bottom of a blind hole | ≥ 0.8 mm |
 | Screw heads | the heads sit in the counterbore and clear of the feed body | — |
 | Minimum walls | metal between hole and edge and between two holes | ≥ 0.8 mm from the edge, ≥ 0.6 mm between holes |
-| Counterbores | counterbore depth compared with the plate thickness | ≤ 40 % |
+| Counterbores | counterbore depth compared with the plate thickness | < 70 % (at 24 GHz: at least 1 mm under the head) |
 | RF interior | the holes do not touch the WR aperture or the circular waveguide | ≥ 0.6 mm from the WR aperture, ≥ 0.8 mm from the circular waveguide |
 
 Each item also says what it measured: in mm, with inches in brackets when the screws are UNC.
@@ -1434,7 +1434,7 @@ In the **🔩 Waveguide → plate screws** tab the WR-42 flange screws (M3) stay
 
 ![Waveguide screws tapped in the plate]({IMG}/tut_t17_mount_guide_screws.jpg)
 
-In the **🟣 Plate → feed screws** tab keep *4 plate → feed screws (in the 4 free spots)* ticked, choose **M2** and the head **Socket head in a counterbore (ISO 4762)**. FeedLab proposes the standard counterbore (Ø4.4 × 2.1 mm). The yellow box tells how much material is left under the head: it is a warning, not an error; for more margin you can choose the countersunk flat head.
+In the **🟣 Plate → feed screws** tab keep *4 plate → feed screws (in the 4 free spots)* ticked, choose **M2** and the head **Socket head in a counterbore (ISO 4762)**. FeedLab proposes the standard counterbore (Ø4.4 × 2.1 mm): 1.49 mm of plate is left under the head, more than the millimetre FeedLab asks for at 24 GHz, so there is no warning.
 
 ![Plate → feed screws: M2 socket heads in counterbores]({IMG}/tut_t18_mount_m2.jpg)
 
@@ -1496,7 +1496,7 @@ In the **④ Results** tab choose the simulation: FeedLab shows the full-wave S1
 
 ### 26.13 The files for the CNC
 
-In the **📦 Project outputs** tab there are three steps, in this order. First: **🛠️ Check mechanical feasibility**, which checks thicknesses, holes, counterbores, threads and screws of feed and plate.
+In the **📦 Project outputs** tab there are three steps, in this order. First: **🛠️ Check mechanical feasibility**, which checks thicknesses, holes, counterbores, threads and screws of feed and plate: here all green, ready for production (the washer under the M3 waveguide screws is listed among the checks).
 
 ![Mechanical feasibility: ready for production?]({IMG}/tut_t36_feasibility.jpg)
 

@@ -2322,7 +2322,7 @@ def _production_check(plv, gfeed, system):
                     st.markdown("\n".join(f"- {c}" for c in it_.checked))
         st.caption("Soglie: fori coassiali entro 0.01 mm · gioco nei fori passanti ≥ 0.05 mm · filetto ≥ 1 × d "
                    "(sotto 0.6 × d si spana) · metallo ≥ 0.8 mm verso il bordo, ≥ 0.6 mm tra due fori, ≥ 0.8 mm verso la "
-                   "guida circolare e sotto i fori ciechi · lamatura ≤ 40 % dello spessore della piastrina.")
+                   "guida circolare e sotto i fori ciechi · lamatura < 70 % dello spessore della piastrina (a 24 GHz almeno 1 mm sotto la testa).")
 
 
 def _quote_files(plv, gfeed) -> dict[str, bytes]:

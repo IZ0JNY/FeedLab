@@ -10,6 +10,7 @@
 - **Pin delle flange tonde (47–134 GHz) corti come quelli veri** (2,54 mm) e spaccato del montaggio tondo.
 - **📦 Output di progetto in ordine**: 1) fattibilità meccanica, 2) Genera i file, 3) stima del prezzo e pacchetto per il preventivo.
 - **3D che ruotano in tutte le direzioni**, lobo 3D intero, avviso giallo per il corrugato assiale a 122/134 GHz, invito a openEMS solo quando cambia la geometria del feed.
+- **Avviso lamatura** solo dal 70 % dello spessore della piastrina (a 24 GHz quando sotto la testa resta meno di 1 mm); una rondella sotto le viti della guida non è più un avviso.
 - **💙 Sostieni FeedLab** nei Credits: donazione con PayPal (Alluminio 5 €, Ottone 10 €, Rame 20 €, Argento 50 €, Oro 100 € o offerta libera).
 - **Manuali IT/EN con un tutorial passo passo** (capitolo 26): un W2IMU a 24 GHz per una parabola da 240 cm, dalla banda ai file per la CNC, con corpo pieno, viti M2 in lamatura e verifica openEMS a 100 celle/λ.
 
@@ -21,6 +22,7 @@
 - **Round-flange pins (47–134 GHz) as short as real ones** (2.54 mm) and a round assembly cut-away.
 - **📦 Project outputs in order**: 1) mechanical feasibility, 2) Generate the files, 3) price estimate and package for the quote.
 - **3D views that rotate in every direction**, whole 3D pattern, yellow warning for the Axial Corrugated at 122/134 GHz, openEMS invitation only when the feed geometry changes.
+- **Counterbore warning** only from 70 % of the plate thickness (at 24 GHz when less than 1 mm is left under the head); one washer under the waveguide screws is no longer a warning.
 - **💙 Support FeedLab** in the Credits: PayPal donation (Aluminium €5, Brass €10, Copper €20, Silver €50, Gold €100 or any amount).
 - **IT/EN manuals with a step-by-step tutorial** (chapter 26): a 24 GHz W2IMU for a 240 cm dish, from the band to the files for the CNC, with a solid body, M2 screws in counterbores and an openEMS check at 100 cells/λ.
 
