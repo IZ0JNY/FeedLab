@@ -1799,7 +1799,6 @@ ENTRIES = [
     ('G/T migliore', 'Best G/T'),
     ('Adattamento scarso a f0', 'Poor match at f0'),
     ("Verifica la transizione d'ingresso o le quote del gradino/flare.", 'Check the input transition or the step/flare dimensions.'),
-    ('La banda a -20 dB esce dallo sweep simulato: allarga la banda per misurarla.', 'The -20 dB band extends beyond the simulated sweep: widen the band to measure it.'),
     ('Potenza irradiata / accettata', 'Radiated / accepted power'),
     ('la simulazione non è ben convergente (energia residua, mesh grossolana o NF2FF troppo vicino al feed). Aumenta celle/λ o la soglia di fine.', 'the simulation is not well converged (residual energy, coarse mesh or NF2FF too close to the feed). Increase cells/λ or the end threshold.'),
     ("Il lobo si discosta dall'ipotesi BOR1 di", 'The pattern deviates from the BOR1 assumption by'),
