@@ -208,7 +208,7 @@ Questo capitolo elenca **ogni funzione** di FeedLab, scheda per scheda. Ogni voc
 
 ### 3.1 Barra laterale (§6)
 
-- Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; lunghezza d'onda λ mostrata subito.
+- Scelta della **banda** radioamatoriale (10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz) o di **qualsiasi frequenza** tra 10 e 140 GHz; sotto compare il nome della banda (3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm).
 - **Nome e versione** in testa alla barra (📡 FeedLab 1.0.3): si vede subito quale versione stai usando.
 - **Riepilogo** di parabola (tipo, D, f/D, angolo di apertura) e feed scelti.
 - **ℹ️ Informazioni sui materiali**: tabella di confronto di 27 materiali (conducibilità, rugosità, perdite rispetto al rame, lavorabilità, prezzo, reperibilità, resistenza agli agenti atmosferici, trattamenti, pro e contro).
@@ -378,7 +378,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 |---|---|---|
 | **📡 FeedLab 0.4.34** | nome e **versione** del programma, in testa alla barra | (0.4.34) la versione sta accanto al nome, con la stessa grandezza: citala quando segnali un problema |
 | **Banda** | frequenza di lavoro | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, oppure **Altra frequenza…** (campo **Frequenza (GHz)**, 10–140 GHz, al MHz) |
-| **λ** | lunghezza d'onda nello spazio libero | tutti i valori "in λ" di FeedLab si riferiscono a questa |
+| **Banda** (sotto la tendina) | nome radioamatoriale della banda: 3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm | (1.1.0) al posto della lunghezza d'onda; non compare con **Altra frequenza…** |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
 | **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico; all'avvio **Alluminio 6082/6061 T6** | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
@@ -759,7 +759,7 @@ Questa scheda decide **come si fissano il feed e la piastrina λ/4 al tronchetto
 
 A destra, la **sezione** del pacco (flangia della guida esterna | piastrina | base del feed | feed) mostra dove sono viti, filetti e lamature, con le lunghezze delle viti. Dalla **1.0.3** ogni parte ha un **numero** spiegato nella legenda in alto a destra: 1 vite della flangia della guida (col nome, es. M3 o 4-40 UNC), foro passante (bianco intorno alla vite), foro filettato (righe del filetto), lamatura per la testa, pin di allineamento (argento), vite piastrina → feed (viola). Con «Nessun foro» lo schema dice «nessun foro: il fissaggio è a cura tua».
 
-**Viti consigliate (1.0.3).** Sotto le opzioni, un riquadro blu elenca per ogni gruppo di viti la **lunghezza commerciale** più vicina che non va a fondo (ISO 4762 / ASME B18.3; viti piastrina → feed: regola 2 × spessore), per esempio «4 × M3×12» oppure «4 × 4-40 UNC × 5/16" (7.9 mm)». Se nessuna lunghezza commerciale va bene esatta, FeedLab propone la successiva con una o due **rondelle piane** sotto la testa (ISO 7089 / SAE), la disegna nel 3D e la segnala come avviso nel controllo (§13.5). A 47 GHz con viti metriche, quando per la base del feed serve una M2.5 con due rondelle, il controllo propone anche lo schema con viti dal lato del feed e il filetto M2 senza rondelle (per esempio M2 × 8 mm). Per calcolarle FeedLab usa lo **Spessore della flangia della guida esterna (mm, misura la tua)**: misuralo sulla tua flangia. Il dettaglio 3D (§13.4) disegna le viti a quella lunghezza, e tooltip e colonna «Vite» della tabella dei fori mostrano la stessa misura.
+**Viti consigliate (1.0.3).** Sotto le opzioni, un riquadro blu elenca per ogni gruppo di viti la **lunghezza commerciale** più vicina che non va a fondo (ISO 4762 / ASME B18.3; viti piastrina → feed: regola 2 × spessore), per esempio «4 × M3×12» oppure «4 × 4-40 UNC × 5/16" (7.9 mm)». Se nessuna lunghezza commerciale va bene esatta, FeedLab propone la successiva con una o due **rondelle piane** sotto la testa (ISO 7089 / SAE), la disegna nel 3D e la riporta nel controllo (§13.5): una rondella tra i controlli fatti, due come avviso giallo. A 47 GHz con viti metriche, quando per la base del feed serve una M2.5 con due rondelle, il controllo propone anche lo schema con viti dal lato del feed e il filetto M2 senza rondelle (per esempio M2 × 8 mm). Per calcolarle FeedLab usa lo **Spessore della flangia della guida esterna (mm, misura la tua)**: misuralo sulla tua flangia. Il dettaglio 3D (§13.4) disegna le viti a quella lunghezza, e tooltip e colonna «Vite» della tabella dei fori mostrano la stessa misura.
 
 Se cambi banda, piastrina e montaggio usano sempre la guida circolare del feed e la guida WR della banda scelta ora. Se una delle due guide è sotto il cutoff, l'errore dice quale, il suo cutoff e la misura minima, per esempio «24.048 GHz è sotto il cutoff della guida circolare del feed: Ø2.50 mm (0.098") ha il cutoff TE11 a 70.27 GHz. A 24.048 GHz serve un Ø di almeno 7.31 mm (0.288")».
 
@@ -800,7 +800,7 @@ Dalla **1.0.4** le opzioni sono divise in **quattro schede**: **🕳️ Fori del
 Sotto, la **piastrina** e il **feed con la base forata** in 3D **si aggiornano a ogni modifica**, con misura e spessore della piastrina e spessore della base. FeedLab controlla anche il montaggio e avvisa, per esempio:
 
 - "le teste delle viti toccano il corpo del feed" → allunga la guida d'ingresso o usa le viti dal lato della guida; dalla 1.0.3, quando le teste dal lato feed finirebbero dentro la tromba (per esempio un WR-12), FeedLab **restringe l'esterno del feed** sopra la base e lo scrive («esterno del feed ristretto sopra la base per lasciare libere le teste delle viti (interno invariato): Ø… × … mm»); se non resta parete avvisa che lo schema non si può montare;
-- "lamatura profonda" (1.0.3): se la lamatura delle viti piastrina → feed supera il 40% dello spessore della piastrina (per esempio M4: Ø8 × 4.4 in 9.3 mm) FeedLab suggerisce la testa piana svasata;
+- "lamatura profonda" (1.0.3): se la lamatura delle viti piastrina → feed arriva al 70% dello spessore della piastrina (a 24 GHz, dove i feed sono leggeri, quando sotto la testa resta meno di 1 mm) FeedLab suggerisce la testa piana svasata;
 - "la svasatura del feed sovrasta le viti: serve una chiave a brugola a L";
 - "base quadrata allargata per tenere fori e lamature all'interno".
 
@@ -854,7 +854,7 @@ Dalla **1.1.0** il controllo è in cima alla scheda **📦 Output di progetto** 
 | Fori ciechi | sotto il fondo di un foro cieco resta metallo | ≥ 0.8 mm |
 | Teste delle viti | le teste stanno nella lamatura e lontane dal corpo del feed | — |
 | Pareti minime | metallo tra foro e bordo e tra due fori | ≥ 0.8 mm dal bordo, ≥ 0.6 mm tra fori |
-| Lamature | profondità della lamatura rispetto allo spessore della piastrina | ≤ 40 % |
+| Lamature | profondità della lamatura rispetto allo spessore della piastrina | < 70 % (a 24 GHz: almeno 1 mm sotto la testa) |
 | Interno RF | i fori non toccano l'apertura WR né la guida circolare | ≥ 0.6 mm dall'apertura WR, ≥ 0.8 mm dalla guida circolare |
 
 Ogni voce dice anche cosa ha misurato: in mm, con i pollici tra parentesi quando le viti sono UNC.
@@ -1352,7 +1352,7 @@ In questo capitolo costruiamo un progetto completo dall'inizio alla fine, scherm
 
 ### 26.1 Frequenza: la banda
 
-Nella barra laterale apri **Banda** e scegli **24.048 GHz (1.2cm)**. FeedLab mostra subito la lunghezza d'onda λ = 12.466 mm: tutte le quote del feed sono proporzionali a λ.
+Nella barra laterale apri **Banda** e scegli **24.048 GHz (1.2 cm)**. Sotto compare la banda, 1.2 cm (λ = 12.466 mm): tutte le quote del feed sono proporzionali a λ.
 
 ![Barra laterale: banda 24.048 GHz, λ = 12.466 mm]({IMG}/tut_t01_band.jpg)
 
@@ -1434,7 +1434,7 @@ Nella scheda **🔩 Viti guida → piastrina** restano le viti della flangia WR-
 
 ![Viti della guida filettate nella piastrina]({IMG}/tut_t17_mount_guide_screws.jpg)
 
-Nella scheda **🟣 Viti piastrina → feed** lascia spuntato *4 viti piastrina → feed (nei 4 punti liberi)*, scegli **M2** e la testa **A brugola con lamatura (ISO 4762)**. FeedLab propone la lamatura standard (Ø4.4 × 2.1 mm). Il riquadro giallo ricorda quanto materiale resta sotto la testa: è un avviso, non un errore; se vuoi più margine puoi scegliere la testa piana svasata.
+Nella scheda **🟣 Viti piastrina → feed** lascia spuntato *4 viti piastrina → feed (nei 4 punti liberi)*, scegli **M2** e la testa **A brugola con lamatura (ISO 4762)**. FeedLab propone la lamatura standard (Ø4.4 × 2.1 mm): sotto la testa restano 1.49 mm di piastrina, più del millimetro che FeedLab chiede a 24 GHz, quindi nessun avviso.
 
 ![Viti piastrina → feed M2 a brugola in lamatura]({IMG}/tut_t18_mount_m2.jpg)
 
@@ -1496,7 +1496,7 @@ Nella scheda **④ Risultati** scegli la simulazione: FeedLab mostra S11 full-wa
 
 ### 26.13 I file per la CNC
 
-Nella scheda **📦 Output di progetto** si procede in tre passi, nell'ordine. Primo: **🛠️ Verifica la fattibilità meccanica**, che controlla spessori, fori, lamature, filetti e viti del feed e della piastrina.
+Nella scheda **📦 Output di progetto** si procede in tre passi, nell'ordine. Primo: **🛠️ Verifica la fattibilità meccanica**, che controlla spessori, fori, lamature, filetti e viti del feed e della piastrina: qui tutto verde, pronto per la produzione (la rondella sotto le viti M3 della guida è indicata tra i controlli).
 
 ![Fattibilità meccanica: pronto per la produzione?]({IMG}/tut_t36_feasibility.jpg)
 

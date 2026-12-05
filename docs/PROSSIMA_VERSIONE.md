@@ -26,6 +26,8 @@
 | 14 | **Coffee-can, VE4MA, Chaparral e feed piccoli: proposte CNC vere** (prima nessuna): Proposta 1 corpo pieno largo quanto la base e la piastrina, dalla base fino al choke o alla bocca (la base diventa il fondo del corpo); Proposta 2 raccordo conico dal bordo della base al bordo del choke o della bocca. Interno invariato | ✅ fatto |
 | 15 | **Tutorial passo passo nei manuali IT/EN** (capitolo 26): W2IMU a 24 GHz per la Channel Master 243 da 240 cm, dalla banda ai file per la CNC, con corpo pieno fino alla piastrina, viti M2 a brugola in lamatura, openEMS a 100 celle/λ, fattibilità, file, stima e pacchetto; catture reali | ✅ fatto |
 | 16 | **Montaggio con il corpo pieno fino in fondo**: la riga sotto le viti dice «nessuna base: fori ciechi nel fondo del cilindro pieno» invece dello spessore della base | ✅ fatto |
+| 17 | **Avviso lamatura** (seconda build 1.1.0, Ivan 2026-12-05): dal 70 % dello spessore della piastrina in su (prima 40 %); a 24 GHz, dove i feed sono leggeri, solo quando sotto la testa resta meno di 1 mm. Il feed 24 GHz di Ivan (M2.5 Ø5.5 × 2.5 in 3.59 mm, 1.09 mm sotto) e le M2 del tutorial non hanno più avviso | ✅ fatto |
+| 18 | **Una rondella sotto le viti della guida non è più un avviso**: la fattibilità la riporta tra i controlli fatti; con due rondelle resta l'avviso giallo. Tutorial e schermate dei manuali senza avvisi | ✅ fatto |
 
 ---
 
