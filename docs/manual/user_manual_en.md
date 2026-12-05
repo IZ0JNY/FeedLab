@@ -378,7 +378,7 @@ While a calculation is running, Streamlit's indicator appears at the top right; 
 |---|---|---|
 | **📡 FeedLab 0.4.34** | program name and **version**, at the top of the sidebar | (0.4.34) the version sits next to the name, at the same size: quote it when you report a problem |
 | **Band** | operating frequency | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, or **Other frequency…** (field **Frequency (GHz)**, 10–140 GHz, to the MHz) |
-| **λ** | free-space wavelength | every "in λ" value in FeedLab refers to it |
+| **Band** (below the list) | ham name of the band: 3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm | (1.1.0) instead of the wavelength; not shown with **Other frequency…** |
 | **Dish / Feed** | summary of the dish (offset or prime focus, D, f/D, opening angle) and of the feed | appears once chosen |
 | **ℹ️ About materials** | comparison table of the materials | see §6.2 |
 | **Feed material** | the metal or plating of the feed, in alphabetical order; at start-up **Aluminium 6082/6061 T6** | sets conductivity σ and roughness → ohmic losses and noise; below: σ, **skin depth δ** at your frequency and a practical note (§22.1) |

@@ -378,7 +378,7 @@ Mentre un calcolo è in corso, in alto a destra compare l'indicatore di Streamli
 |---|---|---|
 | **📡 FeedLab 0.4.34** | nome e **versione** del programma, in testa alla barra | (0.4.34) la versione sta accanto al nome, con la stessa grandezza: citala quando segnali un problema |
 | **Banda** | frequenza di lavoro | 10.368, 24.048, 47.088, 76.032, 122.25, 134.928 GHz, oppure **Altra frequenza…** (campo **Frequenza (GHz)**, 10–140 GHz, al MHz) |
-| **λ** | lunghezza d'onda nello spazio libero | tutti i valori "in λ" di FeedLab si riferiscono a questa |
+| **Banda** (sotto la tendina) | nome radioamatoriale della banda: 3 cm, 1.2 cm, 6 mm, 4 mm, 2.5 mm, 2 mm | (1.1.0) al posto della lunghezza d'onda; non compare con **Altra frequenza…** |
 | **Parabola / Feed** | riepilogo della parabola (offset o prime focus, D, f/D, angolo di apertura) e del feed scelti | compare dopo la scelta |
 | **ℹ️ Informazioni sui materiali** | tabella di confronto dei materiali | vedi §6.2 |
 | **Materiale del feed** | il metallo o il rivestimento del feed, in ordine alfabetico; all'avvio **Alluminio 6082/6061 T6** | fissa conducibilità σ e rugosità → perdite ohmiche e rumore; sotto: σ, **profondità di penetrazione δ** alla tua frequenza e una nota pratica (§22.1) |
