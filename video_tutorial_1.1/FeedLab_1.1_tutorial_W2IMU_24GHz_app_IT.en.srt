@@ -1,0 +1,215 @@
+1
+00:00:00,000 --> 00:00:07,583
+FeedLab 1.1 · step-by-step tutorial: a W2IMU feed for 24 GHz on a 2.4 m dish.
+
+2
+00:00:07,633 --> 00:00:16,317
+Solid body down to the plate, M2 screws in counterbores, openEMS simulation, results and CNC files.
+
+3
+00:00:16,367 --> 00:00:23,050
+Every click is highlighted in yellow. We start from a freshly opened FeedLab.
+
+4
+00:00:23,100 --> 00:00:28,617
+Step 1 · In the sidebar choose the «Banda» (Band): 24.048 GHz.
+
+5
+00:00:28,667 --> 00:00:37,717
+FeedLab shows the band (1.2 cm) and picks the WR-42 waveguide and a square base, like the flange, by itself.
+
+6
+00:00:37,767 --> 00:00:46,683
+«Materiale del feed» (Feed material): aluminium 6082/6061 T6 (brass, copper and others are available too).
+
+7
+00:00:46,733 --> 00:00:54,250
+Step 2 · «Procedura guidata» (Guided procedure) tab: choose the dish from the catalogue.
+
+8
+00:00:54,300 --> 00:00:59,583
+Channel Master Type 243: a 2.4 m (240 cm) offset dish.
+
+9
+00:00:59,633 --> 00:01:07,150
+On the right, the dish data: f/D seen by the feed, opening angle, expected gain.
+
+10
+00:01:07,200 --> 00:01:16,417
+Goal «Massimo G/T (RX, EME, sole)» (Maximum G/T (RX, EME, sun)) and construction «Tornio / CNC» (Lathe / CNC).
+
+11
+00:01:16,467 --> 00:01:28,617
+«Illuminazione della parabola» (Dish illumination): «Automatica (consigliata)» (Automatic (recommended)). FeedLab picks the best edge taper for G/T.
+
+12
+00:01:28,667 --> 00:01:38,117
+Step 3 · «Trova il feed migliore» (Find the best feed): FeedLab simulates every feed on this dish and ranks them.
+
+13
+00:01:38,167 --> 00:01:44,150
+In «Feed da progettare» (Feed to design) choose the W2IMU dual-mode.
+
+14
+00:01:44,200 --> 00:01:50,550
+«Usa questo feed» (Use this feed): the design goes to all the other tabs.
+
+15
+00:01:50,600 --> 00:01:58,650
+Step 4 · «Progetto feed» (Feed design) tab: computed dimensions and axial section of the W2IMU.
+
+16
+00:01:58,700 --> 00:02:03,617
+The sidebar now sums up the chosen dish and feed.
+
+17
+00:02:03,667 --> 00:02:10,183
+Hover over a dimension: the matching part lights up on the drawing.
+
+18
+00:02:10,233 --> 00:02:21,917
+Open «Lavorazione CNC dell'esterno (facoltativa, l'interno non cambia)» (CNC machining of the outside (optional, the inside does not change)).
+
+19
+00:02:21,967 --> 00:02:33,183
+Choose Proposal 1: a solid cylindrical body along the whole length, down to the plate. The inside (the electrical part) does not change.
+
+20
+00:02:33,233 --> 00:02:49,150
+With the solid body there is no separate base any more: «Spessore base del feed (mm)» (Feed base thickness (mm)) is disabled, and the plate screws go into blind holes in the bottom of the cylinder.
+
+21
+00:02:49,200 --> 00:03:01,550
+Step 5 · «Simulazione & S11» (Simulation & S11) tab: in a few seconds (mode matching) S11, radiation patterns, efficiency and phase centre.
+
+22
+00:03:01,600 --> 00:03:07,750
+«Lobo 3D» (3D pattern): the feed pattern and the illuminated dish.
+
+23
+00:03:07,800 --> 00:03:18,383
+Step 6 · «Modello 3D» (3D model) tab: the feed as it will come off the lathe, quarter-cut to show the inside. Drag to rotate it.
+
+24
+00:03:18,433 --> 00:03:26,950
+Step 7 · «Montaggio» (Assembly) tab: how the feed and the λ/4 plate are fixed to the WR-42 waveguide.
+
+25
+00:03:27,000 --> 00:03:31,217
+«Viti» (Screws): «Metriche (M)» (Metric (M)).
+
+26
+00:03:31,267 --> 00:03:40,417
+Layout: plate screwed to the feed base with screws in counterbores; the waveguide screws into the plate.
+
+27
+00:03:40,467 --> 00:03:54,450
+Open «Avanzate: fori, filetti, lamature, viti, piastrina» (Advanced: holes, threads, counterbores, screws, plate) and the «Viti piastrina → feed» (Plate → feed screws) tab.
+
+28
+00:03:54,500 --> 00:03:58,483
+Choose M2.
+
+29
+00:03:58,533 --> 00:04:08,450
+Head «A brugola con lamatura (ISO 4762)» (Socket head in a counterbore (ISO 4762)): standard counterbore Ø4.4 × 2.1 mm.
+
+30
+00:04:08,500 --> 00:04:18,483
+«Piastrina: misure» (Plate: size): with Proposal 1 the plate is as wide as the cylinder (25.85 mm), λ/4 thick (3.59 mm).
+
+31
+00:04:18,533 --> 00:04:27,750
+«Recommended screws»: M3×8 socket head for the waveguide (with a washer) and 4 × M2×10 ISO 4762 for the plate.
+
+32
+00:04:27,800 --> 00:04:36,850
+3D detail: flange, plate and feed base cut in half through the holes, with real screws and threads.
+
+33
+00:04:36,900 --> 00:04:44,517
+View from below, waveguide side: the plate counterbores with the M2 screw heads.
+
+34
+00:04:44,567 --> 00:04:54,383
+Step 8 · «Piastrina WR» (WR plate): dimensions of the λ/4 plate, from the rectangular WR-42 opening to the round feed.
+
+35
+00:04:54,433 --> 00:05:03,483
+«Disegno & STEP» (Drawing & STEP): material, title and general tolerance (±0.1 mm at 24 GHz) of the drawing.
+
+36
+00:05:03,533 --> 00:05:14,817
+Step 9 · «Full-wave openEMS» (Full-wave openEMS) tab → «② Nuova analisi» (② New analysis). openEMS is already installed (see the manual).
+
+37
+00:05:14,867 --> 00:05:19,683
+«Celle per λ» (Cells per λ): 100, the reference mesh.
+
+38
+00:05:19,733 --> 00:05:26,883
+«Simmetria» (Symmetry): half model. Same result, half the memory and half the time.
+
+39
+00:05:26,933 --> 00:05:41,017
+«Banda ± %» (Band ± %): 5 %, i.e. 22.85–25.25 GHz around 24.048 GHz, with the pattern at 3 frequencies.
+
+40
+00:05:41,067 --> 00:05:50,750
+«Avvia in background» (Start in background): the simulation runs on its own; you can keep using FeedLab or close it.
+
+41
+00:05:50,800 --> 00:06:04,317
+At 100 cells/λ it takes time: from under an hour to a few hours, depending on the PC. Below is the same simulation, already completed (48 minutes on a fast computer).
+
+42
+00:06:04,367 --> 00:06:11,417
+Step 10 · «④ Risultati» (④ Results): the completed simulation is already selected.
+
+43
+00:06:11,467 --> 00:06:19,750
+S11 at band centre, efficiency on the dish, feed directivity, gain, G/T and phase centre.
+
+44
+00:06:19,800 --> 00:06:27,150
+S11 across the band: openEMS (full-wave) compared with FeedLab's fast simulator.
+
+45
+00:06:27,200 --> 00:06:36,317
+Radiation pattern in the E and H planes, co-polar and cross-polar, phase and efficiency.
+
+46
+00:06:36,367 --> 00:06:47,050
+«Usa questo lobo nelle altre schede» (Use this pattern in the other tabs): the openEMS pattern replaces the fast simulator's one.
+
+47
+00:06:47,100 --> 00:06:51,917
+Step 11 · «Output di progetto» (Project outputs) tab.
+
+48
+00:06:51,967 --> 00:07:02,717
+«Verifica la fattibilità meccanica» (Check mechanical feasibility): FeedLab checks holes, threads, screws, walls and counterbores.
+
+49
+00:07:02,767 --> 00:07:08,450
+All green: no warnings, the part is ready for production.
+
+50
+00:07:08,500 --> 00:07:21,483
+Choose the documents: «Seleziona tutto (pacchetto completo)» (Select all (complete package)): PDF drawings, STEP + STL of feed and plate, report, project file.
+
+51
+00:07:21,533 --> 00:07:28,883
+«Genera» (Generate): the files are created and saved in the output folder.
+
+52
+00:07:28,933 --> 00:07:42,083
+Step 12 · «Quanto costa farlo? STIMA del prezzo e preventivo» (What does it cost to make? Price ESTIMATE and quote): 1 and 10 pieces in Asia, Europe and the USA.
+
+53
+00:07:42,133 --> 00:07:52,350
+«Prepara il pacchetto (STEP + PDF)» (Prepare the package (STEP + PDF)): to upload to a CNC shop's website for a real quote.
+
+54
+00:07:52,400 --> 00:08:01,150
+Done: from the dish to the CNC files, all in FeedLab. Good EME!

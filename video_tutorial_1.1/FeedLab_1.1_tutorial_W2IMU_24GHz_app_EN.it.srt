@@ -1,0 +1,215 @@
+1
+00:00:00,000 --> 00:00:07,583
+FeedLab 1.1 · tutorial passo passo: un feed W2IMU per i 24 GHz su una parabola da 240 cm.
+
+2
+00:00:07,633 --> 00:00:16,317
+Corpo pieno fino alla piastrina, viti M2 in lamatura, simulazione openEMS, risultati e file per la CNC.
+
+3
+00:00:16,367 --> 00:00:23,050
+Ogni clic è evidenziato in giallo. Si parte da FeedLab appena aperto.
+
+4
+00:00:23,100 --> 00:00:29,083
+Passo 1 · Nella barra laterale scegli la «Band» (Banda): 24.048 GHz.
+
+5
+00:00:29,133 --> 00:00:38,183
+FeedLab mostra la banda (1.2 cm) e sceglie da solo la guida WR-42 e la base quadrata, come la flangia.
+
+6
+00:00:38,233 --> 00:00:46,517
+«Feed material» (Materiale del feed): alluminio 6082/6061 T6 (ci sono anche ottone, rame e altri).
+
+7
+00:00:46,567 --> 00:00:54,150
+Passo 2 · Scheda «Guided procedure» (Procedura guidata): scegli la parabola dal catalogo.
+
+8
+00:00:54,200 --> 00:00:59,483
+Channel Master Type 243: parabola offset da 2,4 m (240 cm).
+
+9
+00:00:59,533 --> 00:01:07,050
+A destra i dati della parabola: f/D visto dal feed, angolo di apertura, guadagno atteso.
+
+10
+00:01:07,100 --> 00:01:16,450
+Obiettivo «Maximum G/T (RX, EME, sun)» (Massimo G/T (RX, EME, sole)) e costruzione «Lathe / CNC» (Tornio / CNC).
+
+11
+00:01:16,500 --> 00:01:29,550
+«Dish illumination» (Illuminazione della parabola): «Automatic (recommended)» (Automatica (consigliata)). FeedLab sceglie il taper al bordo migliore per il G/T.
+
+12
+00:01:29,600 --> 00:01:40,283
+Passo 3 · «Find the best feed» (Trova il feed migliore): FeedLab simula tutti i feed su questa parabola e li mette in classifica.
+
+13
+00:01:40,333 --> 00:01:46,250
+In «Feed to design» (Feed da progettare) scegli il W2IMU dual-mode.
+
+14
+00:01:46,300 --> 00:01:52,983
+«Use this feed» (Usa questo feed): il progetto passa a tutte le altre schede.
+
+15
+00:01:53,033 --> 00:02:00,850
+Passo 4 · Scheda «Feed design» (Progetto feed): quote calcolate e sezione assiale del W2IMU.
+
+16
+00:02:00,900 --> 00:02:05,817
+La barra laterale ora riassume parabola e feed scelti.
+
+17
+00:02:05,867 --> 00:02:12,383
+Passa il mouse su una quota: la parte corrispondente si colora sul disegno.
+
+18
+00:02:12,433 --> 00:02:24,117
+Apri «CNC machining of the outside (optional, the inside does not change)» (Lavorazione CNC dell'esterno (facoltativa, l'interno non cambia)).
+
+19
+00:02:24,167 --> 00:02:35,383
+Scegli la Proposta 1: corpo cilindrico pieno per tutta la lunghezza, fino alla piastrina. L'interno (la parte elettrica) non cambia.
+
+20
+00:02:35,433 --> 00:02:50,950
+Con il corpo pieno non c'è più una base separata: «Feed base thickness (mm)» (Spessore base del feed (mm)) è disattivato, le viti della piastrina entrano in fori ciechi nel fondo del cilindro.
+
+21
+00:02:51,000 --> 00:03:03,317
+Passo 5 · Scheda «Simulation & S11» (Simulazione & S11): in pochi secondi (mode matching) S11, diagrammi di radiazione, efficienza e centro di fase.
+
+22
+00:03:03,367 --> 00:03:09,517
+«3D pattern» (Lobo 3D): il lobo del feed e la parabola illuminata.
+
+23
+00:03:09,567 --> 00:03:21,017
+Passo 6 · Scheda «3D model» (Modello 3D): il feed come uscirà dal tornio, tagliato a un quarto per vedere l'interno. Trascina per ruotarlo.
+
+24
+00:03:21,067 --> 00:03:29,117
+Passo 7 · Scheda «Assembly» (Montaggio): come si fissano feed e piastrina λ/4 alla guida WR-42.
+
+25
+00:03:29,167 --> 00:03:33,383
+«Screws» (Viti): «Metric (M)» (Metriche (M)).
+
+26
+00:03:33,433 --> 00:03:42,583
+Schema: piastrina avvitata alla base del feed con viti in lamatura; la guida d'onda si avvita alla piastrina.
+
+27
+00:03:42,633 --> 00:03:56,617
+Apri «Advanced: holes, threads, counterbores, screws, plate» (Avanzate: fori, filetti, lamature, viti, piastrina) e la scheda «Plate → feed screws» (Viti piastrina → feed).
+
+28
+00:03:56,667 --> 00:04:00,650
+Scegli M2.
+
+29
+00:04:00,700 --> 00:04:10,450
+Testa «Socket head in a counterbore (ISO 4762)» (A brugola con lamatura (ISO 4762)): lamatura standard Ø4.4 × 2.1 mm.
+
+30
+00:04:10,500 --> 00:04:20,950
+«Plate: size» (Piastrina: misure): con la Proposta 1 la piastrina è larga quanto il cilindro (25.85 mm), spessa λ/4 (3.59 mm).
+
+31
+00:04:21,000 --> 00:04:30,217
+«Viti consigliate»: M3×8 a brugola per la guida (con rondella) e 4 × M2×10 ISO 4762 per la piastrina.
+
+32
+00:04:30,267 --> 00:04:39,317
+Dettaglio 3D: flangia, piastrina e base del feed tagliate a metà attraverso i fori, con viti e filetti veri.
+
+33
+00:04:39,367 --> 00:04:46,950
+Vista da sotto, lato guida: le lamature della piastrina con le teste delle viti M2.
+
+34
+00:04:47,000 --> 00:04:56,583
+Passo 8 · «WR plate» (Piastrina WR): quote della piastrina λ/4, dall'apertura rettangolare WR-42 al tondo del feed.
+
+35
+00:04:56,633 --> 00:05:05,550
+«Drawing & STEP» (Disegno & STEP): materiale, titolo e tolleranza generale (±0.1 mm a 24 GHz) del disegno.
+
+36
+00:05:05,600 --> 00:05:16,950
+Passo 9 · Scheda «Full-wave openEMS» (Full-wave openEMS) → «② New analysis» (② Nuova analisi). openEMS è già installato (vedi il manuale).
+
+37
+00:05:17,000 --> 00:05:22,150
+«Cells per λ» (Celle per λ): 100, la mesh di riferimento.
+
+38
+00:05:22,200 --> 00:05:29,350
+«Symmetry» (Simmetria): mezzo modello. Stesso risultato, metà memoria e metà tempo.
+
+39
+00:05:29,400 --> 00:05:43,483
+«Band ± %» (Banda ± %): 5 %, cioè 22.85–25.25 GHz attorno a 24.048 GHz, con il lobo a 3 frequenze.
+
+40
+00:05:43,533 --> 00:05:53,350
+«Start in background» (Avvia in background): la simulazione gira da sola, puoi continuare a usare FeedLab o chiuderlo.
+
+41
+00:05:53,400 --> 00:06:06,917
+A 100 celle/λ serve tempo: da meno di un'ora a qualche ora, secondo il PC. Qui sotto la stessa simulazione, già completata (48 minuti su un computer veloce).
+
+42
+00:06:06,967 --> 00:06:14,017
+Passo 10 · «④ Results» (④ Risultati): la simulazione completata è già selezionata.
+
+43
+00:06:14,067 --> 00:06:22,350
+S11 a centro banda, efficienza sulla parabola, direttività, guadagno, G/T e centro di fase.
+
+44
+00:06:22,400 --> 00:06:29,750
+S11 in tutta la banda: openEMS (full-wave) e simulatore rapido di FeedLab a confronto.
+
+45
+00:06:29,800 --> 00:06:38,917
+Diagramma di radiazione nei piani E e H, co-polare e cross-polare, fase ed efficienza.
+
+46
+00:06:38,967 --> 00:06:49,883
+«Use this pattern in the other tabs» (Usa questo lobo nelle altre schede): il lobo openEMS sostituisce quello del simulatore rapido.
+
+47
+00:06:49,933 --> 00:06:55,083
+Passo 11 · Scheda «Project outputs» (Output di progetto).
+
+48
+00:06:55,133 --> 00:07:05,483
+«Check mechanical feasibility» (Verifica la fattibilità meccanica): FeedLab controlla fori, filetti, viti, pareti e lamature.
+
+49
+00:07:05,533 --> 00:07:11,217
+Tutto verde: nessun avviso, il pezzo è pronto per la produzione.
+
+50
+00:07:11,267 --> 00:07:24,483
+Scegli i documenti: «Select all (complete package)» (Seleziona tutto (pacchetto completo)): disegni PDF, STEP + STL di feed e piastrina, report, file di progetto.
+
+51
+00:07:24,533 --> 00:07:31,850
+«Generate» (Genera): i file vengono creati e salvati nella cartella output.
+
+52
+00:07:31,900 --> 00:07:44,417
+Passo 12 · «What does it cost to make? Price ESTIMATE and quote» (Quanto costa farlo? STIMA del prezzo e preventivo): 1 e 10 pezzi in Asia, Europa e USA.
+
+53
+00:07:44,467 --> 00:07:55,617
+«Prepare the package (STEP + PDF)» (Prepara il pacchetto (STEP + PDF)): da caricare sul sito di un'officina CNC per il preventivo vero.
+
+54
+00:07:55,667 --> 00:08:04,417
+Fatto: dalla parabola ai file per la CNC, tutto in FeedLab. Buon EME!
