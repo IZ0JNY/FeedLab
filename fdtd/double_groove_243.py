@@ -36,9 +36,17 @@ KEYS = ("eta_mean", "gt_eta", "eta_f0", "s11_max_db", "pc_lambda", "pc_mm", "cel
         "energy_db", "per_freq", "run", "params_mm")
 
 
+# Ivan 2026-12-08: the rim stands 1.0 mm ahead of both grooves at 47.088 GHz (optimum 0.90 / 0.75 mm, round number
+# for the drawing; λ/24 at 47 GHz: G/T-η 79.08 → 79.04 %)
+AX_1MM = -1.0 / wavelength_mm(47.088)
+
+
 def best_x(tag, keys):
     b = json.loads((op.RESULTS / f"{tag}_best.json").read_text())
-    return [b["x"][k] for k in keys]
+    x = [b["x"][k] for k in keys]
+    if tag == TAG:
+        x[keys.index("ax1")] = x[keys.index("ax2")] = AX_1MM
+    return x
 
 
 def dg_feed(x, f):
@@ -67,7 +75,7 @@ def run(name, geo, f, cpl, out, trx=82.0):
 
 def main(cpl=80):
     outf = op.RESULTS / f"{TAG}_fine.json"
-    out = json.loads(outf.read_text()) if outf.exists() else {}
+    out = {}
     x = best_x(TAG, dg.KEYS)
     out["x_lambda"] = dict(zip(dg.KEYS, x))
     for f, trx in ((24.048, 82.0), (47.088, 297.0)):       # NF 1 dB / 3 dB + 0.1 dB line

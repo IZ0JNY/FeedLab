@@ -287,24 +287,6 @@ class SquareHorn(RectHorn):
         return RectHorn.build(self, [x[0], x[0], x[1]], f0, fD)
 
 
-class DoppiaGola(Family):
-    """Feed Doppia Gola JNY (IZ0JNY 2026-12-08): dual-mode step + phasing cylinder + cone, with an axial groove in the
-    step face (TM11 amplitude/phase) and an axial groove around the aperture (E/H balance, rearward spillover).
-    fdtd/doppia_gola.py; CNC limits at 47.088 GHz (grooves ≥ 1.0 mm, walls ≥ 0.8 mm)."""
-    name = "doppia_gola"
-
-    def __init__(self):
-        import doppia_gola as dg
-        self.dg = dg
-        self.keys, self.bounds = list(dg.KEYS), list(dg.BOUNDS)
-
-    def seed(self, fD):
-        return list(self.dg.SEED)
-
-    def build(self, x, f0, fD):
-        return self.dg.build(x, f0, fD)
-
-
 class Skobelev(Family):
     """Skobelev 'optimum' dual-mode horn (FeedLab 'skobelev'): input Di, step Ds, cone to Dap over Lf, smooth thin
     wall. Reference for the Double-Groove (same smooth core family, no grooves)."""
@@ -321,31 +303,6 @@ class Skobelev(Family):
         lam = wavelength_mm(f0)
         Di, Ds, Dap, Lf = x
         return geometry.build("skobelev", f0, fD=fD, Di=Di * lam, Ds=Ds * lam, Dap=Dap * lam, flare_length=Lf * lam)
-
-
-class DoppiaGolaX(DoppiaGola):
-    """Double-Groove with the rim (aperture -> aperture groove) free and room for a tri-mode (TE11 + TM11 + TE12)
-    start: step Ø above the TE12 cut-off (1.70 λ), aperture up to 2.8 λ."""
-    name = "doppia_gola_x"
-
-    def __init__(self):
-        super().__init__()
-        self.keys, self.bounds = list(self.dg.KEYS_X), list(self.dg.BOUNDS_X)
-
-    def seed(self, fD):
-        return list(self.dg.SEED_TRI)
-
-
-class DoppiaGolaW(DoppiaGolaX):
-    """Double-Groove with an over-moded input like the Skobelev (Di up to 1.10 λ)."""
-    name = "doppia_gola_w"
-
-    def __init__(self):
-        super().__init__()
-        self.bounds = [(0.70, 1.10)] + self.bounds[1:]
-
-    def seed(self, fD):
-        return [1.02, 0.14, 0.18, 0.25, 0.05, 2.9, 1.85, 0.25, 0.25, 0.0, 0.126]
 
 
 class DoubleGroove(Family):
@@ -365,7 +322,7 @@ class DoubleGroove(Family):
         return self.dg.build(x, f0, fD)
 
 
-FAMILIES = {f.name: f for f in (DoubleGroove(), DoppiaGola(), DoppiaGolaX(), DoppiaGolaW(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
+FAMILIES = {f.name: f for f in (DoubleGroove(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 
