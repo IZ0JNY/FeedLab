@@ -51,6 +51,11 @@ class EvalConfig:
     # 79.2 % at 35, 74.6 % at 47.088 GHz, while 3D λ/20 gives 81.9 / 81.7 % at 24 / 47 GHz and the 47 GHz
     # geometry scaled to 24.048 GHz gives 82.1 %). 0 = simulate at the band itself.
     cyl_sim_ghz: float = 0.0
+    # low-noise FOM (EME, offset dish): eta x T_ref / T_sys, i.e. G/T expressed as an efficiency (0 = plain eta).
+    # T_ant = spill T_sky + (1 - spill)(f_g T_ground + (1 - f_g) T_sky) (FeedLab offset model, f_g = 0.25),
+    # T_sys = T_ant + t_rx (LNA + line); T_ref = T_sys at spillover 0.92. gt_tsky = sky temperature, K
+    gt_tsky: float = 0.0
+    gt_trx: float = 82.0               # NF 1 dB (75 K) + 0.1 dB line (7 K): 24 GHz EME station
     threads: int = 0
     timeout_s: float = 3 * 3600
 
@@ -199,6 +204,15 @@ def figure_of_merit(folder: Path, cfg: EvalConfig, length_mm: float | None = Non
     inb = (freq >= f0 * (1 - cfg.band) - 1e-9) & (freq <= f0 * (1 + cfg.band) + 1e-9)
     s11_db_max = float(20 * np.log10(np.abs(s11[inb] if inb.any() else s11).max() + 1e-12))
     fom = float(np.mean([x["eta"] for x in per]))
+    gt = None
+    if cfg.gt_tsky > 0:
+        def tsys(sp):
+            return sp * cfg.gt_tsky + (1 - sp) * (0.25 * 290.0 + 0.75 * cfg.gt_tsky) + cfg.gt_trx
+        for x in per:
+            x["t_sys"] = tsys(x["spill"])
+            x["eta_gt"] = x["eta"] * tsys(0.92) / x["t_sys"]
+        gt = float(np.mean([x["eta_gt"] for x in per]))
+        fom = gt
     pen = 0.0
     if s11_db_max > cfg.s11_max_db:
         pen += 0.01 * (s11_db_max - cfg.s11_max_db)
@@ -211,7 +225,8 @@ def figure_of_merit(folder: Path, cfg: EvalConfig, length_mm: float | None = Non
     if not converged:
         pen += 1.0
     i0 = int(np.argmin([abs(x["f_ghz"] - f0) for x in per]))
-    return {"fom": fom - pen, "energy_db": edb, "converged": converged, "eta_mean": fom, "penalty": pen, "eta_f0": per[i0]["eta"], "per_freq": per,
+    return {"fom": fom - pen, "energy_db": edb, "converged": converged, "gt_eta": gt,
+            "eta_mean": float(np.mean([x["eta"] for x in per])), "penalty": pen, "eta_f0": per[i0]["eta"], "per_freq": per,
             "pc_mm": pc["d_mm"], "pc_lambda": pc["d_mm"] / lam0, "s11_max_db": s11_db_max,
             "cells": r.mesh.get("cells"), "fdtd_s": r.timing.get("fdtd_s")}
 

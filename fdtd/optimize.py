@@ -287,7 +287,68 @@ class SquareHorn(RectHorn):
         return RectHorn.build(self, [x[0], x[0], x[1]], f0, fD)
 
 
-FAMILIES = {f.name: f for f in (W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
+class DoppiaGola(Family):
+    """Feed Doppia Gola JNY (IZ0JNY 2026-12-08): dual-mode step + phasing cylinder + cone, with an axial groove in the
+    step face (TM11 amplitude/phase) and an axial groove around the aperture (E/H balance, rearward spillover).
+    fdtd/doppia_gola.py; CNC limits at 47.088 GHz (grooves ≥ 1.0 mm, walls ≥ 0.8 mm)."""
+    name = "doppia_gola"
+
+    def __init__(self):
+        import doppia_gola as dg
+        self.dg = dg
+        self.keys, self.bounds = list(dg.KEYS), list(dg.BOUNDS)
+
+    def seed(self, fD):
+        return list(self.dg.SEED)
+
+    def build(self, x, f0, fD):
+        return self.dg.build(x, f0, fD)
+
+
+class Skobelev(Family):
+    """Skobelev 'optimum' dual-mode horn (FeedLab 'skobelev'): input Di, step Ds, cone to Dap over Lf, smooth thin
+    wall. Reference for the Double-Groove (same smooth core family, no grooves)."""
+    name = "skobelev"
+    keys = ["Di", "Ds", "Dap", "Lf"]
+    bounds = [(0.95, 1.10), (1.24, 1.50), (1.20, 2.60), (0.3, 6.0)]
+
+    def seed(self, fD):
+        lam = wavelength_mm(10.0)
+        d = horns.skobelev(10.0, fD=fD).dims_mm
+        return [d["input_diam"] / lam, d["step_diam"] / lam, d["aperture_diam"] / lam, d["flare_length"] / lam]
+
+    def build(self, x, f0, fD):
+        lam = wavelength_mm(f0)
+        Di, Ds, Dap, Lf = x
+        return geometry.build("skobelev", f0, fD=fD, Di=Di * lam, Ds=Ds * lam, Dap=Dap * lam, flare_length=Lf * lam)
+
+
+class DoppiaGolaX(DoppiaGola):
+    """Double-Groove with the rim (aperture -> aperture groove) free and room for a tri-mode (TE11 + TM11 + TE12)
+    start: step Ø above the TE12 cut-off (1.70 λ), aperture up to 2.8 λ."""
+    name = "doppia_gola_x"
+
+    def __init__(self):
+        super().__init__()
+        self.keys, self.bounds = list(self.dg.KEYS_X), list(self.dg.BOUNDS_X)
+
+    def seed(self, fD):
+        return list(self.dg.SEED_TRI)
+
+
+class DoppiaGolaW(DoppiaGolaX):
+    """Double-Groove with an over-moded input like the Skobelev (Di up to 1.10 λ)."""
+    name = "doppia_gola_w"
+
+    def __init__(self):
+        super().__init__()
+        self.bounds = [(0.70, 1.10)] + self.bounds[1:]
+
+    def seed(self, fD):
+        return [1.02, 0.14, 0.18, 0.25, 0.05, 2.9, 1.85, 0.25, 0.25, 0.0, 0.126]
+
+
+FAMILIES = {f.name: f for f in (DoppiaGola(), DoppiaGolaX(), DoppiaGolaW(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 
@@ -348,12 +409,15 @@ def main(argv=None):
     ap.add_argument("--tag", default="", help="suffix of the result files (e.g. a dish size)")
     ap.add_argument("--cyl", action="store_true", help="BOR feeds: cylindrical mesh (bor_cyl_sim.py) for search and confirm")
     ap.add_argument("--n-alpha", type=int, default=32, help="--cyl: mesh lines in α")
+    ap.add_argument("--gt-tsky", type=float, default=0.0, help="low-noise FOM: η × T_ref/T_sys with this sky temperature, K")
+    ap.add_argument("--threads", type=int, default=0, help="openEMS threads (0 = all)")
     ap.add_argument("--cyl-sim", type=float, default=0.0, help="--cyl: simulate scaled to this frequency, GHz")
     a = ap.parse_args(argv)
 
     fam = FAMILIES[a.family]
     cfg = fe.EvalConfig(fD=a.fD, band=a.band, cells_per_lambda=a.cpl, s11_max_db=a.s11_max, max_len_lambda=a.max_len,
-                        dish_diam_lambda=a.dish_lambda, cyl=a.cyl, n_alpha=a.n_alpha, cyl_sim_ghz=a.cyl_sim)
+                        dish_diam_lambda=a.dish_lambda, cyl=a.cyl, n_alpha=a.n_alpha, cyl_sim_ghz=a.cyl_sim,
+                        threads=a.threads, gt_tsky=a.gt_tsky)
     RESULTS.mkdir(parents=True, exist_ok=True)
     tag = f"{fam.name}_fD{a.fD:.2f}" + (f"_{a.tag}" if a.tag else "")
     log = RESULTS / f"{tag}.jsonl"
