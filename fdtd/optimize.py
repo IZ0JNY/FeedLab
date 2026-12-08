@@ -348,7 +348,24 @@ class DoppiaGolaW(DoppiaGolaX):
         return [1.02, 0.14, 0.18, 0.25, 0.05, 2.9, 1.85, 0.25, 0.25, 0.0, 0.126]
 
 
-FAMILIES = {f.name: f for f in (DoppiaGola(), DoppiaGolaX(), DoppiaGolaW(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
+class DoubleGroove(Family):
+    """Feed Double Groove IZ0JNY (fdtd/double_groove.py): dual-mode core (over-moded input, small step, cone) + two
+    concentric axial grooves around the aperture. CNC limits at 47.088 GHz (grooves ≥ 1.0 mm, walls ≥ 0.8 mm)."""
+    name = "double_groove"
+
+    def __init__(self):
+        import double_groove as dg
+        self.dg = dg
+        self.keys, self.bounds = list(dg.KEYS), list(dg.BOUNDS)
+
+    def seed(self, fD):
+        return list(self.dg.SEED)
+
+    def build(self, x, f0, fD):
+        return self.dg.build(x, f0, fD)
+
+
+FAMILIES = {f.name: f for f in (DoubleGroove(), DoppiaGola(), DoppiaGolaX(), DoppiaGolaW(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 
