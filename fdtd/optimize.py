@@ -305,6 +305,22 @@ class Skobelev(Family):
         return geometry.build("skobelev", f0, fD=fD, Di=Di * lam, Ds=Ds * lam, Dap=Dap * lam, flare_length=Lf * lam)
 
 
+class TriMode(Family):
+    """Tri-mode feed with two steps (fdtd/tri_mode.py): TE11 + TM11 (step 1) + TE12 (step 2), cylinders, cone."""
+    name = "tri_mode"
+
+    def __init__(self):
+        import tri_mode as tm
+        self.tm = tm
+        self.keys, self.bounds = list(tm.KEYS), list(tm.BOUNDS)
+
+    def seed(self, fD):
+        return list(self.tm.SEED)
+
+    def build(self, x, f0, fD):
+        return self.tm.build(x, f0, fD)
+
+
 class DoubleGroove(Family):
     """Feed Double Groove IZ0JNY (fdtd/double_groove.py): dual-mode core (over-moded input, small step, cone) + two
     concentric axial grooves around the aperture. CNC limits at 47.088 GHz (grooves ≥ 1.0 mm, walls ≥ 0.8 mm)."""
@@ -322,7 +338,7 @@ class DoubleGroove(Family):
         return self.dg.build(x, f0, fD)
 
 
-FAMILIES = {f.name: f for f in (DoubleGroove(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
+FAMILIES = {f.name: f for f in (TriMode(), DoubleGroove(), Skobelev(), W2IMU(), DualFlare(), ProfileFamily(), AxialCorrugated(), AxialCorrugatedP4(), AxialCorrugatedCNC47(), VE4MA, CHAPARRAL,
                                 LargeW2IMU(), DualFlareWide(), LargeW2IMU30(), RectHorn(), SquareHorn())}
 
 
