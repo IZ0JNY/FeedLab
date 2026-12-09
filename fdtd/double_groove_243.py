@@ -86,6 +86,36 @@ def main(cpl=80):
     outf.write_text(json.dumps(out, indent=1, default=float))
 
 
+def confirm40(which, cpl=80, threads=2):
+    """λ/80 confirmation of the λ/40 re-optimisation (tag 243gt40): `dg` at 24.048 + 47.088 GHz, or `skobelev`."""
+    outf = op.RESULTS / f"{which}_fD0.69_243gt40_fine.json"
+    out = json.loads(outf.read_text()) if outf.exists() else {}
+    if which == "skobelev":
+        sk = op.FAMILIES["skobelev"]
+        x = best_x(SK_TAG + "40", sk.keys)
+        out["x_lambda"] = dict(zip(sk.keys, x))
+        jobs = [("skobelev40", sk.build(x, 24.048, FD_243), 24.048, 82.0)]
+    else:
+        x = best_x(TAG + "40", dg.KEYS)
+        x[dg.KEYS.index("ax1")] = x[dg.KEYS.index("ax2")] = AX_1MM
+        out["x_lambda"] = dict(zip(dg.KEYS, x))
+        jobs = [("dual_groove40", dg_feed(x, f), f, trx) for f, trx in ((24.048, 82.0), (47.088, 297.0))]
+    for name, geo, f, trx in jobs:
+        c = cfg(cpl, trx)
+        c.threads = threads
+        r = fe.evaluate(geo, c, label=f"{name} {f:g} GHz λ/{cpl} cyl")
+        key = f"{name}_{f:g}GHz_{cpl}cpl"
+        out[key] = {k: r[k] for k in KEYS if k in r}
+        dst = op.RESULTS / "openems_fD0.69" / key
+        dst.mkdir(parents=True, exist_ok=True)
+        for fn in ("feed.json", "results.json", "sim.log"):
+            shutil.copy(fe.RUNS / r["run"] / fn, dst / fn)
+        p = r["per_freq"][len(r["per_freq"]) // 2]
+        print(f"{key}: η {r['eta_mean']:.4f}, G/T-η {r['gt_eta']:.4f}, spill {p['spill']:.3f}, "
+              f"pol {p['pol']:.4f}, S11 max {r['s11_max_db']:.1f} dB", flush=True)
+        outf.write_text(json.dumps(out, indent=1, default=float))
+
+
 def ablation(cpl=24):
     """Same core, grooves filled in (flat solid face around the rim) — what the two grooves bring."""
     out = {}
@@ -116,5 +146,7 @@ def ablation(cpl=24):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["ablation"]:
         ablation()
+    elif sys.argv[1:2] == ["confirm40"]:                # confirm40 dg|skobelev
+        confirm40(sys.argv[2])
     else:
         main()

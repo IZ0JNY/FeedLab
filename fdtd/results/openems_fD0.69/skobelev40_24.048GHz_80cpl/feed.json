@@ -1,0 +1,92 @@
+{
+ "format": "feedlab-openems-config",
+ "version": 2,
+ "geometry": {
+  "kind": "skobelev",
+  "f0_ghz": 10.368,
+  "params": {
+   "Di_input": 13.149555826353675,
+   "Ds_step": 16.122516509197556,
+   "D_aperture": 22.165793885073427,
+   "flare_length": 34.31371633623161,
+   "flare_half_deg": 5.032439870614572,
+   "input_length": 12.466419577511644,
+   "wall": 1.0,
+   "flange_diam": 25.12269148836299,
+   "flange_thickness": 1.5
+  },
+  "polys": [
+   [
+    [
+     15.249832104174052,
+     15.249832104174052,
+     18.697640673861052,
+     25.706163741717095,
+     28.034583797576904,
+     20.821812288684008,
+     17.569276548618497,
+     17.569276548618497,
+     29.13534360108763,
+     29.13534360108763,
+     15.249832104174052
+    ],
+    [
+     0.0,
+     28.91516763117284,
+     28.91516763117284,
+     108.5039263554878,
+     108.5039263554878,
+     26.595723186728392,
+     26.595723186728392,
+     3.479166666666666,
+     3.479166666666666,
+     0.0,
+     0.0
+    ]
+   ]
+  ],
+  "r_input": 15.249832104174052,
+  "z_aperture": 108.5039263554878,
+  "outer_radius": 29.13534360108763,
+  "r_aperture": 25.706163741717095
+ },
+ "config": {
+  "f_lo": 9.3312,
+  "f_hi": 11.404800000000002,
+  "cells_per_lambda": 88,
+  "nr_ts": 96000,
+  "end_db": 30.0,
+  "port_mode": "TE11",
+  "n_freq": 201,
+  "ff_freqs": [
+   10.16064,
+   10.368,
+   10.57536
+  ],
+  "theta_step": 1.0,
+  "phi_cuts": [
+   0.0,
+   45.0,
+   90.0
+  ],
+  "sphere": false,
+  "sphere_step": 3.0,
+  "pad_lambda": 0.4,
+  "dump_fields": false,
+  "threads": 2,
+  "min_cell_frac": 0.3,
+  "openems_root": "",
+  "label": "skobelev40 24.048 GHz \u03bb/80 cyl",
+  "n_alpha": 32,
+  "scaled_from": {
+   "factor": 2.319444444444444,
+   "note": "geometry \u00d7 factor, frequencies / factor; results.json scaled back"
+  }
+ },
+ "notes": [
+  "phase_center > 0 = davanti all'apertura",
+  "serve una transizione adattata all'ingresso da 1.016\u03bb",
+  "flare nominale L \u2248 3.45 r - 0.35 (\u03bb); spesso meglio il 10% pi\u00f9 corto",
+  "ingresso \u00d8\u22481.02\u03bb: propagano anche TM01/TE21, non eccitati dal TE11 in struttura simmetrica \u2014 raccordare con taper dolce dalla guida monomodo"
+ ]
+}
